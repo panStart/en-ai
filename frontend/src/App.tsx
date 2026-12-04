@@ -15,11 +15,12 @@ function Home() {
 
   return (
     <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-2xl font-bold">每日英语语法</h1>
+      <h1 className="text-2xl font-bold">每日英语语法 🚀</h1>
       <p className="mt-2 text-gray-500">
         每天 {schedule.times.length} 条 · 推送时间：
         {schedule.times.join("、")}
       </p>
+      <p className="mt-1 text-xs text-green-600">自动部署已启用</p>
       <p className="mt-6 text-sm text-gray-400">
         请保持页面打开，到点会自动弹出当日语法。设置时间见{" "}
         <a className="underline" href="/admin">/admin</a>。
