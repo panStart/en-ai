@@ -10,3 +10,6 @@ dist/
 # 日志与系统文件
 *.log
 .DS_Store
+
+# TS 增量构建缓存
+*.tsbuildinfo
