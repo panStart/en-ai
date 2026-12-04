@@ -12,31 +12,26 @@ jobs:
       # 1. 拉取代码
       - uses: actions/checkout@v4
 
-      # 2. 装 pnpm
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12
-
-      # 3. 装 Node.js 20
+      # 2. 装 Node.js 20（自带 npm）
       - uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      # 4. 构建后端
+      # 3. 构建后端（用 npm，避免 pnpm 策略问题）
       - name: Build backend
         working-directory: backend
         run: |
-          pnpm install --config.minimumReleaseAge=0
-          pnpm build
+          npm install
+          npx tsc
 
-      # 5. 构建前端
+      # 4. 构建前端
       - name: Build frontend
         working-directory: frontend
         run: |
-          pnpm install --config.minimumReleaseAge=0
-          pnpm build
+          npm install
+          npx vite build
 
-      # 6. 部署到服务器（rsync 推送构建产物 + SSH 重启）
+      # 5. 部署到服务器（rsync 推送构建产物 + SSH 重启）
       - name: Deploy
         env:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
