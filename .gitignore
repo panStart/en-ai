@@ -13,3 +13,6 @@ dist/
 
 # TS 增量构建缓存
 *.tsbuildinfo
+
+# MiCo 运行时目录
+.mico/
