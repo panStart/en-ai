@@ -501,6 +501,81 @@ pnpm install && pnpm build
 
 ---
 
+## 自动部署（GitHub Actions CI/CD）
+
+手动 scp 部署每次改代码都要重复传输+构建，很繁琐。配置 GitHub Actions 后，**push 到 main 分支即自动部署**，无需手动操作。
+
+### 架构
+
+```
+本地改代码
+  │ git push github main
+  ▼
+GitHub 仓库
+  │ 触发 Actions（在 GitHub 境外服务器跑）
+  ├─ checkout 代码
+  ├─ npm install + 构建后端 (npx tsc)
+  ├─ npm install + 构建前端 (npx vite build)
+  │
+  ▼ rsync 推送构建产物
+阿里云服务器 60.205.162.152
+  ├─ backend/dist/   ← 新后端代码
+  ├─ content/tips/   ← 新语法内容（不碰 schedule.json）
+  ├─ frontend/dist/  ← 新前端
+  └─ pm2 restart en-ai-backend  ← 重启后端
+```
+
+关键设计：**构建在 GitHub Actions 跑（境外，网络好），只把构建产物 rsync 到服务器**。服务器不用连 GitHub，绕开了国内服务器访问 GitHub 不稳的问题。
+
+### 为什么不用"服务器 git pull"
+
+最初尝试让服务器从 GitHub `git clone` 拉代码，但国内服务器访问 GitHub 时 TLS 连接被中断（`GnuTLS recv error (-110)`），不稳定。所以改用"GitHub 主动 rsync 推送"方案——服务器 SSH 端口（22）对 GitHub Actions 开放，方向反过来就稳了。
+
+> 同样原因，也不用 Gitee webhook + 服务器 pull 方案（虽然 Gitee 国内访问稳，但 GitHub Actions 方案已跑通且更现代）。
+
+### 配置文件：`.github/workflows/deploy.yml`
+
+触发条件：push 到 main 分支。步骤：checkout → 装 Node 20 → npm 构建后端 → npm 构建前端 → rsync 推送 + ssh 重启。
+
+### GitHub Secrets（必须配置）
+
+在仓库 Settings → Secrets and variables → Actions 加两个：
+
+| Secret 名 | 值 | 作用 |
+|-----------|----|----|
+| `SSH_PRIVATE_KEY` | 服务器私钥 `.pem` 的完整内容（含 BEGIN/END 行） | Actions 用它 SSH 登录服务器 |
+| `SERVER_IP` | `60.205.162.152` | 服务器地址 |
+
+### 触发方式
+
+- push 到 main 分支自动触发
+- 也可在 GitHub 仓库 Actions 页面手动 re-run
+
+### 同步策略（重要）
+
+| 目录 | 同步方式 | 说明 |
+|------|---------|------|
+| `backend/dist/` | 全量（`--delete`） | 后端构建产物，旧文件会删 |
+| `content/tips/` | 增量 | 只同步语法内容，**不碰 `schedule.json`**，保留服务器上 /admin 改的时间配置 |
+| `frontend/dist/` | 全量（`--delete`） | 前端构建产物 |
+
+### 踩坑记录：pnpm 在 GitHub Actions 构建失败
+
+最初 workflow 用 pnpm 12 构建，backend `pnpm install` 因 `minimumReleaseAge` 策略失败。改用 `npm install` + `npx tsc` 解决。教训：CI 环境用最通用的工具（npm）最稳，避免新版工具的策略差异。
+
+### 验证
+
+改一行前端代码（如首页加标记）→ `git push github main` → 约 1-2 分钟后访问网站，内容自动更新。可在 GitHub Actions 页面看实时日志。
+
+### 注意事项
+
+- **后端依赖变了**：rsync 只推 dist，服务器 node_modules 不变。新增依赖需手动 ssh 到服务器 `cd /opt/en-ai/backend && pnpm install`。
+- **只改了语法内容**（Markdown）：会自动同步 tips + pm2 restart，无需手动。
+- **GitHub Actions 免费额度**：公开仓库无限，私有仓库每月 2000 分钟。
+- **以后日常更新流程**：本地改代码 → `git push github main` → 等 1-2 分钟 → 网站自动更新。不用再 scp。
+
+---
+
 ## 部署时间线（实际执行顺序）
 
 1. ✅ SSH 登录服务器，确认 Ubuntu 22.04、2G 内存
@@ -522,7 +597,16 @@ pnpm install && pnpm build
 17. ✅ 阿里云安全组开放 80、443 端口
 18. ✅ 公网访问验证通过：http://60.205.162.152
 
+### 自动部署配置（CI/CD）
+
+19. ✅ 仓库推送到 GitHub（panStart/en-ai，改 Public）
+20. ✅ 配置 GitHub Secrets：SSH_PRIVATE_KEY、SERVER_IP
+21. ✅ 编写 `.github/workflows/deploy.yml`（首次用 pnpm 构建失败）
+22. ✅ workflow 改用 npm 构建，所有步骤成功
+23. ✅ 验证：push 后 GitHub Actions 自动构建 → rsync 推送 → 服务器自动更新
+
 ---
 
 *文档生成时间：2026-12-04*
+*更新时间：2026-12-04（补充自动部署章节）*
 *部署执行者：潘超恒的 CLAUDE*
