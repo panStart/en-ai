@@ -1,0 +1,39 @@
+import Koa from "koa";
+import cors from "@koa/cors";
+import bodyParser from "koa-bodyparser";
+import { router } from "./routes.js";
+
+const app = new Koa();
+
+// 中间件 ①：全局错误处理（洋葱最外圈，兜住所有异常）
+app.use(async (ctx, next) => {
+  try {
+    await next();
+  } catch (err: any) {
+    ctx.status = err.status || 500;
+    ctx.body = { error: err.message };
+    console.error("[error]", err);
+  }
+});
+
+// 中间件 ②：CORS 跨域
+// 开发期：前端:5173 调后端:4000，浏览器需要放行
+// 生产期：前端在 Vercel(其他域名)调后端，必须显式允许前端域名
+// 用环境变量 CORS_ORIGIN 配置；不设则允许所有（开发用）
+const corsOrigin = process.env.CORS_ORIGIN || "*";
+app.use(cors({ origin: corsOrigin }));
+
+// 中间件 ③：请求体解析（PUT/POST 的 JSON body）
+app.use(bodyParser());
+
+// 中间件 ④：路由
+app.use(router.routes());
+app.use(router.allowedMethods());
+
+// 启动 HTTP 服务器，监听端口
+// 云平台（Render/Railway）通过 PORT 环境变量指定端口，本地默认 4000
+const PORT = Number(process.env.PORT) || 4000;
+app.listen(PORT, () => {
+  console.log(`✅ 后端服务已启动: http://localhost:${PORT}`);
+  console.log(`   试试: curl http://localhost:${PORT}/api/tip`);
+});
