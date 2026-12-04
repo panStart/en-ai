@@ -1,0 +1,55 @@
+name: Deploy to Server
+
+# 触发条件：push 到 main 分支时自动部署
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 拉取代码
+      - uses: actions/checkout@v4
+
+      # 2. 装 pnpm
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      # 3. 装 Node.js 20
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # 4. 构建后端
+      - name: Build backend
+        working-directory: backend
+        run: |
+          pnpm install --config.minimumReleaseAge=0
+          pnpm build
+
+      # 5. 构建前端
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          pnpm install --config.minimumReleaseAge=0
+          pnpm build
+
+      # 6. 部署到服务器（rsync 推送构建产物 + SSH 重启）
+      - name: Deploy
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          IP: ${{ secrets.SERVER_IP }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          # 后端构建产物（dist）
+          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" backend/dist/ root@$IP:/opt/en-ai/backend/dist/
+          # 后端语法内容（只同步 tips，不碰 schedule.json，保留服务器上的时间配置）
+          rsync -avz -e "ssh -o StrictHostKeyChecking=no" backend/content/tips/ root@$IP:/opt/en-ai/backend/content/tips/
+          # 前端构建产物（dist）
+          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" frontend/dist/ root@$IP:/opt/en-ai/frontend/dist/
+          # 重启后端（加载新代码 + 清缓存）；前端是静态文件，Nginx 自动读新版
+          ssh -o StrictHostKeyChecking=no root@$IP "pm2 restart en-ai-backend"
