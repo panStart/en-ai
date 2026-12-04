@@ -1,0 +1,528 @@
+# 部署操作实录
+
+本文档记录 2026-12-04 对"每日英语语法"网站的实际部署过程，每一步都是真实执行过的命令，可作为复现手册和学习参考。
+
+## 基本信息
+
+| 项 | 值 |
+|----|----|
+| 云厂商 | 阿里云 ECS |
+| 地域 | 北京 |
+| 公网 IP | 60.205.162.152 |
+| 系统 | Ubuntu 22.04.5 LTS |
+| 配置 | 2 核 2G / 40G 磁盘 |
+| 登录方式 | SSH 密钥对 |
+| 用户 | root |
+| 访问地址 | http://60.205.162.152 |
+
+## 架构总览
+
+```
+公网用户
+   │
+   ▼ http://60.205.162.152:80
+┌─────────────────────────────────┐
+│ Nginx (:80)                      │  ← 反向代理 + 静态托管
+│   /api/*  → localhost:4000       │  ← API 转发给后端
+│   /*      → 前端 dist 静态文件    │  ← 页面直接返回
+└─────────────────────────────────┘
+   │
+   ▼ (后端请求)
+┌─────────────────────────────────┐
+│ Koa 后端 (:4000)                 │  ← Node 进程
+│   PM2 守护，崩了自动重启          │  ← 进程管理器
+│   读 content/tips/*.md           │  ← 语法内容
+│   读 content/schedule.json       │  ← 时间表
+└─────────────────────────────────┘
+```
+
+关键设计：**前后端共用 80 端口**（Nginx 统一入口），对外只暴露 80/443，后端 4000 端口只对内。这样：
+- 不用处理跨域（CORS），因为前端和后端同源
+- 更安全，后端端口不直接暴露公网
+
+---
+
+## 第一步：SSH 登录服务器
+
+### 1.1 准备私钥
+
+购买时选了"密钥对"登录，会下载一个 `.pem` 私钥文件。这是登录服务器的"钥匙"。
+
+```bash
+# 把私钥放到固定位置（假设原文件在 ~/Downloads/xxx.pem）
+cp ~/Downloads/服务器登录.pem ~/.ssh/en-ai-server.pem
+
+# 设置权限为 600（只有自己能读，否则 SSH 会拒绝用）
+chmod 600 ~/.ssh/en-ai-server.pem
+```
+
+> **为什么权限必须是 600？** SSH 出于安全考虑，如果私钥文件权限太宽（别人能读），会拒绝使用它。这是防止别人偷读你私钥的保护机制。
+
+### 1.2 登录
+
+```bash
+ssh -i ~/.ssh/en-ai-server.pem root@60.205.162.152
+```
+
+参数解释：
+- `-i ~/.ssh/en-ai-server.pem`：指定私钥文件
+- `root`：阿里云 Ubuntu 默认用户是 root
+- `60.205.162.152`：服务器公网 IP
+
+首次登录会问 `Are you sure you want to continue connecting?`，输入 `yes`。之后这台机器就记住了，不再问。
+
+登录成功后，命令行提示符变成 `root@xxx:~#`，说明你已经在服务器上了。
+
+### 1.3 验证服务器环境
+
+```bash
+whoami                          # 应输出 root
+cat /etc/os-release | head -4   # 看系统版本，确认是 Ubuntu 22.04
+free -h                         # 看内存
+df -h /                         # 看磁盘
+```
+
+---
+
+## 第二步：安装环境（Node.js + Nginx + pnpm + PM2）
+
+### 2.1 安装 Nginx
+
+```bash
+apt-get update                  # 更新软件源索引（先做这个，否则可能装到旧版）
+apt-get install -y nginx        # -y 表示自动确认安装
+```
+
+> **apt 是什么？** Ubuntu 的包管理器，类似 Mac 的 brew、Node 的 npm。`apt-get install nginx` 就是"装 Nginx"。
+
+验证：
+```bash
+nginx -v                        # 应输出 nginx/1.18.0
+```
+
+### 2.2 安装 Node.js 20
+
+Ubuntu 默认源的 Node 版本太旧，用 NodeSource 脚本装 Node 20：
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_20.x | bash -   # 添加 NodeSource 源
+apt-get install -y nodejs                                    # 装 Node.js（含 npm）
+```
+
+验证：
+```bash
+node -v                         # v20.20.2
+npm -v                          # 10.8.2
+```
+
+### 2.3 配置 npm 国内镜像
+
+国内服务器从 npm 官方源拉包慢，换成淘宝镜像：
+
+```bash
+npm config set registry https://registry.npmmirror.com
+```
+
+### 2.4 安装 pnpm 和 PM2
+
+```bash
+npm install -g pnpm pm2         # -g 全局安装，命令行任意位置可用
+```
+
+验证：
+```bash
+pnpm -v                         # 12.x
+pm2 -v                          # 7.x
+```
+
+### 2.5 踩坑记录：pnpm minimumReleaseAge 策略
+
+服务器装的 pnpm 12 默认开启了 `minimumReleaseAge` 安全策略，会拒绝安装"刚发布不到 N 小时"的包，导致依赖装不全、`tsc not found`。
+
+解决：
+```bash
+pnpm config set minimumReleaseAge 0    # 关闭这个策略
+```
+
+> **教训**：新版工具默认开启的安全策略可能和你的 lockfile 冲突，遇到"装不上"先看报错是不是策略类提示。
+
+---
+
+## 第三步：把代码传到服务器
+
+由于内网 GitLab（`git.n.xiaomi.com`）公网访问不了，服务器无法 `git clone`。采用本地打包传输的方式。
+
+### 3.1 本地打包（在你的 Mac 上执行）
+
+```bash
+cd /Users/panchaoheng/study
+
+# 打包，排除 node_modules、dist、.git 等不需要的大文件
+tar czf /tmp/en-ai.tar.gz \
+  --exclude='en-ai/*/node_modules' \
+  --exclude='en-ai/*/dist' \
+  --exclude='en-ai/.git' \
+  --exclude='en-ai/.mico' \
+  --exclude='en-ai/*/.vite' \
+  --exclude='*.tsbuildinfo' \
+  en-ai
+```
+
+> **为什么排除这些？** `node_modules` 和 `dist` 在服务器上会重新生成，传过去是浪费带宽；`.git` 历史很大，部署不需要。
+
+### 3.2 传输到服务器（scp）
+
+```bash
+scp -i ~/.ssh/en-ai-server.pem /tmp/en-ai.tar.gz root@60.205.162.152:/tmp/
+```
+
+> **scp 是什么？** secure copy，基于 SSH 的文件传输命令。把本地文件传到远程服务器。
+
+### 3.3 服务器上解压
+
+```bash
+# 在服务器上执行
+mkdir -p /opt/en-ai
+tar xzf /tmp/en-ai.tar.gz -C /opt
+```
+
+代码现在在 `/opt/en-ai/`，里面有 `backend/` 和 `frontend/` 两个目录。
+
+### 3.4 踩坑记录：macOS 的 ._ 垃圾文件
+
+Mac 打包时会带上 `._*` 开头的 AppleDouble 元数据文件，这些文件被后端当成"语法 Markdown"读取了，导致 `/api/tip` 返回 `._conditionals` 这种垃圾条目。
+
+清理：
+```bash
+find /opt/en-ai -name '._*' -delete
+```
+
+> **教训**：Mac 打包给 Linux 用，记得清理 `._` 文件，或在打包时加 `--exclude='._*'`。
+
+---
+
+## 第四步：部署后端
+
+### 4.1 安装依赖并构建
+
+```bash
+cd /opt/en-ai/backend
+pnpm install           # 装依赖（生成 node_modules）
+pnpm build             # 编译 TypeScript → dist/（产出可运行的 JS）
+```
+
+构建后 `dist/` 目录结构：
+```
+dist/
+├─ index.js        ← 编译后的入口
+├─ routes.js
+└─ lib/
+   ├─ tips.js
+   └─ schedule.js
+```
+
+> **为什么要有 build 步骤？** 服务器不直接跑 TypeScript，必须先编译成 JavaScript。这和 Java 要先 `javac` 编译成 .class 是一个道理。
+
+### 4.2 用 PM2 启动并守护
+
+```bash
+pm2 start dist/index.js --name en-ai-backend
+```
+
+参数解释：
+- `dist/index.js`：要运行的入口文件
+- `--name en-ai-server`：给进程起个名字，方便管理
+
+验证进程在运行：
+```bash
+pm2 status                       # 看到 en-ai-backend 状态 online
+```
+
+测试后端响应：
+```bash
+curl http://localhost:4000/api/schedule
+# 应返回 {"enabled":true,"times":["09:00","21:00"]}
+
+curl http://localhost:4000/api/tip?slot=0
+# 应返回一条语法 JSON
+```
+
+### 4.3 设置 PM2 开机自启
+
+```bash
+pm2 save                          # 保存当前进程列表
+pm2 startup                       # 让 PM2 随服务器开机启动（会输出一条命令让你执行，照做即可）
+```
+
+> **为什么要这步？** 服务器重启后，PM2 会自动把保存过的进程重新拉起，不用人工登录启动。这是"进程守护"的核心价值。
+
+---
+
+## 第五步：部署前端
+
+### 5.1 安装依赖并构建
+
+```bash
+cd /opt/en-ai/frontend
+pnpm install
+pnpm build
+```
+
+构建后 `dist/` 目录：
+```
+dist/
+├─ index.html              ← 入口 HTML
+└─ assets/
+   ├─ index-xxx.css        ← 编译后的样式
+   └─ index-xxx.js         ← 编译后的 JS（React 代码打包压缩）
+```
+
+> 前端构建产物是**纯静态文件**（HTML/JS/CSS），不需要跑进程，Nginx 直接当文件托管即可。这和后端（要跑 Node 进程）不同。
+
+---
+
+## 第六步：配置 Nginx 反向代理
+
+这是部署的核心步骤。Nginx 做两件事：把 `/api` 转给后端、把 `/` 指向前端静态文件。
+
+### 6.1 创建站点配置
+
+```bash
+cat > /etc/nginx/sites-available/en-ai << 'EOF'
+server {
+    listen 80;                          # 监听 80 端口（HTTP）
+    server_name _;                      # 接受所有域名/IP（先用 _ 兜底，配域名后改成域名）
+
+    root /opt/en-ai/frontend/dist;      # 前端静态文件目录
+    index index.html;
+
+    # /api 开头的请求，转发给后端 Koa（:4000）
+    location /api/ {
+        proxy_pass http://localhost:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # 其他请求（/、/admin 等），返回前端静态文件
+    # try_files: 先找文件，找不到就回退到 index.html（SPA 路由用）
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+EOF
+```
+
+### 6.2 启用站点
+
+```bash
+# 建软链接，把站点配置加入启用列表
+ln -sf /etc/nginx/sites-available/en-ai /etc/nginx/sites-enabled/en-ai
+
+# 删除默认站点（否则会冲突）
+rm -f /etc/nginx/sites-enabled/default
+```
+
+### 6.3 测试并重启 Nginx
+
+```bash
+nginx -t                            # 测试配置语法是否正确（必须先测）
+systemctl restart nginx             # 重启 Nginx 使配置生效
+systemctl is-active nginx           # 应输出 active
+```
+
+### 6.4 验证 Nginx 代理
+
+```bash
+# 测试 API 代理（经 Nginx → 后端）
+curl http://localhost/api/schedule
+# 应返回 {"enabled":true,"times":["09:00","21:00"]}
+
+# 测试前端首页（Nginx 直接返回静态文件）
+curl http://localhost/
+# 应返回 <!doctype html>...
+```
+
+### Nginx 配置要点解释
+
+| 配置 | 作用 | 为什么这么写 |
+|------|------|-------------|
+| `listen 80` | 监听 HTTP 默认端口 | 用户访问 `http://IP` 默认走 80 |
+| `root .../dist` | 指定前端文件目录 | Nginx 从这里找静态文件返回 |
+| `location /api/` | 匹配 /api 开头的请求 | API 请求转给后端 |
+| `proxy_pass` | 转发目标 | 转给本机 4000 端口的 Koa |
+| `try_files ... /index.html` | SPA 路由回退 | 访问 /admin 时，Nginx 找不到对应文件，回退到 index.html 让前端路由处理 |
+
+---
+
+## 第七步：开放阿里云安全组端口
+
+服务器内部都通了，但外部访问不到——因为阿里云有**安全组**（云防火墙），默认只开 22（SSH），没开 80。
+
+### 7.1 在阿里云控制台操作
+
+1. 登录 https://ecs.console.aliyun.com/
+2. 实例列表 → 点 `60.205.162.152`
+3. 左侧菜单 → **安全组** → 点安全组 ID → **配置规则**
+4. **入方向** → **手动添加**，加两条规则：
+
+| 协议类型 | 端口范围 | 授权对象 | 说明 |
+|---------|---------|---------|------|
+| TCP | 80 | 0.0.0.0/0 | HTTP 访问 |
+| TCP | 443 | 0.0.0.0/0 | HTTPS 访问（以后配证书用） |
+
+5. 保存。规则几十秒内生效，不用重启服务器。
+
+### 7.2 验证公网访问
+
+在本地（你的 Mac）执行：
+```bash
+curl http://60.205.162.152/api/schedule
+# 应返回 {"enabled":true,"times":["09:00","21:00"]}
+
+curl http://60.205.162.152/
+# 应返回 <!doctype html>...
+```
+
+通了之后，浏览器打开 **http://60.205.162.152** 就能看到网站。
+
+### 7.3 踩坑记录
+
+- **不要改现有规则**：如果已有 22 端口规则，别改成 80，否则 SSH 登不上了。应该**新增**规则。
+- **确认是入方向**：外部访问要开"入方向"，出方向默认全开，加了没用。
+- **3000 端口不用开**：后端在 4000 且只对内，对外只暴露 80/443。
+
+---
+
+## 关键概念对照表
+
+| 概念 | 在这次部署中的体现 | 作用 |
+|------|-------------------|------|
+| SSH | `ssh -i 密钥 root@IP` | 远程登录服务器操作 |
+| apt | `apt-get install nginx` | Ubuntu 装软件 |
+| scp | `scp 文件 root@IP:/tmp/` | 本地文件传到服务器 |
+| tar | `tar czf/xzf` | 打包/解压 |
+| 构建产物 | `pnpm build` 产出 dist/ | 源码→可运行产物 |
+| 进程守护 | PM2 启动 + `pm2 save` | 进程崩了自动重启、开机自启 |
+| 反向代理 | Nginx `proxy_pass` | 把请求转给后端 |
+| 静态托管 | Nginx `root .../dist` | 直接返回前端文件 |
+| 安全组/云防火墙 | 阿里云控制台开 80 端口 | 控制公网能访问哪些端口 |
+| 同源无跨域 | 前后端共用 80 端口 | Nginx 统一入口，不用处理 CORS |
+
+---
+
+## 服务器上的关键文件位置
+
+| 文件/目录 | 路径 | 作用 |
+|----------|------|------|
+| 项目代码 | `/opt/en-ai/` | backend + frontend |
+| 后端入口 | `/opt/en-ai/backend/dist/index.js` | PM2 跑的就是这个 |
+| 前端静态文件 | `/opt/en-ai/frontend/dist/` | Nginx 托管 |
+| 语法内容 | `/opt/en-ai/backend/content/tips/*.md` | 语法条目 |
+| 时间表 | `/opt/en-ai/backend/content/schedule.json` | 推送时间配置 |
+| Nginx 站点配置 | `/etc/nginx/sites-available/en-ai` | 反向代理规则 |
+| PM2 进程列表 | `~/.pm2/dump.pm2` | 保存的进程（开机自启用） |
+| PM2 日志 | `~/.pm2/logs/en-ai-backend-out.log` | 后端输出日志 |
+| PM2 错误日志 | `~/.pm2/logs/en-ai-backend-error.log` | 后端报错日志 |
+
+---
+
+## 常用运维命令（服务器上执行）
+
+```bash
+# 查看 PM2 进程状态
+pm2 status
+
+# 查看后端日志（实时）
+pm2 logs en-ai-backend
+
+# 重启后端
+pm2 restart en-ai-backend
+
+# 停止后端
+pm2 stop en-ai-backend
+
+# 重启 Nginx
+systemctl restart nginx
+
+# 查看哪个端口被谁占用
+ss -tlnp | grep :80
+
+# 查看 Nginx 配置语法是否正确
+nginx -t
+```
+
+---
+
+## 后续：更新代码到服务器
+
+本地改完代码后，重新部署的流程：
+
+```bash
+# 1. 本地重新打包（在你的 Mac 上）
+cd /Users/panchaoheng/study
+tar czf /tmp/en-ai.tar.gz \
+  --exclude='en-ai/*/node_modules' \
+  --exclude='en-ai/*/dist' \
+  --exclude='en-ai/.git' \
+  --exclude='en-ai/.mico' \
+  --exclude='en-ai/*/.vite' \
+  --exclude='._*' \
+  --exclude='*.tsbuildinfo' \
+  en-ai
+
+# 2. 传到服务器
+scp -i ~/.ssh/en-ai-server.pem /tmp/en-ai.tar.gz root@60.205.162.152:/tmp/
+
+# 3. 登录服务器
+ssh -i ~/.ssh/en-ai-server.pem root@60.205.162.152
+
+# 4. 解压覆盖（在服务器上）
+cd /opt
+tar xzf /tmp/en-ai.tar.gz -C /opt
+find /opt/en-ai -name '._*' -delete    # 清理 Mac 垃圾文件
+
+# 5. 重新构建后端
+cd /opt/en-ai/backend
+pnpm install && pnpm build
+pm2 restart en-ai-backend
+
+# 6. 重新构建前端
+cd /opt/en-ai/frontend
+pnpm install && pnpm build
+
+# 7. Nginx 不用重启（它直接读 dist 目录，文件变了就生效）
+```
+
+> 如果只改了内容（Markdown），不用 build，重启后端即可（后端有缓存，重启清缓存）：
+> ```bash
+> pm2 restart en-ai-backend
+> ```
+
+---
+
+## 部署时间线（实际执行顺序）
+
+1. ✅ SSH 登录服务器，确认 Ubuntu 22.04、2G 内存
+2. ✅ 安装 Nginx 1.18
+3. ✅ 安装 Node.js 20 + npm（NodeSource 源）
+4. ✅ 配置 npm 国内镜像（npmmirror.com）
+5. ✅ 全局安装 pnpm 12 + PM2 7
+6. ✅ 关闭 pnpm minimumReleaseAge 策略（解决依赖装不全）
+7. ✅ 本地打包代码（排除大文件）
+8. ✅ scp 传输到服务器
+9. ✅ 解压到 /opt/en-ai/
+10. ✅ 后端：pnpm install + pnpm build
+11. ✅ 后端：PM2 启动，状态 online
+12. ✅ 前端：pnpm install + pnpm build，产出 dist
+13. ✅ 配置 Nginx 反向代理（/api→后端，/→前端）
+14. ✅ Nginx 测试 + 重启
+15. ✅ 清理 macOS ._ 垃圾文件（解决 tip 返回错误数据）
+16. ✅ PM2 save（保存进程列表，开机自启）
+17. ✅ 阿里云安全组开放 80、443 端口
+18. ✅ 公网访问验证通过：http://60.205.162.152
+
+---
+
+*文档生成时间：2026-12-04*
+*部署执行者：潘超恒的 CLAUDE*
