@@ -15,7 +15,7 @@ function Home() {
 
   return (
     <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-2xl font-bold">每日英语语法 🚀</h1>
+      <h1 className="text-2xl font-bold">淡庆每日英语语法 🚀</h1>
       <p className="mt-2 text-gray-500">
         每天 {schedule.times.length} 条 · 推送时间：
         {schedule.times.join("、")}
