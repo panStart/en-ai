@@ -42,9 +42,13 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           # 后端构建产物（dist）
           rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" backend/dist/ root@$IP:/opt/en-ai/backend/dist/
-          # 后端语法内容（只同步 tips，不碰 schedule.json，保留服务器上的时间配置）
+          # 后端 package.json（依赖变了要同步，用于服务器 npm install）
+          rsync -avz -e "ssh -o StrictHostKeyChecking=no" backend/package.json root@$IP:/opt/en-ai/backend/package.json
+          # 后端语法内容（只同步 tips；schedule 已迁到 MySQL，不再用 schedule.json）
           rsync -avz -e "ssh -o StrictHostKeyChecking=no" backend/content/tips/ root@$IP:/opt/en-ai/backend/content/tips/
           # 前端构建产物（dist）
           rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" frontend/dist/ root@$IP:/opt/en-ai/frontend/dist/
-          # 重启后端（加载新代码 + 清缓存）；前端是静态文件，Nginx 自动读新版
+          # 服务器装后端依赖（新增 mysql2/node-cron/dotenv 等）；--omit=dev 只装运行依赖
+          ssh -o StrictHostKeyChecking=no root@$IP "cd /opt/en-ai/backend && npm install --omit=dev"
+          # 重启后端（加载新代码 + 启动 cron 定时任务）
           ssh -o StrictHostKeyChecking=no root@$IP "pm2 restart en-ai-backend"

@@ -13,7 +13,10 @@
     "@koa/router": "^13.1.0",
     "gray-matter": "^4.0.3",
     "koa": "^2.15.3",
-    "koa-bodyparser": "^4.4.1"
+    "koa-bodyparser": "^4.4.1",
+    "mysql2": "^3.11.0",
+    "node-cron": "^3.0.3",
+    "dotenv": "^16.4.5"
   },
   "devDependencies": {
     "@types/koa": "^2.15.0",
@@ -21,6 +24,7 @@
     "@types/koa__cors": "^5.0.0",
     "@types/koa__router": "^12.0.4",
     "@types/node": "^22.10.0",
+    "@types/node-cron": "^3.0.11",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

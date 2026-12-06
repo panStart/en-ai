@@ -1,23 +1,24 @@
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
+import { pool } from "./db.js";
 
 export type Schedule = { enabled: boolean; times: string[] };
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const FILE = path.join(__dirname, "..", "..", "content", "schedule.json");
-
 const DEFAULT: Schedule = { enabled: true, times: ["09:00", "21:00"] };
 
-// 第 1 天：本地 JSON 文件存储（上线后换数据库，函数签名不变）
-export function getSchedule(): Schedule {
-  try {
-    return JSON.parse(fs.readFileSync(FILE, "utf8")) as Schedule;
-  } catch {
-    return DEFAULT;
-  }
+// 从 MySQL 读时间表（之前是 JSON 文件，现在迁移到数据库）
+export async function getSchedule(): Promise<Schedule> {
+  const [rows] = await pool.query(
+    "SELECT enabled, times FROM schedule ORDER BY id DESC LIMIT 1"
+  );
+  const r = (rows as Array<{ enabled: number; times: string }>)[0];
+  if (!r) return DEFAULT;
+  return { enabled: !!r.enabled, times: r.times.split(",") };
 }
 
-export function saveSchedule(s: Schedule): void {
-  fs.writeFileSync(FILE, JSON.stringify(s, null, 2));
+// 保存时间表到 MySQL
+export async function saveSchedule(s: Schedule): Promise<void> {
+  const timesStr = s.times.join(",");
+  await pool.query(
+    "UPDATE schedule SET enabled = ?, times = ? WHERE id = 1",
+    [s.enabled ? 1 : 0, timesStr]
+  );
 }

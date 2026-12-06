@@ -1,7 +1,9 @@
+import "dotenv/config"; // 读 .env 文件到环境变量（DB 密码等不入代码）
 import Koa from "koa";
 import cors from "@koa/cors";
 import bodyParser from "koa-bodyparser";
 import { router } from "./routes.js";
+import { startCron } from "./lib/cron.js";
 
 const app = new Koa();
 
@@ -36,4 +38,5 @@ const PORT = Number(process.env.PORT) || 4000;
 app.listen(PORT, () => {
   console.log(`✅ 后端服务已启动: http://localhost:${PORT}`);
   console.log(`   试试: curl http://localhost:${PORT}/api/tip`);
+  startCron(); // 启动定时任务（每分钟检查推送）
 });
