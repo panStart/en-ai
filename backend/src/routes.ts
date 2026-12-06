@@ -6,7 +6,10 @@ import { pool } from "./lib/db.js";
 // 所有路由带 /api 前缀
 export const router = new Router({ prefix: "/api" });
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 // GET /api/tip?date=2026-12-04&slot=0  → 返回当天第 slot 条语法
 router.get("/tip", (ctx) => {

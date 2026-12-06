@@ -11,4 +11,5 @@ export const pool = mysql.createPool({
   database: process.env.DB_NAME || "en_grammar",
   waitForConnections: true,
   connectionLimit: 5, // 小项目 5 个够
+  dateStrings: true, // DATE/DATETIME 读成字符串，避免转 JS Date 对象导致时区偏移
 });

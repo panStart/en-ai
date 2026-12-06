@@ -48,7 +48,7 @@ jobs:
           rsync -avz -e "ssh -o StrictHostKeyChecking=no" backend/content/tips/ root@$IP:/opt/en-ai/backend/content/tips/
           # 前端构建产物（dist）
           rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" frontend/dist/ root@$IP:/opt/en-ai/frontend/dist/
-          # 服务器装后端依赖（新增 mysql2/node-cron/dotenv 等）；--omit=dev 只装运行依赖
-          ssh -o StrictHostKeyChecking=no root@$IP "cd /opt/en-ai/backend && npm install --omit=dev"
+          # 服务器装后端依赖（先删旧 node_modules，避免 pnpm 结构残留冲突）
+          ssh -o StrictHostKeyChecking=no root@$IP "cd /opt/en-ai/backend && rm -rf node_modules && npm install --omit=dev"
           # 重启后端（加载新代码 + 启动 cron 定时任务）
           ssh -o StrictHostKeyChecking=no root@$IP "pm2 restart en-ai-backend"
