@@ -576,6 +576,138 @@ GitHub 仓库
 
 ---
 
+## 架构升级：服务端定时推送 + MySQL 持久化
+
+最初 MVP 的定时器在前端（浏览器 `setTimeout`），缺点是用户必须开着页面才弹、没有推送记录、无法回溯。本次升级把定时逻辑搬到服务端，并用 MySQL 持久化推送记录。
+
+### 架构变化
+
+```
+升级前（客户端定时）              升级后（服务端定时 + MySQL）
+─────────────────              ──────────────────────────
+前端 usePushScheduler            服务端 node-cron（每分钟检查）
+  └─ 浏览器到点弹窗               └─ 到点算语法 + 写 push_records 表
+无记录                            MySQL 存推送记录（可回溯）
+前端 /api/tip 取语法              前端 /api/today 取今日推送、/api/push-records 回溯
+```
+
+### 第一步：服务器装 MySQL 8
+
+```bash
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y mysql-server
+mysql --version        # mysql 8.0.46
+systemctl is-active mysql   # active
+```
+
+### 第二步：建库、建用户、建表
+
+```bash
+sudo mysql <<'SQL'
+CREATE DATABASE en_grammar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'en_ai'@'localhost' IDENTIFIED BY '你的密码';
+GRANT ALL PRIVILEGES ON en_grammar.* TO 'en_ai'@'localhost';
+FLUSH PRIVILEGES;
+USE en_grammar;
+CREATE TABLE push_records (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tip_id VARCHAR(100) NOT NULL,
+  tip_title VARCHAR(200) NOT NULL,
+  push_date DATE NOT NULL,
+  push_slot INT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_date_slot (push_date, push_slot)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE schedule (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  enabled TINYINT(1) DEFAULT 1,
+  times VARCHAR(200) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO schedule (enabled, times) VALUES (1, '09:00,21:00');
+SQL
+```
+
+要点：
+- 建专用用户 `en_ai`（不用 root 连库，最小权限原则）
+- `UNIQUE KEY uk_date_slot` + `INSERT IGNORE`：同一天同槽位只记一条，防重复
+- `schedule` 表从原 `schedule.json` 迁移过来
+
+### 第三步：后端代码改动
+
+新增/修改的文件：
+
+| 文件 | 作用 |
+|------|------|
+| `src/lib/db.ts`（新） | MySQL 连接池（`mysql2/promise`），配置从环境变量读，`dateStrings:true` 避免 DATE 转 Date 对象的时区偏移 |
+| `src/lib/cron.ts`（新） | `node-cron` 每分钟跑 `checkAndPush`：读 schedule → 当前 HH:MM 是否命中 → 命中则算语法 + `INSERT IGNORE` 写记录 |
+| `src/lib/schedule.ts`（改） | 从 JSON 文件改为 MySQL 读写 |
+| `src/routes.ts`（改） | schedule 路由改 async；新增 `GET /api/today`、`GET /api/push-records` |
+| `src/index.ts`（改） | 启动时调 `startCron()`；顶部 `import "dotenv/config"` 读 .env |
+
+新接口：
+
+| 接口 | 作用 |
+|------|------|
+| `GET /api/today` | 今天已推送的记录（前端展示） |
+| `GET /api/push-records?limit=20` | 历史回溯（按日期倒序，最多 100） |
+
+### 第四步：.env 配置（数据库连接，不入 git）
+
+服务器 `/opt/en-ai/backend/.env`：
+```
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=en_ai
+DB_PASSWORD=你的密码
+DB_NAME=en_grammar
+```
+代码用 `dotenv` 读这个文件。`.env` 在 `.gitignore` 里，不入库、不被 rsync 覆盖。
+
+### 第五步：前端改动
+
+- 删除 `usePushScheduler.ts`、`PushToast.tsx`（不再客户端定时）
+- 首页改查 `/api/today`，每 30 秒轮询（服务端 cron 写入新记录后，前端轮询拿到就更新）
+- 新增 `/history` 页：查 `/api/push-records` 展示历史回溯
+
+### 第六步：CI/CD 更新
+
+`deploy.yml` 的 Deploy 步骤新增：
+- rsync `backend/package.json` 到服务器（依赖变了要同步）
+- ssh 执行 `cd /opt/en-ai/backend && rm -rf node_modules && npm install --omit=dev`（装新依赖 mysql2/node-cron/dotenv）
+
+> 关键：要先 `rm -rf node_modules`，否则旧的 pnpm 结构残留会和 npm install 冲突。
+
+### 踩坑记录
+
+1. **GitHub Actions 后端构建失败（pnpm 策略）**：pnpm 12 的 `minimumReleaseAge` 拒绝装新发布的包。改用 `npm install` + `npx tsc` 解决。
+2. **CI/CD Deploy 失败（node_modules 冲突）**：服务器原 node_modules 是 pnpm 装的（符号链接结构），`npm install` 在上面跑会出错。解决：装之前 `rm -rf node_modules`。
+3. **push_date 显示成 UTC 时间戳**：mysql2 默认把 DATE 转 JS Date 对象（UTC），导致 `2026-12-06` 变成 `2026-12-05T16:00:00.000Z`。解决：连接池加 `dateStrings: true`，DATE 读成字符串。
+4. **todayStr 跨天风险**：原来用 `toISOString().slice(0,10)`（UTC），凌晨会差一天。改成用本地时区的 `getFullYear/getMonth/getDate` 拼接。
+5. **时区**：确认服务器时区是 `Asia/Shanghai (CST +0800)`，cron 的 `new Date().getHours()` 取的是北京时间，和 schedule 的 "09:00" 对齐。
+
+### 验证结果
+
+- cron 启动：`pm2 logs` 显示 `✅ 定时任务已启动（每分钟检查是否到推送时间）`
+- 触发写记录：设 23:36 为推送时间，到点日志 `[cron] 已记录推送: 2026-12-06 第1条 现在完成时`
+- MySQL 记录：`SELECT * FROM push_records` 有对应行
+- `/api/today` 返回当天记录，`push_date` 为 "2026-12-06"（字符串）
+- `/api/push-records` 返回历史，可回溯
+- CI/CD：push 后自动构建 + rsync + 服务器装依赖 + pm2 restart，全流程 success
+
+### 关键概念（本次新增）
+
+| 概念 | 落在哪 |
+|------|--------|
+| 服务端定时任务 | node-cron 每分钟检查 |
+| 关系型数据库 | MySQL 8，独立服务进程 |
+| 连接池 | mysql2 createPool，复用连接 |
+| 数据与代码分离 | 数据在 MySQL，CI/CD 部署代码不碰数据 |
+| 推送记录回溯 | push_records 表 + /api/push-records 查询 |
+| 防重复写入 | UNIQUE KEY + INSERT IGNORE |
+| 环境变量管理密钥 | .env + dotenv，密码不入库 |
+
+---
+
 ## 部署时间线（实际执行顺序）
 
 1. ✅ SSH 登录服务器，确认 Ubuntu 22.04、2G 内存
@@ -605,8 +737,20 @@ GitHub 仓库
 22. ✅ workflow 改用 npm 构建，所有步骤成功
 23. ✅ 验证：push 后 GitHub Actions 自动构建 → rsync 推送 → 服务器自动更新
 
+### 架构升级：服务端定时 + MySQL（2026-12-06）
+
+24. ✅ 服务器安装 MySQL 8.0.46
+25. ✅ 建库 en_grammar + 建用户 en_ai + 建 push_records/schedule 表
+26. ✅ 后端加 mysql2 连接池 + node-cron 定时任务（每分钟检查推送）
+27. ✅ schedule 从 JSON 迁到 MySQL；新增 /api/today、/api/push-records 接口
+28. ✅ 前端删客户端定时，改查 /api/today 轮询 + 新增 /history 回溯页
+29. ✅ 服务器配 .env（DB 连接，dotenv 读取）
+30. ✅ CI/CD 更新：部署时 rsync package.json + ssh npm install（删旧 node_modules）
+31. ✅ 修 dateStrings 时区偏移 + todayStr 本地时间
+32. ✅ 验证：cron 到点写记录、MySQL 存储、回溯查询、CI/CD 全流程 success
+
 ---
 
 *文档生成时间：2026-12-04*
-*更新时间：2026-12-04（补充自动部署章节）*
+*更新时间：2026-12-06（补充服务端定时 + MySQL 架构升级章节）*
 *部署执行者：潘超恒的 CLAUDE*
