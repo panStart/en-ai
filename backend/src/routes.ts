@@ -90,12 +90,11 @@ router.post("/progress", authRequired, async (ctx) => {
 
 // ---------- 语法内容 ----------
 
-// GET /api/tip?date=&slot= → 按 slot 查
+// GET /api/tip?date=&slot= → 按 slot 查（固定每天 5 条）
 router.get("/tip", async (ctx) => {
   const date = (ctx.query.date as string) ?? todayStr();
   const slot = Number(ctx.query.slot ?? 0);
-  const schedule = await getSchedule();
-  ctx.body = tipForSlot(date, slot, schedule.times.length);
+  ctx.body = tipForSlot(date, slot, 5);
 });
 
 // GET /api/tip-by-id?id= → 按 id 查
@@ -134,7 +133,7 @@ router.put("/schedule", async (ctx) => {
   const current = await getSchedule();
   const next: Schedule = {
     enabled: body.enabled ?? current.enabled,
-    times: body.times ?? current.times,
+    startTime: body.startTime ?? current.startTime,
   };
   await saveSchedule(next);
   ctx.body = next;

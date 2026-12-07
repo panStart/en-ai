@@ -12,16 +12,6 @@ export default function Admin() {
 
   if (!schedule) return <main className="p-8">加载中…</main>;
 
-  const updateTime = (i: number, v: string) => {
-    const times = [...schedule.times];
-    times[i] = v;
-    setSchedule({ ...schedule, times });
-  };
-  const addTime = () =>
-    setSchedule({ ...schedule, times: [...schedule.times, "12:00"] });
-  const removeTime = (i: number) =>
-    setSchedule({ ...schedule, times: schedule.times.filter((_, j) => j !== i) });
-
   const save = async () => {
     const next = await fetchJSON<Schedule>("/api/schedule", {
       method: "PUT",
@@ -29,18 +19,18 @@ export default function Admin() {
       body: JSON.stringify(schedule),
     });
     setSchedule(next);
-    setMsg("已保存");
+    setMsg("已保存，到点自动推送当天 5 条");
   };
 
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <a href="/" className="text-sm text-gray-400">← 返回首页</a>
-      <h1 className="mt-2 text-2xl font-bold">推送设置</h1>
-      <p className="mt-1 text-sm text-gray-500">
-        每个时间点 = 一次推送。加一条时间，每日频次 +1。
+    <main className="mx-auto max-w-md p-6">
+      <a href="/" className="text-sm text-slate-400">← 返回</a>
+      <h1 className="mt-2 text-xl font-bold text-slate-800">推送设置</h1>
+      <p className="mt-1 text-sm text-slate-500">
+        设置每天开始推送的时间，到点自动生成当天 5 条语法。
       </p>
 
-      <label className="mt-6 flex items-center gap-2 text-sm">
+      <label className="mt-6 flex items-center gap-2 text-sm text-slate-700">
         <input
           type="checkbox"
           checked={schedule.enabled}
@@ -49,38 +39,28 @@ export default function Admin() {
         启用推送
       </label>
 
-      <div className="mt-4 space-y-2">
-        {schedule.times.map((t, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <input
-              type="time"
-              value={t}
-              onChange={(e) => updateTime(i, e.target.value)}
-              className="rounded border px-2 py-1"
-            />
-            <span className="text-xs text-gray-400">第 {i + 1} 条</span>
-            <button onClick={() => removeTime(i)} className="text-xs text-red-500">
-              删除
-            </button>
-          </div>
-        ))}
+      <div className="mt-4">
+        <label className="text-sm text-slate-700">每天推送开始时间</label>
+        <div className="mt-2">
+          <input
+            type="time"
+            value={schedule.startTime}
+            onChange={(e) => setSchedule({ ...schedule, startTime: e.target.value })}
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none"
+          />
+        </div>
+        <p className="mt-1 text-xs text-slate-400">
+          到这个时间，服务器自动把当天 5 条语法写入推送记录
+        </p>
       </div>
 
-      <div className="mt-4 flex gap-3">
-        <button onClick={addTime} className="rounded border px-3 py-1 text-sm">
-          + 加一个时间
-        </button>
-        <button
-          onClick={save}
-          className="rounded bg-black px-4 py-1 text-sm text-white"
-        >
-          保存
-        </button>
-      </div>
-      {msg && <p className="mt-3 text-sm text-green-600">{msg}</p>}
-      <p className="mt-6 text-xs text-gray-400">
-        当前每日频次：{schedule.times.length} 次
-      </p>
+      <button
+        onClick={save}
+        className="mt-6 rounded-lg bg-indigo-500 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-600 transition-colors"
+      >
+        保存
+      </button>
+      {msg && <p className="mt-3 text-sm text-emerald-600">{msg}</p>}
     </main>
   );
 }

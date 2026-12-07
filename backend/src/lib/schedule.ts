@@ -1,24 +1,23 @@
 import { pool } from "./db.js";
 
-export type Schedule = { enabled: boolean; times: string[] };
+// 推送设置：一个开始时间（到点推当天 5 条）
+export type Schedule = { enabled: boolean; startTime: string };
 
-const DEFAULT: Schedule = { enabled: true, times: ["09:00", "21:00"] };
+const DEFAULT: Schedule = { enabled: true, startTime: "09:00" };
 
-// 从 MySQL 读时间表（之前是 JSON 文件，现在迁移到数据库）
 export async function getSchedule(): Promise<Schedule> {
   const [rows] = await pool.query(
     "SELECT enabled, times FROM schedule ORDER BY id DESC LIMIT 1"
   );
   const r = (rows as Array<{ enabled: number; times: string }>)[0];
   if (!r) return DEFAULT;
-  return { enabled: !!r.enabled, times: r.times.split(",") };
+  // times 字段现在存单个时间（如 "09:00"）
+  return { enabled: !!r.enabled, startTime: r.times };
 }
 
-// 保存时间表到 MySQL
 export async function saveSchedule(s: Schedule): Promise<void> {
-  const timesStr = s.times.join(",");
   await pool.query(
     "UPDATE schedule SET enabled = ?, times = ? WHERE id = 1",
-    [s.enabled ? 1 : 0, timesStr]
+    [s.enabled ? 1 : 0, s.startTime]
   );
 }
