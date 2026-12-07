@@ -225,3 +225,20 @@ router.get("/calendar", authRequired, async (ctx) => {
   );
   ctx.body = { stats: rows };
 });
+
+// GET /api/day-reviews?date= → 某天每条卡片的反馈状态（日历回溯用）
+router.get("/day-reviews", authRequired, async (ctx) => {
+  const date = (ctx.query.date as string) ?? todayStr();
+  const [rows] = await pool.query(
+    `SELECT t.tip_id, t.tip_title, t.push_slot, t.result, t.created_at
+     FROM tip_reviews t
+     INNER JOIN (
+       SELECT push_slot, MAX(created_at) AS max_time
+       FROM tip_reviews WHERE user_id = ? AND push_date = ? GROUP BY push_slot
+     ) latest ON t.push_slot = latest.push_slot AND t.created_at = latest.max_time
+     WHERE t.user_id = ? AND t.push_date = ?
+     ORDER BY t.push_slot`,
+    [ctx.state.userId, date, ctx.state.userId, date]
+  );
+  ctx.body = { date, reviews: rows };
+});
