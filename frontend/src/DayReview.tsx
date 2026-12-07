@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Markdown } from "./Markdown";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
+import { LEVEL_CN } from "./types";
 
 type DayReview = {
   tip_id: string;
@@ -143,7 +144,7 @@ export default function DayReview({ date }: { date: string }) {
       >
         <div className="px-5 pt-4 flex items-center justify-between">
           <span className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-600">
-            {tip.level}
+            {tip.level} · {LEVEL_CN[tip.level]?.cn ?? tip.level}
           </span>
           <span className="text-xs text-slate-400">第 {idx + 1} 条</span>
         </div>
