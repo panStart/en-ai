@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
+import { CalendarHeatmap } from "./Calendar";
 import { fetchJSON, clearToken } from "./api";
 import type { Tip } from "./types";
 
@@ -70,6 +71,11 @@ export default function Profile() {
             <div className="text-xs text-indigo-100">总反馈</div>
           </div>
         </div>
+      </div>
+
+      {/* 学习日历热力图 */}
+      <div className="mb-5">
+        <CalendarHeatmap />
       </div>
 
       {/* 学习反馈：两个小菜单（通过 / 需要再复习） */}

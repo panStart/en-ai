@@ -185,6 +185,18 @@ router.post("/review", authRequired, async (ctx) => {
     "INSERT INTO learn_progress (user_id, learn_date, current_index) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE current_index = ?",
     [ctx.state.userId, date, (body.push_slot ?? 0) + 1, (body.push_slot ?? 0) + 1]
   );
+  // 更新日历统计（记录当天的通过/复习数）
+  if (body.result === "pass") {
+    await pool.query(
+      "INSERT INTO daily_stats (user_id, stat_date, passed_count) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE passed_count = passed_count + 1",
+      [ctx.state.userId, date]
+    );
+  } else {
+    await pool.query(
+      "INSERT INTO daily_stats (user_id, stat_date, reviewed_count) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE reviewed_count = reviewed_count + 1",
+      [ctx.state.userId, date]
+    );
+  }
   ctx.body = { ok: true, result: body.result };
 });
 
@@ -203,4 +215,13 @@ router.get("/reviews", authRequired, async (ctx) => {
     [ctx.state.userId, ctx.state.userId, limit]
   );
   ctx.body = { records: rows };
+});
+
+// GET /api/calendar → 当前用户的学习日历数据（GitHub 式热力图）
+router.get("/calendar", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    "SELECT stat_date, total_count, passed_count, reviewed_count FROM daily_stats WHERE user_id = ? ORDER BY stat_date ASC",
+    [ctx.state.userId]
+  );
+  ctx.body = { stats: rows };
 });
