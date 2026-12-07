@@ -11,24 +11,14 @@ type Review = {
   created_at: string;
 };
 
-type PushRecord = {
-  tip_id: string;
-  tip_title: string;
-  push_date: string;
-  push_slot: number;
-  created_at: string;
-};
-
 export default function Profile() {
   const [username, setUsername] = useState("");
   const [reviews, setReviews] = useState<Review[] | null>(null);
-  const [pushes, setPushes] = useState<PushRecord[] | null>(null);
   const [tab, setTab] = useState<"pass" | "fail">("pass");
 
   useEffect(() => {
     fetchJSON<{ username: string }>("/api/me").then((d) => setUsername(d.username));
     fetchJSON<{ records: Review[] }>("/api/reviews?limit=100").then((d) => setReviews(d.records));
-    fetchJSON<{ records: PushRecord[] }>("/api/push-records?limit=30").then((d) => setPushes(d.records));
   }, []);
 
   const passList = reviews?.filter((r) => r.result === "pass") ?? [];
@@ -108,29 +98,6 @@ export default function Profile() {
                 <div className="text-xs text-slate-400">{new Date(r.created_at).toLocaleString("zh-CN")}</div>
               </div>
               <span className="text-xs text-slate-300 ml-2">点击查看 →</span>
-            </a>
-          ))}
-        </div>
-      )}
-
-      {/* 推送记录 */}
-      <h3 className="text-sm font-bold text-slate-700 mb-2">推送记录</h3>
-      {!pushes ? (
-        <div className="text-sm text-slate-400 py-4">加载中…</div>
-      ) : pushes.length === 0 ? (
-        <div className="rounded-xl bg-white p-4 text-sm text-slate-400 text-center shadow-sm mb-5">
-          暂无推送记录
-        </div>
-      ) : (
-        <div className="space-y-2 mb-5">
-          {pushes.map((r, i) => (
-            <a
-              key={i}
-              href={`/review?date=${r.push_date}`}
-              className="w-full rounded-xl bg-white p-3 shadow-sm flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
-            >
-              <div className="text-sm font-medium text-slate-700 truncate">{r.tip_title}</div>
-              <div className="text-xs text-slate-400 ml-2">{r.push_date}</div>
             </a>
           ))}
         </div>

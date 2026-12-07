@@ -25,14 +25,12 @@ export function CalendarHeatmap() {
   const [stats, setStats] = useState<Stat[] | null>(null);
   const [streak, setStreak] = useState(0);
   const [totalDays, setTotalDays] = useState(0);
-  const [pendingDates, setPendingDates] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    fetchJSON<{ stats: Stat[]; streak: number; totalDays: number; pendingDates: string[] }>("/api/calendar").then((d) => {
+    fetchJSON<{ stats: Stat[]; streak: number; totalDays: number }>("/api/calendar").then((d) => {
       setStats(d.stats);
       setStreak(d.streak);
       setTotalDays(d.totalDays);
-      setPendingDates(new Set(d.pendingDates));
     });
   }, []);
 
@@ -105,28 +103,22 @@ export function CalendarHeatmap() {
           {weeks.map((week, wi) => {
             const day = week[rowIdx];
             if (!day) return <div key={wi} className="flex-1" />;
-            const isPending = pendingDates.has(day.date); // 有推送未学
             const lv = day.stat
               ? level(day.stat.passed_count, day.stat.reviewed_count, day.stat.total_count)
               : 0;
             const hasData = !!day.stat;
-            const clickable = hasData || isPending;
-            // 颜色：待学习=蓝色提醒，有学习记录=绿色深浅，无数据=灰色
-            const color = isPending && !hasData ? "#3b82f6" : COLORS[lv];
             return (
               <a
                 key={wi}
-                href={clickable ? `/review?date=${day.date}` : undefined}
+                href={hasData ? `/review?date=${day.date}` : undefined}
                 className="flex-1 block rounded-[2px] transition-transform hover:scale-110"
                 style={{
-                  backgroundColor: color,
-                  cursor: clickable ? "pointer" : "default",
+                  backgroundColor: COLORS[lv],
+                  cursor: hasData ? "pointer" : "default",
                   aspectRatio: "1",
                 }}
                 title={
-                  isPending && !hasData
-                    ? `${day.date}：有推送待学习（点击开始）`
-                    : day.stat
+                  day.stat
                     ? `${day.date}：需复习${day.stat.reviewed_count} 通过${day.stat.passed_count}/${day.stat.total_count}（点击回顾）`
                     : `${day.date}：未学习`
                 }

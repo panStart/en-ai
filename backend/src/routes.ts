@@ -139,26 +139,6 @@ router.put("/schedule", async (ctx) => {
   ctx.body = next;
 });
 
-// GET /api/today → 今天已推送的记录
-router.get("/today", async (ctx) => {
-  const date = (ctx.query.date as string) ?? todayStr();
-  const [rows] = await pool.query(
-    "SELECT tip_id, tip_title, push_slot, push_date FROM push_records WHERE push_date = ? ORDER BY push_slot",
-    [date]
-  );
-  ctx.body = { date, records: rows };
-});
-
-// GET /api/push-records?limit=20 → 推送历史
-router.get("/push-records", async (ctx) => {
-  const limit = Math.min(Number(ctx.query.limit ?? 20), 100);
-  const [rows] = await pool.query(
-    "SELECT tip_id, tip_title, push_date, push_slot, created_at FROM push_records ORDER BY push_date DESC, push_slot DESC LIMIT ?",
-    [limit]
-  );
-  ctx.body = { records: rows };
-});
-
 // ---------- 学习反馈（需登录） ----------
 
 // POST /api/review → 记录通过/不通过（关联当前用户）
@@ -217,23 +197,14 @@ router.get("/reviews", authRequired, async (ctx) => {
   ctx.body = { records: rows };
 });
 
-// GET /api/calendar → 学习日历数据 + 连续天数 + 推送状态（有推送未学=特别提醒）
+// GET /api/calendar → 学习日历数据 + 连续天数
 router.get("/calendar", authRequired, async (ctx) => {
   const [statRows] = await pool.query(
     "SELECT stat_date, total_count, passed_count, reviewed_count FROM daily_stats WHERE user_id = ? ORDER BY stat_date ASC",
     [ctx.state.userId]
   );
   const stats = statRows as Array<{ stat_date: string }>;
-
-  // 查所有推送日期（有 push_records 的日期）
-  const [pushRows] = await pool.query(
-    "SELECT DISTINCT push_date FROM push_records ORDER BY push_date ASC"
-  );
-  const pushDates = (pushRows as Array<{ push_date: string }>).map((r) => r.push_date);
   const statDates = new Set(stats.map((s) => s.stat_date));
-
-  // 有推送但没学习记录的日期（待学习提醒）
-  const pendingDates = pushDates.filter((d) => !statDates.has(d));
 
   // 连续学习天数
   const todayStr = () => {
@@ -256,7 +227,7 @@ router.get("/calendar", authRequired, async (ctx) => {
     }
   }
 
-  ctx.body = { stats, streak, totalDays: stats.length, pendingDates };
+  ctx.body = { stats, streak, totalDays: stats.length };
 });
 
 // GET /api/day-reviews?date= → 某天每条卡片的反馈状态（日历回溯用）
