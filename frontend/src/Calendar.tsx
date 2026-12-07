@@ -103,19 +103,23 @@ export function CalendarHeatmap() {
         <span className="text-xs text-slate-400">点击日期回溯</span>
       </div>
 
-      {/* 热力图（带月份和星期标签） */}
-      <div className="flex gap-1 overflow-x-auto pb-2">
-        {/* 星期标签列 */}
-        <div className="flex flex-col gap-[3px] pr-1">
+      {/* 热力图（带月份和星期标签，严格对齐） */}
+      <div className="flex gap-[3px] overflow-x-auto pb-2">
+        {/* 星期标签列（固定宽，和方块行对齐） */}
+        <div className="flex flex-col gap-[3px] mt-[17px] shrink-0 w-3">
           {weekdayLabels.map((wd, i) => (
-            <div key={i} className="h-[11px] text-[9px] text-slate-400 leading-[11px]">{wd}</div>
+            <div key={i} className="h-[11px] text-[9px] text-slate-400 leading-[11px] text-right">{wd}</div>
           ))}
         </div>
-        <div>
-          {/* 月份标签行 */}
-          <div className="flex gap-[3px] mb-[3px]">
+        <div className="shrink-0">
+          {/* 月份标签行（每列固定11px，文字溢出可见，不撑开列） */}
+          <div className="flex gap-[3px] mb-[3px] h-[14px]">
             {monthLabels.map((m, wi) => (
-              <div key={wi} className="w-[11px] text-[9px] text-slate-400 leading-none">
+              <div
+                key={wi}
+                className="text-[9px] text-slate-400 leading-[14px] overflow-visible whitespace-nowrap"
+                style={{ width: "11px" }}
+              >
                 {m.show ? m.label : ""}
               </div>
             ))}
