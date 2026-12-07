@@ -22,9 +22,15 @@ const COLORS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"];
 
 export function CalendarHeatmap() {
   const [stats, setStats] = useState<Stat[] | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [totalDays, setTotalDays] = useState(0);
 
   useEffect(() => {
-    fetchJSON<{ stats: Stat[] }>("/api/calendar").then((d) => setStats(d.stats));
+    fetchJSON<{ stats: Stat[]; streak: number; totalDays: number }>("/api/calendar").then((d) => {
+      setStats(d.stats);
+      setStreak(d.streak);
+      setTotalDays(d.totalDays);
+    });
   }, []);
 
   if (!stats) return <div className="text-sm text-slate-400 py-4">加载中…</div>;
@@ -78,6 +84,21 @@ export function CalendarHeatmap() {
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm font-medium text-slate-700">学习日历</span>
         <span className="text-xs text-slate-400">点击日期回顾</span>
+      </div>
+
+      {/* 连续学习天数 + 总天数 醒目展示 */}
+      <div className="flex items-center gap-4 mb-4 rounded-lg bg-gradient-to-r from-orange-50 to-amber-50 p-3">
+        <div className="text-center">
+          <div className="text-2xl font-bold text-orange-500">{streak}</div>
+          <div className="text-[10px] text-orange-400">连续学习天</div>
+        </div>
+        <div className="text-center">
+          <div className="text-2xl font-bold text-slate-600">{totalDays}</div>
+          <div className="text-[10px] text-slate-400">累计学习天</div>
+        </div>
+        {streak > 0 && (
+          <div className="ml-auto text-2xl animate-pulse">🔥</div>
+        )}
       </div>
 
       <div className="flex gap-1">

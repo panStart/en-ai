@@ -217,13 +217,38 @@ router.get("/reviews", authRequired, async (ctx) => {
   ctx.body = { records: rows };
 });
 
-// GET /api/calendar → 当前用户的学习日历数据（GitHub 式热力图）
+// GET /api/calendar → 当前用户的学习日历数据（GitHub 式热力图）+ 连续学习天数
 router.get("/calendar", authRequired, async (ctx) => {
   const [rows] = await pool.query(
     "SELECT stat_date, total_count, passed_count, reviewed_count FROM daily_stats WHERE user_id = ? ORDER BY stat_date ASC",
     [ctx.state.userId]
   );
-  ctx.body = { stats: rows };
+  const stats = rows as Array<{ stat_date: string }>;
+
+  // 计算连续学习天数（从今天往前数连续有记录的天数）
+  const statDates = new Set(stats.map((s) => s.stat_date));
+  const todayStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  let streak = 0;
+  const today = new Date();
+  // 如果今天还没学，从昨天开始数（允许今天还没学但昨天学了算连续）
+  let checkDate = new Date(today);
+  if (!statDates.has(todayStr())) {
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+  while (true) {
+    const ds = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, "0")}-${String(checkDate.getDate()).padStart(2, "0")}`;
+    if (statDates.has(ds)) {
+      streak++;
+      checkDate.setDate(checkDate.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+
+  ctx.body = { stats: rows, streak, totalDays: stats.length };
 });
 
 // GET /api/day-reviews?date= → 某天每条卡片的反馈状态（日历回溯用）
