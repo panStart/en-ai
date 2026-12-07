@@ -30,14 +30,18 @@ export default function App() {
     }
     const date = query.get("date") ?? new Date().toISOString().slice(0, 10);
     return (
-      <div className="min-h-screen bg-slate-50">
-        <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-slate-200">
+      <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
           <div className="mx-auto max-w-md px-4 py-3 flex items-center gap-3">
             <a href="/profile" className="text-sm text-slate-500">← 返回</a>
             <h1 className="text-lg font-bold text-slate-800">回顾 · {date}</h1>
           </div>
         </header>
-        <DayReview date={date} />
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-md">
+            <DayReview date={date} />
+          </div>
+        </main>
       </div>
     );
   }
@@ -52,16 +56,23 @@ export default function App() {
   const isProfile = path.startsWith("/profile");
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-slate-200">
+    <div className="fixed inset-0 flex flex-col bg-slate-50">
+      {/* 顶部栏（固定不滚动） */}
+      <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
         <div className="mx-auto max-w-md px-4 py-3">
           <h1 className="text-lg font-bold text-slate-800">📖 每日英语语法</h1>
         </div>
       </header>
 
-      {isProfile ? <Profile /> : <Home />}
+      {/* 中间内容区（独立滚动） */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-md">
+          {isProfile ? <Profile /> : <Home />}
+        </div>
+      </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-10 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
+      {/* 底部菜单（固定不滚动） */}
+      <nav className="shrink-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-10">
         <div className="mx-auto max-w-md flex">
           <a
             href="/"
