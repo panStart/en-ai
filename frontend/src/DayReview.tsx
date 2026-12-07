@@ -1,0 +1,174 @@
+import { useEffect, useState } from "react";
+import { Markdown } from "./Markdown";
+import { fetchJSON } from "./api";
+import type { Tip } from "./types";
+
+type DayReview = {
+  tip_id: string;
+  tip_title: string;
+  push_slot: number;
+  result: string;
+};
+
+export default function DayReview({ date }: { date: string }) {
+  const [tips, setTips] = useState<Tip[] | null>(null);
+  const [reviews, setReviews] = useState<Record<number, "pass" | "fail">>({});
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    Promise.all([
+      fetchJSON<{ date: string; tips: Tip[] }>(`/api/daily?date=${date}`),
+      fetchJSON<{ date: string; reviews: DayReview[] }>(`/api/day-reviews?date=${date}`),
+    ]).then(([d, rv]) => {
+      setTips(d.tips);
+      setIdx(0);
+      const map: Record<number, "pass" | "fail"> = {};
+      rv.reviews.forEach((r) => {
+        map[r.push_slot] = r.result as "pass" | "fail";
+      });
+      setReviews(map);
+    });
+  }, [date]);
+
+  // 改状态（覆盖之前）
+  const review = async (result: "pass" | "fail") => {
+    if (!tips) return;
+    const tip = tips[idx];
+    if (!tip) return;
+    setReviews((prev) => ({ ...prev, [idx]: result }));
+    await fetchJSON("/api/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tip_id: tip.id,
+        tip_title: tip.title,
+        push_date: date,
+        push_slot: idx,
+        result,
+      }),
+    });
+  };
+
+  if (!tips) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-10 pb-24">
+        <div className="rounded-2xl bg-white p-6 shadow-sm animate-pulse">
+          <div className="h-4 w-16 bg-slate-200 rounded mb-3"></div>
+          <div className="h-6 w-3/4 bg-slate-200 rounded mb-4"></div>
+          <div className="h-3 w-full bg-slate-100 rounded mb-2"></div>
+          <div className="h-3 w-5/6 bg-slate-100 rounded"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (tips.length === 0) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-10 pb-24">
+        <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
+          <p className="text-slate-500 text-sm">该日期无学习内容</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (idx >= tips.length) {
+    const passCount = Object.values(reviews).filter((v) => v === "pass").length;
+    const failCount = Object.values(reviews).filter((v) => v === "fail").length;
+    return (
+      <div className="mx-auto max-w-md px-4 py-10 pb-24">
+        <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
+          <div className="text-5xl mb-4">✓</div>
+          <p className="text-slate-700 font-bold text-lg">{date} 回顾完毕</p>
+          <div className="flex justify-center gap-6 mt-3 text-sm">
+            <span className="text-emerald-600">✓ 通过 {passCount}</span>
+            <span className="text-amber-600">↻ 复习 {failCount}</span>
+          </div>
+          <button
+            onClick={() => setIdx(0)}
+            className="w-full rounded-lg bg-indigo-500 py-3 mt-6 text-sm font-medium text-white hover:bg-indigo-600 transition-colors"
+          >
+            ↻ 重新查看
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const tip = tips[idx];
+  const currentReview = reviews[idx];
+
+  return (
+    <div className="mx-auto max-w-md px-4 py-5 pb-24">
+      {/* 进度指示 */}
+      <div className="mb-4">
+        <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+          <span>{date} · 回顾</span>
+          <span>{idx + 1} / {tips.length}</span>
+        </div>
+        <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+          <div
+            className="h-full bg-indigo-500 transition-all duration-300"
+            style={{ width: `${((idx + 1) / tips.length) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* 语法卡 */}
+      <div className="rounded-2xl bg-white shadow-md overflow-hidden">
+        <div className="px-5 pt-4 flex items-center justify-between">
+          <span className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-600">
+            {tip.level}
+          </span>
+          <span className="text-xs text-slate-400">第 {idx + 1} 条</span>
+        </div>
+        <h3 className="px-5 pt-2 text-xl font-bold text-slate-800">{tip.title}</h3>
+        <div className="px-5 py-4">
+          <Markdown>{tip.content}</Markdown>
+        </div>
+
+        {/* 通过/复习（保持状态，可改） */}
+        <div className="border-t border-slate-100">
+          <div className="flex">
+            <button
+              onClick={() => review("fail")}
+              className={`flex-1 py-3.5 text-sm font-medium transition-colors border-r border-slate-100 ${
+                currentReview === "fail"
+                  ? "bg-amber-100 text-amber-700 font-bold"
+                  : "text-amber-600 hover:bg-amber-50 active:bg-amber-100"
+              }`}
+            >
+              ↻ 需要再复习
+            </button>
+            <button
+              onClick={() => review("pass")}
+              className={`flex-1 py-3.5 text-sm font-medium transition-colors ${
+                currentReview === "pass"
+                  ? "bg-emerald-100 text-emerald-700 font-bold"
+                  : "text-emerald-600 hover:bg-emerald-50 active:bg-emerald-100"
+              }`}
+            >
+              ✓ 通过
+            </button>
+          </div>
+          {/* 上一个/下一个 */}
+          <div className="flex border-t border-slate-100">
+            <button
+              onClick={() => setIdx((i) => Math.max(i - 1, 0))}
+              disabled={idx === 0}
+              className="flex-1 py-2.5 text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-30 transition-colors border-r border-slate-100"
+            >
+              ← 上一个
+            </button>
+            <button
+              onClick={() => setIdx((i) => i + 1)}
+              className="flex-1 py-2.5 text-xs text-indigo-600 font-medium hover:bg-indigo-50 transition-colors"
+            >
+              {idx < tips.length - 1 ? "下一个 →" : "完成 →"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

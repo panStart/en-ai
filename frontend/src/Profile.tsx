@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { Markdown } from "./Markdown";
 import { CalendarHeatmap } from "./Calendar";
 import { fetchJSON, clearToken } from "./api";
-import type { Tip } from "./types";
 
 type Review = {
   tip_id: string;
@@ -26,20 +24,12 @@ export default function Profile() {
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [pushes, setPushes] = useState<PushRecord[] | null>(null);
   const [tab, setTab] = useState<"pass" | "fail">("pass");
-  const [viewTip, setViewTip] = useState<Tip | null | undefined>(undefined);
 
   useEffect(() => {
     fetchJSON<{ username: string }>("/api/me").then((d) => setUsername(d.username));
     fetchJSON<{ records: Review[] }>("/api/reviews?limit=100").then((d) => setReviews(d.records));
     fetchJSON<{ records: PushRecord[] }>("/api/push-records?limit=30").then((d) => setPushes(d.records));
   }, []);
-
-  // 点记录查看语法卡
-  const openTip = async (tipId: string) => {
-    setViewTip(null);
-    const tip = await fetchJSON<Tip>(`/api/tip-by-id?id=${tipId}`);
-    setViewTip(tip);
-  };
 
   const passList = reviews?.filter((r) => r.result === "pass") ?? [];
   const failList = reviews?.filter((r) => r.result === "fail") ?? [];
@@ -108,9 +98,9 @@ export default function Profile() {
       ) : (
         <div className="space-y-2 mb-5">
           {(tab === "pass" ? passList : failList).map((r, i) => (
-            <button
+            <a
               key={i}
-              onClick={() => openTip(r.tip_id)}
+              href={`/review?date=${r.push_date}`}
               className="w-full rounded-xl bg-white p-3 shadow-sm flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
             >
               <div className="min-w-0 flex-1">
@@ -118,7 +108,7 @@ export default function Profile() {
                 <div className="text-xs text-slate-400">{new Date(r.created_at).toLocaleString("zh-CN")}</div>
               </div>
               <span className="text-xs text-slate-300 ml-2">点击查看 →</span>
-            </button>
+            </a>
           ))}
         </div>
       )}
@@ -134,14 +124,14 @@ export default function Profile() {
       ) : (
         <div className="space-y-2 mb-5">
           {pushes.map((r, i) => (
-            <button
+            <a
               key={i}
-              onClick={() => openTip(r.tip_id)}
+              href={`/review?date=${r.push_date}`}
               className="w-full rounded-xl bg-white p-3 shadow-sm flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
             >
               <div className="text-sm font-medium text-slate-700 truncate">{r.tip_title}</div>
               <div className="text-xs text-slate-400 ml-2">{r.push_date}</div>
-            </button>
+            </a>
           ))}
         </div>
       )}
@@ -150,36 +140,6 @@ export default function Profile() {
       <a href="/admin" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
         ⚙ 推送设置
       </a>
-
-      {/* 语法卡查看弹窗 */}
-      {viewTip !== undefined && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40"
-          onClick={() => setViewTip(undefined)}
-        >
-          <div
-            className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {viewTip === null ? (
-              <div className="p-8 text-center text-sm text-slate-400">加载中…</div>
-            ) : (
-              <>
-                <div className="px-5 pt-4 flex items-center justify-between">
-                  <span className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-600">
-                    {viewTip.level}
-                  </span>
-                  <button onClick={() => setViewTip(undefined)} className="text-slate-400 text-lg leading-none">×</button>
-                </div>
-                <h3 className="px-5 pt-2 text-xl font-bold text-slate-800">{viewTip.title}</h3>
-                <div className="px-5 py-4">
-                  <Markdown>{viewTip.content}</Markdown>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
