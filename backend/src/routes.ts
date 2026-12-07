@@ -1,5 +1,5 @@
 import Router from "@koa/router";
-import { tipForSlot, dailyTips } from "./lib/tips.js";
+import { tipForSlot, dailyTips, tipById } from "./lib/tips.js";
 import { getSchedule, saveSchedule, type Schedule } from "./lib/schedule.js";
 import { pool } from "./lib/db.js";
 
@@ -91,4 +91,21 @@ router.get("/reviews", async (ctx) => {
     [limit]
   );
   ctx.body = { records: rows };
+});
+
+// GET /api/tip-by-id?id=X → 按 id 查一条语法（点记录再次查看用）
+router.get("/tip-by-id", (ctx) => {
+  const id = ctx.query.id as string;
+  if (!id) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 id 参数" };
+    return;
+  }
+  const tip = tipById(id);
+  if (!tip) {
+    ctx.status = 404;
+    ctx.body = { error: "未找到" };
+    return;
+  }
+  ctx.body = tip;
 });

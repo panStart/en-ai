@@ -59,6 +59,11 @@ export function allTips(): Tip[] {
   return load();
 }
 
+// 按 id 查一条语法（我的页点记录再次查看用）
+export function tipById(id: string): Tip | null {
+  return load().find((t) => t.id === id) ?? null;
+}
+
 /**
  * 返回某天的 count 条语法（按难度顺序，逐天递进）。
  * 第 1 天取最简单的 count 条，第 2 天取接下来的 count 条，循环往复。
