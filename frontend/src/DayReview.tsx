@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Markdown } from "./Markdown";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
@@ -14,6 +14,8 @@ export default function DayReview({ date }: { date: string }) {
   const [tips, setTips] = useState<Tip[] | null>(null);
   const [reviews, setReviews] = useState<Record<number, "pass" | "fail">>({});
   const [idx, setIdx] = useState(0);
+  // 触摸手势
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -98,6 +100,25 @@ export default function DayReview({ date }: { date: string }) {
   const tip = tips[idx];
   const currentReview = reviews[idx];
 
+  // 触摸手势：左右滑动切换
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (!touchStart.current) return;
+    const dx = e.changedTouches[0].clientX - touchStart.current.x;
+    const dy = e.changedTouches[0].clientY - touchStart.current.y;
+    // 水平滑动距离 > 50 且大于垂直滑动（避免误触发上下滚动）
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0) {
+        setIdx((i) => Math.max(i - 1, 0)); // 右滑 = 上一个
+      } else {
+        setIdx((i) => i + 1); // 左滑 = 下一个
+      }
+    }
+    touchStart.current = null;
+  };
+
   return (
     <div className="mx-auto max-w-md px-4 py-5 pb-24">
       {/* 进度指示 */}
@@ -114,8 +135,12 @@ export default function DayReview({ date }: { date: string }) {
         </div>
       </div>
 
-      {/* 语法卡 */}
-      <div className="rounded-2xl bg-white shadow-md overflow-hidden">
+      {/* 语法卡（支持左右滑动切换） */}
+      <div
+        className="rounded-2xl bg-white shadow-md overflow-hidden"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         <div className="px-5 pt-4 flex items-center justify-between">
           <span className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-600">
             {tip.level}
