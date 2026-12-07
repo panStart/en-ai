@@ -9,11 +9,11 @@ type ReviewRecord = { tip_id: string; push_date: string; push_slot: number; resu
 export default function Home() {
   const [data, setData] = useState<DailyData | null>(null);
   const [idx, setIdx] = useState(0);
-  // 每条卡片的反馈状态：{ slotIndex: "pass" | "fail" }
   const [reviews, setReviews] = useState<Record<number, "pass" | "fail">>({});
+  // false=正常学习（只能往下），true=重新回顾（有上一个/下一个）
+  const [reviewMode, setReviewMode] = useState(false);
 
   useEffect(() => {
-    // 取当天 5 条 + 当前进度 + 今天的反馈记录（恢复每条的状态）
     Promise.all([
       fetchJSON<DailyData>("/api/daily"),
       fetchJSON<{ date: string; currentIndex: number }>("/api/progress"),
@@ -21,7 +21,6 @@ export default function Home() {
     ]).then(([d, p, rv]) => {
       setData(d);
       setIdx(Math.min(p.currentIndex, d.tips.length));
-      // 筛今天的反馈，按 slot 建状态 map
       const map: Record<number, "pass" | "fail"> = {};
       rv.records
         .filter((r) => r.push_date === d.date)
@@ -32,7 +31,7 @@ export default function Home() {
     });
   }, []);
 
-  // 点通过/复习：只记录反馈状态（不自动切下一条，手动用上/下一个）
+  // 点通过/复习：记录状态。正常模式自动切下一条，回顾模式不切
   const review = async (result: "pass" | "fail") => {
     if (!data) return;
     const tip = data.tips[idx];
@@ -49,9 +48,12 @@ export default function Home() {
         result,
       }),
     });
+    // 正常模式：自动切下一条；回顾模式：不切（手动用上/下一个）
+    if (!reviewMode) {
+      setTimeout(() => setIdx((i) => i + 1), 500);
+    }
   };
 
-  // 手动切上/下一个
   const goNext = () => setIdx((i) => Math.min(i + 1, data!.tips.length));
   const goPrev = () => setIdx((i) => Math.max(i - 1, 0));
 
@@ -86,7 +88,7 @@ export default function Home() {
           </div>
           <p className="text-slate-400 text-xs mt-4 mb-6">明天继续，由简到难递进</p>
           <button
-            onClick={() => { setIdx(0); }}
+            onClick={() => { setIdx(0); setReviewMode(true); }}
             className="w-full rounded-lg bg-indigo-500 py-3 text-sm font-medium text-white hover:bg-indigo-600 transition-colors"
           >
             ↻ 重新查看
@@ -97,14 +99,14 @@ export default function Home() {
   }
 
   const tip = data.tips[idx];
-  const currentReview = reviews[idx]; // 之前的状态（通过/复习），无则 null
+  const currentReview = reviews[idx];
 
   return (
     <div className="mx-auto max-w-md px-4 py-5 pb-24">
       {/* 进度指示 */}
       <div className="mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-          <span>{data.date}</span>
+          <span>{data.date}{reviewMode && " · 回顾中"}</span>
           <span>{idx + 1} / {data.tips.length}</span>
         </div>
         <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
@@ -128,8 +130,9 @@ export default function Home() {
           <Markdown>{tip.content}</Markdown>
         </div>
 
-        {/* 底部：通过/复习按钮（保持状态） + 上一个/下一个 */}
+        {/* 底部按钮 */}
         <div className="border-t border-slate-100">
+          {/* 通过/复习（两种模式都有） */}
           <div className="flex">
             <button
               onClick={() => review("fail")}
@@ -152,31 +155,24 @@ export default function Home() {
               ✓ 通过
             </button>
           </div>
-          {/* 上一个 / 下一个 */}
-          <div className="flex border-t border-slate-100">
-            <button
-              onClick={goPrev}
-              disabled={idx === 0}
-              className="flex-1 py-2.5 text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-30 transition-colors border-r border-slate-100"
-            >
-              ← 上一个
-            </button>
-            {idx < data.tips.length - 1 ? (
+          {/* 上一个/下一个：仅回顾模式显示 */}
+          {reviewMode && (
+            <div className="flex border-t border-slate-100">
+              <button
+                onClick={goPrev}
+                disabled={idx === 0}
+                className="flex-1 py-2.5 text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-30 transition-colors border-r border-slate-100"
+              >
+                ← 上一个
+              </button>
               <button
                 onClick={goNext}
                 className="flex-1 py-2.5 text-xs text-indigo-600 font-medium hover:bg-indigo-50 transition-colors"
               >
-                下一个 →
+                {idx < data.tips.length - 1 ? "下一个 →" : "完成 →"}
               </button>
-            ) : (
-              <button
-                onClick={goNext}
-                className="flex-1 py-2.5 text-xs text-indigo-600 font-medium hover:bg-indigo-50 transition-colors"
-              >
-                完成 →
-              </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
