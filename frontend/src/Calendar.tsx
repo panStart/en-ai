@@ -83,7 +83,7 @@ export function CalendarHeatmap() {
     const prevWeek = wi > 0 ? weeks[wi - 1][0] : null;
     const isFirstWeekOfMonth =
       wi === 0 ||
-      (prevWeek && new Date(prevWeek.date).getMonth() !== d.getMonth());
+      (prevWeek !== null && new Date(prevWeek.date).getMonth() !== d.getMonth());
     return {
       label: `${d.getMonth() + 1}月`,
       show: isFirstWeekOfMonth,
