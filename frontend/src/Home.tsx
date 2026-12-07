@@ -68,7 +68,13 @@ export default function Home() {
           <p className="text-slate-400 text-sm mt-2">
             完成 {data.tips.length} 条语法 · {data.date}
           </p>
-          <p className="text-slate-400 text-xs mt-4">明天继续，由简到难递进</p>
+          <p className="text-slate-400 text-xs mt-4 mb-6">明天继续，由简到难递进</p>
+          <button
+            onClick={() => { setIdx(0); setReviewed(null); }}
+            className="w-full rounded-lg bg-indigo-500 py-3 text-sm font-medium text-white hover:bg-indigo-600 transition-colors"
+          >
+            ↻ 重新查看
+          </button>
         </div>
       </div>
     );
