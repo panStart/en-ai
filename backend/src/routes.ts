@@ -55,3 +55,24 @@ router.get("/push-records", async (ctx) => {
   );
   ctx.body = { records: rows };
 });
+
+// POST /api/review → 记录通过/不通过反馈（暂不关联用户）
+router.post("/review", async (ctx) => {
+  const body = ctx.request.body as {
+    tip_id?: string;
+    tip_title?: string;
+    push_date?: string;
+    push_slot?: number;
+    result?: string;
+  };
+  if (!body.tip_id || !body.result || !["pass", "fail"].includes(body.result)) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id 和 result(pass/fail)" };
+    return;
+  }
+  await pool.query(
+    "INSERT INTO tip_reviews (tip_id, tip_title, push_date, push_slot, result) VALUES (?, ?, ?, ?, ?)",
+    [body.tip_id, body.tip_title ?? "", body.push_date ?? todayStr(), body.push_slot ?? 0, body.result]
+  );
+  ctx.body = { ok: true, result: body.result };
+});
