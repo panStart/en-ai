@@ -11,9 +11,13 @@ export default function Home() {
   const [reviewed, setReviewed] = useState<"pass" | "fail" | null>(null);
 
   useEffect(() => {
-    fetchJSON<DailyData>("/api/daily").then((d) => {
+    // 取当天 5 条 + 当前进度（从服务端恢复，不重头）
+    Promise.all([
+      fetchJSON<DailyData>("/api/daily"),
+      fetchJSON<{ date: string; currentIndex: number }>("/api/progress"),
+    ]).then(([d, p]) => {
       setData(d);
-      setIdx(0);
+      setIdx(Math.min(p.currentIndex, d.tips.length)); // 超出则显示完毕
       setReviewed(null);
     });
   }, []);

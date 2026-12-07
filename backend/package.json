@@ -16,7 +16,9 @@
     "koa-bodyparser": "^4.4.1",
     "mysql2": "^3.11.0",
     "node-cron": "^3.0.3",
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.5",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
     "@types/koa": "^2.15.0",
@@ -25,6 +27,8 @@
     "@types/koa__router": "^12.0.4",
     "@types/node": "^22.10.0",
     "@types/node-cron": "^3.0.11",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.6",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

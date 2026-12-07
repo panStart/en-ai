@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
-import { fetchJSON } from "./api";
+import { fetchJSON, clearToken } from "./api";
 import type { Tip } from "./types";
 
 type Review = {
@@ -21,13 +21,14 @@ type PushRecord = {
 };
 
 export default function Profile() {
+  const [username, setUsername] = useState("");
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [pushes, setPushes] = useState<PushRecord[] | null>(null);
   const [tab, setTab] = useState<"pass" | "fail">("pass");
-  // undefined=弹窗关闭, null=加载中, Tip=已加载
   const [viewTip, setViewTip] = useState<Tip | null | undefined>(undefined);
 
   useEffect(() => {
+    fetchJSON<{ username: string }>("/api/me").then((d) => setUsername(d.username));
     fetchJSON<{ records: Review[] }>("/api/reviews?limit=100").then((d) => setReviews(d.records));
     fetchJSON<{ records: PushRecord[] }>("/api/push-records?limit=30").then((d) => setPushes(d.records));
   }, []);
@@ -46,7 +47,15 @@ export default function Profile() {
     <div className="mx-auto max-w-md px-4 py-5 pb-20">
       {/* 统计卡片 */}
       <div className="rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 p-5 text-white shadow-md mb-5">
-        <h2 className="text-lg font-bold">我的学习</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold">{username ? `${username} 的学习` : "我的学习"}</h2>
+          <button
+            onClick={() => { clearToken(); window.location.href = "/login"; }}
+            className="text-xs text-indigo-100 hover:text-white"
+          >
+            退出登录
+          </button>
+        </div>
         <div className="mt-3 flex gap-4">
           <div>
             <div className="text-2xl font-bold">{passList.length}</div>

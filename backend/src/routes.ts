@@ -2,6 +2,7 @@ import Router from "@koa/router";
 import { tipForSlot, dailyTips, tipById } from "./lib/tips.js";
 import { getSchedule, saveSchedule, type Schedule } from "./lib/schedule.js";
 import { pool } from "./lib/db.js";
+import { signToken, verifyPassword, hashPassword, authRequired } from "./lib/auth.js";
 
 // 所有路由带 /api 前缀
 export const router = new Router({ prefix: "/api" });
@@ -11,7 +12,85 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-// GET /api/tip?date=2026-12-04&slot=0  → 返回当天第 slot 条语法（按难度顺序）
+// ---------- 用户系统 ----------
+
+// POST /api/register → 注册
+router.post("/register", async (ctx) => {
+  const { username, password } = (ctx.request.body ?? {}) as { username?: string; password?: string };
+  if (!username || !password) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 username 和 password" };
+    return;
+  }
+  if (username.length < 2 || password.length < 6) {
+    ctx.status = 400;
+    ctx.body = { error: "用户名至少2位，密码至少6位" };
+    return;
+  }
+  // 查重
+  const [exist] = await pool.query("SELECT id FROM users WHERE username = ?", [username]);
+  if ((exist as Array<unknown>).length > 0) {
+    ctx.status = 409;
+    ctx.body = { error: "用户名已存在" };
+    return;
+  }
+  const hash = hashPassword(password);
+  const [result] = await pool.query("INSERT INTO users (username, password_hash) VALUES (?, ?)", [username, hash]);
+  const userId = (result as { insertId: number }).insertId;
+  ctx.body = { token: signToken(userId, username), username };
+});
+
+// POST /api/login → 登录
+router.post("/login", async (ctx) => {
+  const { username, password } = (ctx.request.body ?? {}) as { username?: string; password?: string };
+  if (!username || !password) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 username 和 password" };
+    return;
+  }
+  const [rows] = await pool.query("SELECT id, username, password_hash FROM users WHERE username = ?", [username]);
+  const user = (rows as Array<{ id: number; username: string; password_hash: string }>)[0];
+  if (!user || !verifyPassword(password, user.password_hash)) {
+    ctx.status = 401;
+    ctx.body = { error: "用户名或密码错误" };
+    return;
+  }
+  ctx.body = { token: signToken(user.id, user.username), username: user.username };
+});
+
+// GET /api/me → 查当前登录用户（验证 token）
+router.get("/me", authRequired, async (ctx) => {
+  ctx.body = { userId: ctx.state.userId, username: ctx.state.username };
+});
+
+// ---------- 学习进度 ----------
+
+// GET /api/progress?date= → 查当前用户某天学到第几条
+router.get("/progress", authRequired, async (ctx) => {
+  const date = (ctx.query.date as string) ?? todayStr();
+  const [rows] = await pool.query(
+    "SELECT current_index FROM learn_progress WHERE user_id = ? AND learn_date = ?",
+    [ctx.state.userId, date]
+  );
+  const r = (rows as Array<{ current_index: number }>)[0];
+  ctx.body = { date, currentIndex: r?.current_index ?? 0 };
+});
+
+// POST /api/progress → 更新进度 { date, currentIndex }
+router.post("/progress", authRequired, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { date?: string; currentIndex?: number };
+  const date = body.date ?? todayStr();
+  const idx = Number(body.currentIndex ?? 0);
+  await pool.query(
+    "INSERT INTO learn_progress (user_id, learn_date, current_index) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE current_index = ?",
+    [ctx.state.userId, date, idx, idx]
+  );
+  ctx.body = { ok: true, date, currentIndex: idx };
+});
+
+// ---------- 语法内容 ----------
+
+// GET /api/tip?date=&slot= → 按 slot 查
 router.get("/tip", async (ctx) => {
   const date = (ctx.query.date as string) ?? todayStr();
   const slot = Number(ctx.query.slot ?? 0);
@@ -19,81 +98,7 @@ router.get("/tip", async (ctx) => {
   ctx.body = tipForSlot(date, slot, schedule.times.length);
 });
 
-// GET /api/schedule → 返回当前时间表（从 MySQL 读）
-router.get("/schedule", async (ctx) => {
-  ctx.body = await getSchedule();
-});
-
-// PUT /api/schedule → 保存时间表到 MySQL（body: { enabled, times }）
-router.put("/schedule", async (ctx) => {
-  const body = (ctx.request.body ?? {}) as Partial<Schedule>;
-  const current = await getSchedule();
-  const next: Schedule = {
-    enabled: body.enabled ?? current.enabled,
-    times: body.times ?? current.times,
-  };
-  await saveSchedule(next);
-  ctx.body = next;
-});
-
-// GET /api/today → 今天已推送的记录（前端展示用）
-router.get("/today", async (ctx) => {
-  const date = (ctx.query.date as string) ?? todayStr();
-  const [rows] = await pool.query(
-    "SELECT tip_id, tip_title, push_slot, push_date FROM push_records WHERE push_date = ? ORDER BY push_slot",
-    [date]
-  );
-  ctx.body = { date, records: rows };
-});
-
-// GET /api/push-records?limit=20 → 历史回溯（按日期倒序）
-router.get("/push-records", async (ctx) => {
-  const limit = Math.min(Number(ctx.query.limit ?? 20), 100);
-  const [rows] = await pool.query(
-    "SELECT tip_id, tip_title, push_date, push_slot, created_at FROM push_records ORDER BY push_date DESC, push_slot DESC LIMIT ?",
-    [limit]
-  );
-  ctx.body = { records: rows };
-});
-
-// POST /api/review → 记录通过/不通过反馈（暂不关联用户）
-router.post("/review", async (ctx) => {
-  const body = ctx.request.body as {
-    tip_id?: string;
-    tip_title?: string;
-    push_date?: string;
-    push_slot?: number;
-    result?: string;
-  };
-  if (!body.tip_id || !body.result || !["pass", "fail"].includes(body.result)) {
-    ctx.status = 400;
-    ctx.body = { error: "需要 tip_id 和 result(pass/fail)" };
-    return;
-  }
-  await pool.query(
-    "INSERT INTO tip_reviews (tip_id, tip_title, push_date, push_slot, result) VALUES (?, ?, ?, ?, ?)",
-    [body.tip_id, body.tip_title ?? "", body.push_date ?? todayStr(), body.push_slot ?? 0, body.result]
-  );
-  ctx.body = { ok: true, result: body.result };
-});
-
-// GET /api/daily?date= → 当天 5 条语法（按难度顺序，逐天递进）
-router.get("/daily", async (ctx) => {
-  const date = (ctx.query.date as string) ?? todayStr();
-  ctx.body = { date, tips: dailyTips(date, 5) };
-});
-
-// GET /api/reviews?limit=50 → 学习反馈记录（我的页用）
-router.get("/reviews", async (ctx) => {
-  const limit = Math.min(Number(ctx.query.limit ?? 50), 200);
-  const [rows] = await pool.query(
-    "SELECT tip_id, tip_title, push_date, push_slot, result, created_at FROM tip_reviews ORDER BY created_at DESC LIMIT ?",
-    [limit]
-  );
-  ctx.body = { records: rows };
-});
-
-// GET /api/tip-by-id?id=X → 按 id 查一条语法（点记录再次查看用）
+// GET /api/tip-by-id?id= → 按 id 查
 router.get("/tip-by-id", (ctx) => {
   const id = ctx.query.id as string;
   if (!id) {
@@ -108,4 +113,88 @@ router.get("/tip-by-id", (ctx) => {
     return;
   }
   ctx.body = tip;
+});
+
+// GET /api/daily → 当天 5 条语法
+router.get("/daily", async (ctx) => {
+  const date = (ctx.query.date as string) ?? todayStr();
+  ctx.body = { date, tips: dailyTips(date, 5) };
+});
+
+// ---------- 推送/时间表 ----------
+
+// GET /api/schedule
+router.get("/schedule", async (ctx) => {
+  ctx.body = await getSchedule();
+});
+
+// PUT /api/schedule
+router.put("/schedule", async (ctx) => {
+  const body = (ctx.request.body ?? {}) as Partial<Schedule>;
+  const current = await getSchedule();
+  const next: Schedule = {
+    enabled: body.enabled ?? current.enabled,
+    times: body.times ?? current.times,
+  };
+  await saveSchedule(next);
+  ctx.body = next;
+});
+
+// GET /api/today → 今天已推送的记录
+router.get("/today", async (ctx) => {
+  const date = (ctx.query.date as string) ?? todayStr();
+  const [rows] = await pool.query(
+    "SELECT tip_id, tip_title, push_slot, push_date FROM push_records WHERE push_date = ? ORDER BY push_slot",
+    [date]
+  );
+  ctx.body = { date, records: rows };
+});
+
+// GET /api/push-records?limit=20 → 推送历史
+router.get("/push-records", async (ctx) => {
+  const limit = Math.min(Number(ctx.query.limit ?? 20), 100);
+  const [rows] = await pool.query(
+    "SELECT tip_id, tip_title, push_date, push_slot, created_at FROM push_records ORDER BY push_date DESC, push_slot DESC LIMIT ?",
+    [limit]
+  );
+  ctx.body = { records: rows };
+});
+
+// ---------- 学习反馈（需登录） ----------
+
+// POST /api/review → 记录通过/不通过（关联当前用户）
+router.post("/review", authRequired, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as {
+    tip_id?: string;
+    tip_title?: string;
+    push_date?: string;
+    push_slot?: number;
+    result?: string;
+  };
+  if (!body.tip_id || !body.result || !["pass", "fail"].includes(body.result)) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id 和 result(pass/fail)" };
+    return;
+  }
+  await pool.query(
+    "INSERT INTO tip_reviews (tip_id, tip_title, push_date, push_slot, result, user_id) VALUES (?, ?, ?, ?, ?, ?)",
+    [body.tip_id, body.tip_title ?? "", body.push_date ?? todayStr(), body.push_slot ?? 0, body.result, ctx.state.userId]
+  );
+  // 同时更新学习进度（学到下一条）
+  const date = body.push_date ?? todayStr();
+  await pool.query(
+    "INSERT INTO learn_progress (user_id, learn_date, current_index) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE current_index = ?",
+    [ctx.state.userId, date, (body.push_slot ?? 0) + 1, (body.push_slot ?? 0) + 1]
+  );
+  ctx.body = { ok: true, result: body.result };
+});
+
+// GET /api/reviews?limit=50 → 当前用户的学习反馈记录
+router.get("/reviews", authRequired, async (ctx) => {
+  const limit = Math.min(Number(ctx.query.limit ?? 50), 200);
+  const [rows] = await pool.query(
+    "SELECT tip_id, tip_title, push_date, push_slot, result, created_at FROM tip_reviews WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+    [ctx.state.userId, limit]
+  );
+  ctx.body = { records: rows };
 });
