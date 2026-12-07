@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Admin from "./Admin";
 import History from "./History";
+import { Markdown } from "./Markdown";
 import { fetchJSON } from "./api";
 import type { Schedule, Tip } from "./types";
 
@@ -116,9 +117,9 @@ function TipCard({ tipId, slot, pushDate }: { tipId: string; slot: number; pushD
       {/* 卡片标题 */}
       <h3 className="px-5 pt-2 text-xl font-bold text-slate-800">{tip.title}</h3>
 
-      {/* 卡片内容 */}
-      <div className="px-5 py-4 text-sm leading-relaxed text-slate-600 whitespace-pre-wrap">
-        {tip.content}
+      {/* 卡片内容（Markdown 渲染） */}
+      <div className="px-5 py-4">
+        <Markdown>{tip.content}</Markdown>
       </div>
 
       {/* 底部操作按钮：通过 / 不通过 */}
