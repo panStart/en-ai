@@ -8,17 +8,18 @@ type Stat = {
   reviewed_count: number;
 };
 
+// 以"未通过（需复习）"为评判：复习越多颜色越深/越红
 function level(passed: number, reviewed: number, total: number): number {
-  const learned = passed + reviewed;
-  if (learned === 0) return 0;
-  const ratio = learned / total;
-  if (ratio >= 1) return 4;
-  if (ratio >= 0.75) return 3;
-  if (ratio >= 0.5) return 2;
+  if (reviewed === 0) return 0; // 没有需复习的，最浅
+  const ratio = reviewed / total;
+  if (ratio >= 0.8) return 4; // 大部分需复习，最深红
+  if (ratio >= 0.6) return 3;
+  if (ratio >= 0.4) return 2;
   return 1;
 }
 
-const COLORS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"];
+// 颜色：浅灰 → 浅红 → 中红 → 深红（复习越多越红越深）
+const COLORS = ["#ebedf0", "#ffd4d4", "#ff9999", "#ff5252", "#c62828"];
 
 export function CalendarHeatmap() {
   const [stats, setStats] = useState<Stat[] | null>(null);
@@ -109,7 +110,7 @@ export function CalendarHeatmap() {
                 }}
                 title={
                   day.stat
-                    ? `${day.date}：通过${day.stat.passed_count} 复习${day.stat.reviewed_count}/${day.stat.total_count}（点击回顾）`
+                    ? `${day.date}：需复习${day.stat.reviewed_count} 通过${day.stat.passed_count}/${day.stat.total_count}（点击回顾）`
                     : `${day.date}：未学习`
                 }
               />
