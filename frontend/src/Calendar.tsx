@@ -8,24 +8,30 @@ type Stat = {
   reviewed_count: number;
 };
 
-// 以"未通过（需复习）"为评判：复习越多颜色越深/越红
+// 以"未通过（需复习）"为评判：复习越多颜色越深
 function level(passed: number, reviewed: number, total: number): number {
-  if (reviewed === 0) return 0; // 没有需复习的，最浅
+  if (reviewed === 0) return 0;
   const ratio = reviewed / total;
-  if (ratio >= 0.8) return 4; // 大部分需复习，最深红
+  if (ratio >= 0.8) return 4;
   if (ratio >= 0.6) return 3;
   if (ratio >= 0.4) return 2;
   return 1;
 }
 
-// 颜色：浅灰 → 浅红 → 中红 → 深红（复习越多越红越深）
-const COLORS = ["#ebedf0", "#ffd4d4", "#ff9999", "#ff5252", "#c62828"];
+// 颜色：绿色系（复习越多越深绿）
+const COLORS = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"];
 
 export function CalendarHeatmap() {
   const [stats, setStats] = useState<Stat[] | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [totalDays, setTotalDays] = useState(0);
 
   useEffect(() => {
-    fetchJSON<{ stats: Stat[]; streak: number; totalDays: number }>("/api/calendar").then((d) => setStats(d.stats));
+    fetchJSON<{ stats: Stat[]; streak: number; totalDays: number }>("/api/calendar").then((d) => {
+      setStats(d.stats);
+      setStreak(d.streak);
+      setTotalDays(d.totalDays);
+    });
   }, []);
 
   if (!stats) return <div className="text-sm text-slate-400 py-4">加载中…</div>;
@@ -74,7 +80,10 @@ export function CalendarHeatmap() {
     <div className="rounded-xl bg-white p-4 shadow-sm">
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm font-medium text-slate-700">学习日历</span>
-        <span className="text-xs text-slate-400">点击日期回顾</span>
+        <div className="flex items-center gap-3 text-xs">
+          <span className="text-emerald-600 font-medium">🔥 连续 {streak} 天</span>
+          <span className="text-slate-400">累计 {totalDays} 天</span>
+        </div>
       </div>
 
       {/* 月份标签行（和下方方块列对齐） */}
