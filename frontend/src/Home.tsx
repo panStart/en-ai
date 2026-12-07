@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Markdown } from "./Markdown";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
@@ -10,8 +10,8 @@ export default function Home() {
   const [data, setData] = useState<DailyData | null>(null);
   const [idx, setIdx] = useState(0);
   const [reviews, setReviews] = useState<Record<number, "pass" | "fail">>({});
-  // false=正常学习（只能往下），true=重新回顾（有上一个/下一个）
   const [reviewMode, setReviewMode] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -56,6 +56,21 @@ export default function Home() {
 
   const goNext = () => setIdx((i) => Math.min(i + 1, data!.tips.length));
   const goPrev = () => setIdx((i) => Math.max(i - 1, 0));
+
+  // 触摸手势：回顾模式下左右滑动切换
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (!touchStart.current || !reviewMode) return;
+    const dx = e.changedTouches[0].clientX - touchStart.current.x;
+    const dy = e.changedTouches[0].clientY - touchStart.current.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0) goPrev();
+      else goNext();
+    }
+    touchStart.current = null;
+  };
 
   if (!data) {
     return (
@@ -117,8 +132,12 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 语法卡 */}
-      <div className="rounded-2xl bg-white shadow-md overflow-hidden">
+      {/* 语法卡（回顾模式支持滑动） */}
+      <div
+        className="rounded-2xl bg-white shadow-md overflow-hidden"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         <div className="px-5 pt-4 flex items-center justify-between">
           <span className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-600">
             {tip.level}
