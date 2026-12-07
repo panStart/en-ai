@@ -197,7 +197,7 @@ router.get("/reviews", authRequired, async (ctx) => {
   ctx.body = { records: rows };
 });
 
-// GET /api/calendar → 学习日历数据 + 连续天数
+// GET /api/calendar → 学习日历数据 + 连续天数 + 推送未学提醒
 router.get("/calendar", authRequired, async (ctx) => {
   const [statRows] = await pool.query(
     "SELECT stat_date, total_count, passed_count, reviewed_count FROM daily_stats WHERE user_id = ? ORDER BY stat_date ASC",
@@ -205,6 +205,14 @@ router.get("/calendar", authRequired, async (ctx) => {
   );
   const stats = statRows as Array<{ stat_date: string }>;
   const statDates = new Set(stats.map((s) => s.stat_date));
+
+  // 有推送但没学习记录的日期（待学习提醒）
+  const [pushRows] = await pool.query(
+    "SELECT DISTINCT push_date FROM push_records ORDER BY push_date ASC"
+  );
+  const pendingDates = (pushRows as Array<{ push_date: string }>)
+    .map((r) => r.push_date)
+    .filter((d) => !statDates.has(d));
 
   // 连续学习天数
   const todayStr = () => {
@@ -227,7 +235,7 @@ router.get("/calendar", authRequired, async (ctx) => {
     }
   }
 
-  ctx.body = { stats, streak, totalDays: stats.length };
+  ctx.body = { stats, streak, totalDays: stats.length, pendingDates };
 });
 
 // GET /api/day-reviews?date= → 某天每条卡片的反馈状态（日历回溯用）
