@@ -58,3 +58,17 @@ export function tipForSlot(date: string, slot: number, slotCount = 2): Tip {
 export function allTips(): Tip[] {
   return load();
 }
+
+/**
+ * 返回某天的 count 条语法（按难度顺序，逐天递进）。
+ * 第 1 天取最简单的 count 条，第 2 天取接下来的 count 条，循环往复。
+ */
+export function dailyTips(date: string, count = 5): Tip[] {
+  const tips = load();
+  const dayIndex = Math.max(
+    0,
+    Math.floor((new Date(date).getTime() - START_DATE) / DAY_MS)
+  );
+  const start = (dayIndex * count) % tips.length;
+  return Array.from({ length: count }, (_, i) => tips[(start + i) % tips.length]);
+}

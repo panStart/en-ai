@@ -1,5 +1,5 @@
 import Router from "@koa/router";
-import { tipForSlot } from "./lib/tips.js";
+import { tipForSlot, dailyTips } from "./lib/tips.js";
 import { getSchedule, saveSchedule, type Schedule } from "./lib/schedule.js";
 import { pool } from "./lib/db.js";
 
@@ -75,4 +75,20 @@ router.post("/review", async (ctx) => {
     [body.tip_id, body.tip_title ?? "", body.push_date ?? todayStr(), body.push_slot ?? 0, body.result]
   );
   ctx.body = { ok: true, result: body.result };
+});
+
+// GET /api/daily?date= → 当天 5 条语法（按难度顺序，逐天递进）
+router.get("/daily", async (ctx) => {
+  const date = (ctx.query.date as string) ?? todayStr();
+  ctx.body = { date, tips: dailyTips(date, 5) };
+});
+
+// GET /api/reviews?limit=50 → 学习反馈记录（我的页用）
+router.get("/reviews", async (ctx) => {
+  const limit = Math.min(Number(ctx.query.limit ?? 50), 200);
+  const [rows] = await pool.query(
+    "SELECT tip_id, tip_title, push_date, push_slot, result, created_at FROM tip_reviews ORDER BY created_at DESC LIMIT ?",
+    [limit]
+  );
+  ctx.body = { records: rows };
 });
