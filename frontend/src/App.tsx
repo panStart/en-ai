@@ -57,12 +57,14 @@ export default function App() {
 
   return (
     <div className="fixed inset-0 flex flex-col bg-slate-50">
-      {/* 顶部栏（固定不滚动） */}
-      <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
-        <div className="mx-auto max-w-md px-4 py-3">
-          <h1 className="text-lg font-bold text-slate-800">📖 英语角</h1>
-        </div>
-      </header>
+      {/* 顶部栏：仅我的页显示，首页不显示（进度条置顶替代） */}
+      {isProfile && (
+        <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
+          <div className="mx-auto max-w-md px-4 py-3">
+            <h1 className="text-lg font-bold text-slate-800">📖 英语角</h1>
+          </div>
+        </header>
+      )}
 
       {/* 中间内容区（独立滚动） */}
       <main className="flex-1 overflow-y-auto">
