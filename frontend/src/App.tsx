@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Admin from "./Admin";
 import History from "./History";
 import { fetchJSON } from "./api";
-import type { Schedule } from "./types";
+import type { Schedule, Tip } from "./types";
 
 type TodayData = {
   date: string;
@@ -55,14 +55,17 @@ function Home() {
 
 // 取一条语法的完整内容展示
 function TipCard({ tipId, slot }: { tipId: string; slot: number }) {
-  const [tip, setTip] = useState<{ id: string; title: string; content: string } | null>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
   useEffect(() => {
-    fetchJSON<{ id: string; title: string; content: string }>(`/api/tip?date=${new Date().toISOString().slice(0, 10)}&slot=${slot}`).then(setTip);
+    fetchJSON<Tip>(`/api/tip?date=${new Date().toISOString().slice(0, 10)}&slot=${slot}`).then(setTip);
   }, [slot]);
   if (!tip) return <div className="rounded-xl bg-white p-4 shadow">加载中…</div>;
   return (
     <div className="rounded-xl bg-white p-5 shadow ring-1 ring-black/5">
-      <div className="text-xs text-gray-400">第 {slot + 1} 条</div>
+      <div className="flex items-center gap-2 text-xs text-gray-400">
+        <span>第 {slot + 1} 条</span>
+        <span className="rounded bg-blue-100 px-1.5 py-0.5 font-medium text-blue-700">{tip.level}</span>
+      </div>
       <h3 className="mt-1 text-lg font-bold">{tip.title}</h3>
       <div className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{tip.content}</div>
     </div>

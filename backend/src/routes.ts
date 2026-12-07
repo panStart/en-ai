@@ -11,12 +11,12 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-// GET /api/tip?date=2026-12-04&slot=0  → 返回当天第 slot 条语法
-router.get("/tip", (ctx) => {
-  const date =
-    (ctx.query.date as string) ?? todayStr();
+// GET /api/tip?date=2026-12-04&slot=0  → 返回当天第 slot 条语法（按难度顺序）
+router.get("/tip", async (ctx) => {
+  const date = (ctx.query.date as string) ?? todayStr();
   const slot = Number(ctx.query.slot ?? 0);
-  ctx.body = tipForSlot(date, slot);
+  const schedule = await getSchedule();
+  ctx.body = tipForSlot(date, slot, schedule.times.length);
 });
 
 // GET /api/schedule → 返回当前时间表（从 MySQL 读）

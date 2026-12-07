@@ -25,7 +25,7 @@ async function checkAndPush() {
   if (slot === -1) return; // 当前分钟不在时间表，跳过
 
   const date = todayStr();
-  const tip = tipForSlot(date, slot);
+  const tip = tipForSlot(date, slot, schedule.times.length);
 
   // 写入推送记录（UNIQUE KEY uk_date_slot + INSERT IGNORE 防重复）
   try {
