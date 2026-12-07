@@ -32,7 +32,7 @@ export default function Home() {
     });
   }, []);
 
-  // 点通过/复习：记录反馈（覆盖之前） → 延迟切下一条
+  // 点通过/复习：只记录反馈状态（不自动切下一条，手动用上/下一个）
   const review = async (result: "pass" | "fail") => {
     if (!data) return;
     const tip = data.tips[idx];
@@ -49,10 +49,11 @@ export default function Home() {
         result,
       }),
     });
-    setTimeout(() => {
-      setIdx((i) => i + 1);
-    }, 500);
   };
+
+  // 手动切上/下一个
+  const goNext = () => setIdx((i) => Math.min(i + 1, data!.tips.length));
+  const goPrev = () => setIdx((i) => Math.max(i - 1, 0));
 
   if (!data) {
     return (
@@ -127,28 +128,55 @@ export default function Home() {
           <Markdown>{tip.content}</Markdown>
         </div>
 
-        {/* 底部按钮：已选的高亮，可重新点切换 */}
-        <div className="border-t border-slate-100 flex">
-          <button
-            onClick={() => review("fail")}
-            className={`flex-1 py-4 text-sm font-medium transition-colors border-r border-slate-100 ${
-              currentReview === "fail"
-                ? "bg-amber-100 text-amber-700 font-bold"
-                : "text-amber-600 hover:bg-amber-50 active:bg-amber-100"
-            }`}
-          >
-            ↻ 需要再复习
-          </button>
-          <button
-            onClick={() => review("pass")}
-            className={`flex-1 py-4 text-sm font-medium transition-colors ${
-              currentReview === "pass"
-                ? "bg-emerald-100 text-emerald-700 font-bold"
-                : "text-emerald-600 hover:bg-emerald-50 active:bg-emerald-100"
-            }`}
-          >
-            ✓ 通过
-          </button>
+        {/* 底部：通过/复习按钮（保持状态） + 上一个/下一个 */}
+        <div className="border-t border-slate-100">
+          <div className="flex">
+            <button
+              onClick={() => review("fail")}
+              className={`flex-1 py-3.5 text-sm font-medium transition-colors border-r border-slate-100 ${
+                currentReview === "fail"
+                  ? "bg-amber-100 text-amber-700 font-bold"
+                  : "text-amber-600 hover:bg-amber-50 active:bg-amber-100"
+              }`}
+            >
+              ↻ 需要再复习
+            </button>
+            <button
+              onClick={() => review("pass")}
+              className={`flex-1 py-3.5 text-sm font-medium transition-colors ${
+                currentReview === "pass"
+                  ? "bg-emerald-100 text-emerald-700 font-bold"
+                  : "text-emerald-600 hover:bg-emerald-50 active:bg-emerald-100"
+              }`}
+            >
+              ✓ 通过
+            </button>
+          </div>
+          {/* 上一个 / 下一个 */}
+          <div className="flex border-t border-slate-100">
+            <button
+              onClick={goPrev}
+              disabled={idx === 0}
+              className="flex-1 py-2.5 text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-30 transition-colors border-r border-slate-100"
+            >
+              ← 上一个
+            </button>
+            {idx < data.tips.length - 1 ? (
+              <button
+                onClick={goNext}
+                className="flex-1 py-2.5 text-xs text-indigo-600 font-medium hover:bg-indigo-50 transition-colors"
+              >
+                下一个 →
+              </button>
+            ) : (
+              <button
+                onClick={goNext}
+                className="flex-1 py-2.5 text-xs text-indigo-600 font-medium hover:bg-indigo-50 transition-colors"
+              >
+                完成 →
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

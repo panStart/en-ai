@@ -190,11 +190,18 @@ router.post("/review", authRequired, async (ctx) => {
 });
 
 // GET /api/reviews?limit=50 → 当前用户的学习反馈记录
+// 按 tip_id 去重：同一条语法多次反馈只取最新一次
 router.get("/reviews", authRequired, async (ctx) => {
   const limit = Math.min(Number(ctx.query.limit ?? 50), 200);
   const [rows] = await pool.query(
-    "SELECT tip_id, tip_title, push_date, push_slot, result, created_at FROM tip_reviews WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
-    [ctx.state.userId, limit]
+    `SELECT t.tip_id, t.tip_title, t.push_date, t.push_slot, t.result, t.created_at
+     FROM tip_reviews t
+     INNER JOIN (
+       SELECT tip_id, MAX(created_at) AS max_time
+       FROM tip_reviews WHERE user_id = ? GROUP BY tip_id
+     ) latest ON t.tip_id = latest.tip_id AND t.created_at = latest.max_time
+     WHERE t.user_id = ? ORDER BY t.created_at DESC LIMIT ?`,
+    [ctx.state.userId, ctx.state.userId, limit]
   );
   ctx.body = { records: rows };
 });
