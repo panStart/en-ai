@@ -21,12 +21,18 @@ type PushRecord = {
 
 export default function Profile() {
   const [username, setUsername] = useState("");
+  const [streak, setStreak] = useState(0);
+  const [totalDays, setTotalDays] = useState(0);
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [pushes, setPushes] = useState<PushRecord[] | null>(null);
   const [tab, setTab] = useState<"pass" | "fail">("pass");
 
   useEffect(() => {
     fetchJSON<{ username: string }>("/api/me").then((d) => setUsername(d.username));
+    fetchJSON<{ stats: unknown[]; streak: number; totalDays: number }>("/api/calendar").then((d) => {
+      setStreak(d.streak);
+      setTotalDays(d.totalDays);
+    });
     fetchJSON<{ records: Review[] }>("/api/reviews?limit=100").then((d) => setReviews(d.records));
     fetchJSON<{ records: PushRecord[] }>("/api/push-records?limit=30").then((d) => setPushes(d.records));
   }, []);
@@ -36,6 +42,29 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-5 pb-24">
+      {/* 圆形动画连续学习天数 */}
+      <div className="flex flex-col items-center mb-5">
+        <div className="relative w-24 h-24">
+          {/* 旋转渐变环 */}
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              background: "conic-gradient(from 0deg, #fb923c, #ef4444, #f97316, #fb923c)",
+              animation: "spin 3s linear infinite",
+            }}
+          />
+          {/* 内圈白色 + 数字 */}
+          <div className="absolute inset-[3px] rounded-full bg-white flex flex-col items-center justify-center shadow-inner">
+            <div className="text-3xl font-bold text-orange-500">{streak}</div>
+            <div className="text-[9px] text-slate-400">天</div>
+          </div>
+        </div>
+        <div className="mt-2 text-sm font-medium text-slate-600">
+          {streak > 0 ? `连续学习 ${streak} 天 🔥` : "今天开始学习吧"}
+        </div>
+        <div className="text-xs text-slate-400 mt-0.5">累计学习 {totalDays} 天</div>
+      </div>
+
       {/* 统计卡片 */}
       <div className="rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 p-5 text-white shadow-md mb-5">
         <div className="flex items-center justify-between">

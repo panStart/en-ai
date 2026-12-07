@@ -7,6 +7,10 @@ body {
   color: #1e293b;
 }
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 /* Markdown 渲染样式 */
 .markdown-body {
   font-size: 0.875rem;
