@@ -109,7 +109,7 @@ export default function Home() {
         <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
           <div
             className="h-full bg-indigo-500 transition-all duration-300"
-            style={{ width: `${((idx) / data.tips.length) * 100}%` }}
+            style={{ width: `${((idx + 1) / data.tips.length) * 100}%` }}
           />
         </div>
       </div>
