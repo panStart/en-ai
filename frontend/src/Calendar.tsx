@@ -80,23 +80,23 @@ export function CalendarHeatmap() {
         <span className="text-xs text-slate-400">点击日期回顾</span>
       </div>
 
-      <div className="flex gap-[3px] overflow-x-auto pb-2">
-        <div className="flex flex-col gap-[3px] mt-[17px] shrink-0 w-3">
+      <div className="flex gap-1">
+        <div className="flex flex-col gap-1 mt-[18px] shrink-0" style={{ width: "14px" }}>
           {weekdayLabels.map((wd, i) => (
-            <div key={i} className="h-[11px] text-[9px] text-slate-400 leading-[11px] text-right">{wd}</div>
+            <div key={i} className="text-[9px] text-slate-400 leading-[14px] text-right">{wd}</div>
           ))}
         </div>
-        <div className="shrink-0">
-          <div className="flex gap-[3px] mb-[3px] h-[14px]">
+        <div className="flex-1 min-w-0">
+          <div className="flex gap-1 mb-1 h-[14px]">
             {monthLabels.map((m, wi) => (
-              <div key={wi} className="text-[9px] text-slate-400 leading-[14px] overflow-visible whitespace-nowrap" style={{ width: "11px" }}>
+              <div key={wi} className="flex-1 text-[9px] text-slate-400 leading-[14px] overflow-visible whitespace-nowrap">
                 {m.show ? m.label : ""}
               </div>
             ))}
           </div>
-          <div className="flex gap-[3px]">
+          <div className="flex gap-1">
             {weeks.map((week, wi) => (
-              <div key={wi} className="flex flex-col gap-[3px]">
+              <div key={wi} className="flex flex-col gap-1 flex-1">
                 {week.map((day) => {
                   const lv = day.stat
                     ? level(day.stat.passed_count, day.stat.reviewed_count, day.stat.total_count)
@@ -106,10 +106,11 @@ export function CalendarHeatmap() {
                     <a
                       key={day.date}
                       href={hasData ? `/review?date=${day.date}` : undefined}
-                      className="w-[11px] h-[11px] rounded-[2px] transition-transform hover:scale-125 block"
+                      className="block rounded-[2px] transition-transform hover:scale-110"
                       style={{
                         backgroundColor: COLORS[lv],
                         cursor: hasData ? "pointer" : "default",
+                        aspectRatio: "1",
                       }}
                       title={
                         day.stat
