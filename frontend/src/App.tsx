@@ -60,7 +60,7 @@ export default function App() {
       {/* 顶部栏（固定不滚动） */}
       <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
         <div className="mx-auto max-w-md px-4 py-3">
-          <h1 className="text-lg font-bold text-slate-800">📖 每日英语语法</h1>
+          <h1 className="text-lg font-bold text-slate-800">📖 英语角</h1>
         </div>
       </header>
 

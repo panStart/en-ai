@@ -120,7 +120,7 @@ export default function DayReview({ date }: { date: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-5 pb-24">
+    <div className="mx-auto max-w-md px-4 py-5">
       {/* 进度指示 */}
       <div className="mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">

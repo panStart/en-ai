@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { HiCheck, HiRefresh } from "react-icons/hi";
 import { Markdown } from "./Markdown";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
@@ -117,7 +118,7 @@ export default function Home() {
   const currentReview = reviews[idx];
 
   return (
-    <div className="mx-auto max-w-md px-4 py-5 pb-24">
+    <div className="mx-auto max-w-md px-4 py-5 pb-28">
       {/* 进度指示 */}
       <div className="mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
@@ -148,51 +149,30 @@ export default function Home() {
         <div className="px-5 py-4">
           <Markdown>{tip.content}</Markdown>
         </div>
+      </div>
 
-        {/* 底部按钮 */}
-        <div className="border-t border-slate-100">
-          {/* 通过/复习（两种模式都有） */}
-          <div className="flex">
-            <button
-              onClick={() => review("fail")}
-              className={`flex-1 py-3.5 text-sm font-medium transition-colors border-r border-slate-100 ${
-                currentReview === "fail"
-                  ? "bg-amber-100 text-amber-700 font-bold"
-                  : "text-amber-600 hover:bg-amber-50 active:bg-amber-100"
-              }`}
-            >
-              ↻ 需要再复习
-            </button>
-            <button
-              onClick={() => review("pass")}
-              className={`flex-1 py-3.5 text-sm font-medium transition-colors ${
-                currentReview === "pass"
-                  ? "bg-emerald-100 text-emerald-700 font-bold"
-                  : "text-emerald-600 hover:bg-emerald-50 active:bg-emerald-100"
-              }`}
-            >
-              ✓ 通过
-            </button>
-          </div>
-          {/* 上一个/下一个：仅回顾模式显示 */}
-          {reviewMode && (
-            <div className="flex border-t border-slate-100">
-              <button
-                onClick={goPrev}
-                disabled={idx === 0}
-                className="flex-1 py-2.5 text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-30 transition-colors border-r border-slate-100"
-              >
-                ← 上一个
-              </button>
-              <button
-                onClick={goNext}
-                className="flex-1 py-2.5 text-xs text-indigo-600 font-medium hover:bg-indigo-50 transition-colors"
-              >
-                {idx < data.tips.length - 1 ? "下一个 →" : "完成 →"}
-              </button>
-            </div>
-          )}
-        </div>
+      {/* 悬浮操作按钮：通过 / 复习（两个圆形 icon） */}
+      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex gap-6 z-20">
+        <button
+          onClick={() => review("fail")}
+          className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
+            currentReview === "fail"
+              ? "bg-amber-500 text-white scale-110"
+              : "bg-white text-amber-500 border-2 border-amber-200"
+          }`}
+        >
+          <HiRefresh className="text-2xl" />
+        </button>
+        <button
+          onClick={() => review("pass")}
+          className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
+            currentReview === "pass"
+              ? "bg-emerald-500 text-white scale-110"
+              : "bg-white text-emerald-500 border-2 border-emerald-200"
+          }`}
+        >
+          <HiCheck className="text-2xl" />
+        </button>
       </div>
     </div>
   );
