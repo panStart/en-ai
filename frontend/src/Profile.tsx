@@ -44,7 +44,7 @@ export default function Profile() {
   const failList = reviews?.filter((r) => r.result === "fail") ?? [];
 
   return (
-    <div className="mx-auto max-w-md px-4 py-5 pb-20">
+    <div className="mx-auto max-w-md px-4 py-5 pb-24">
       {/* 统计卡片 */}
       <div className="rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 p-5 text-white shadow-md mb-5">
         <div className="flex items-center justify-between">

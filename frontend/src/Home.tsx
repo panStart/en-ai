@@ -47,7 +47,7 @@ export default function Home() {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-md px-4 py-10">
+      <div className="mx-auto max-w-md px-4 py-10 pb-24">
         <div className="rounded-2xl bg-white p-6 shadow-sm animate-pulse">
           <div className="h-4 w-16 bg-slate-200 rounded mb-3"></div>
           <div className="h-6 w-3/4 bg-slate-200 rounded mb-4"></div>
@@ -61,7 +61,7 @@ export default function Home() {
   // 全部学完
   if (idx >= data.tips.length) {
     return (
-      <div className="mx-auto max-w-md px-4 py-10">
+      <div className="mx-auto max-w-md px-4 py-10 pb-24">
         <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
           <div className="text-5xl mb-4">🎉</div>
           <p className="text-slate-700 font-bold text-lg">今日已学习完毕</p>
@@ -77,7 +77,7 @@ export default function Home() {
   const tip = data.tips[idx];
 
   return (
-    <div className="mx-auto max-w-md px-4 py-5">
+    <div className="mx-auto max-w-md px-4 py-5 pb-24">
       {/* 进度指示 */}
       <div className="mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
