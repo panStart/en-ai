@@ -8,16 +8,16 @@ type Stat = {
   reviewed_count: number;
 };
 
-// 颜色评判：有学习记录就显示绿色（全部通过=浅绿，需复习越多越深绿）
+// 颜色评判（用户指定逻辑）：
+// 灰色 = 没有推送
+// 蓝色 = 有推送但没学习
+// 浅绿 = 存在复习的语法（reviewed > 0）
+// 深绿 = 全部通过（reviewed === 0 且有学习记录）
 function level(passed: number, reviewed: number, total: number): number {
   const learned = passed + reviewed;
-  if (learned === 0) return 0; // 没学 = 灰色
-  if (reviewed === 0) return 1; // 学了且全部通过 = 浅绿
-  const ratio = reviewed / total;
-  if (ratio >= 0.8) return 4;
-  if (ratio >= 0.6) return 3;
-  if (ratio >= 0.4) return 2;
-  return 1;
+  if (learned === 0) return -1; // 有推送但没学 → 蓝色（调用方用 isPending 判断）
+  if (reviewed > 0) return 1;   // 有复习 → 浅绿
+  return 4;                      // 全部通过 → 深绿
 }
 
 // 颜色：绿色系（复习越多越深绿）
@@ -108,12 +108,17 @@ export function CalendarHeatmap() {
             const day = week[rowIdx];
             if (!day) return <div key={wi} className="flex-1" />;
             const isPending = pendingDates.has(day.date);
-            const lv = day.stat
-              ? level(day.stat.passed_count, day.stat.reviewed_count, day.stat.total_count)
-              : 0;
             const hasData = !!day.stat;
             const clickable = hasData || isPending;
-            const color = isPending && !hasData ? "#3b82f6" : COLORS[lv];
+
+            // 颜色：有推送未学=蓝色，有复习=浅绿，全部通过=深绿，无推送=灰色
+            let color = COLORS[0]; // 默认灰色（无推送）
+            if (isPending && !hasData) {
+              color = "#3b82f6"; // 蓝色：有推送没学习
+            } else if (hasData) {
+              const lv = level(day.stat!.passed_count, day.stat!.reviewed_count, day.stat!.total_count);
+              if (lv >= 0) color = COLORS[lv];
+            }
             return (
               <a
                 key={wi}
@@ -127,9 +132,9 @@ export function CalendarHeatmap() {
                 title={
                   isPending && !hasData
                     ? `${day.date}：有推送待学习（点击开始）`
-                    : day.stat
-                    ? `${day.date}：需复习${day.stat.reviewed_count} 通过${day.stat.passed_count}/${day.stat.total_count}（点击回顾）`
-                    : `${day.date}：未学习`
+                    : hasData
+                    ? `${day.date}：通过${day.stat!.passed_count} 复习${day.stat!.reviewed_count}/${day.stat!.total_count}（点击回顾）`
+                    : `${day.date}：无推送`
                 }
               />
             );
