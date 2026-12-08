@@ -8,9 +8,11 @@ type Stat = {
   reviewed_count: number;
 };
 
-// 以"未通过（需复习）"为评判：复习越多颜色越深
+// 颜色评判：有学习记录就显示绿色（全部通过=浅绿，需复习越多越深绿）
 function level(passed: number, reviewed: number, total: number): number {
-  if (reviewed === 0) return 0;
+  const learned = passed + reviewed;
+  if (learned === 0) return 0; // 没学 = 灰色
+  if (reviewed === 0) return 1; // 学了且全部通过 = 浅绿
   const ratio = reviewed / total;
   if (ratio >= 0.8) return 4;
   if (ratio >= 0.6) return 3;
