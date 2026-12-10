@@ -5,6 +5,7 @@ import bodyParser from "koa-bodyparser";
 import { router } from "./routes.js";
 import { startCron } from "./lib/cron.js";
 import { rateLimit } from "./lib/rateLimit.js";
+import { requestLogger } from "./lib/logger.js";
 
 const app = new Koa();
 
@@ -43,7 +44,11 @@ app.use(
   })
 );
 
-// 中间件 ⑤：路由
+// 中间件 ⑤：请求耗时统计（限流之后、路由之前——只统计真正进入业务的请求）
+// 演示洋葱模型：进时记 start，出时算 duration，同一作用域共享变量
+app.use(requestLogger);
+
+// 中间件 ⑥：路由
 app.use(router.routes());
 app.use(router.allowedMethods());
 
