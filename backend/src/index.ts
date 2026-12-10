@@ -4,8 +4,12 @@ import cors from "@koa/cors";
 import bodyParser from "koa-bodyparser";
 import { router } from "./routes.js";
 import { startCron } from "./lib/cron.js";
+import { rateLimit } from "./lib/rateLimit.js";
 
 const app = new Koa();
+
+// 信任 Nginx 反向代理传的 X-Real-IP（限流按真实客户端 IP 计数）
+app.proxy = true;
 
 // 中间件 ①：全局错误处理（洋葱最外圈，兜住所有异常）
 app.use(async (ctx, next) => {
@@ -28,7 +32,18 @@ app.use(cors({ origin: corsOrigin }));
 // 中间件 ③：请求体解析（PUT/POST 的 JSON body）
 app.use(bodyParser());
 
-// 中间件 ④：路由
+// 中间件 ④：API 限流（全局，防恶意刷接口）
+// 每个 IP 每 60 秒最多 120 次请求；超限返回 429
+// 登录/注册接口在 routes.ts 里有更严格的单独限流
+app.use(
+  rateLimit({
+    prefix: "rl:api",
+    windowSeconds: 60,
+    max: Number(process.env.RATE_LIMIT_MAX) || 120,
+  })
+);
+
+// 中间件 ⑤：路由
 app.use(router.routes());
 app.use(router.allowedMethods());
 

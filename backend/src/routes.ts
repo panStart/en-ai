@@ -3,6 +3,7 @@ import { tipForSlot, dailyTips, tipById } from "./lib/tips.js";
 import { getSchedule, saveSchedule, type Schedule } from "./lib/schedule.js";
 import { pool } from "./lib/db.js";
 import { signToken, verifyPassword, hashPassword, authRequired } from "./lib/auth.js";
+import { rateLimit } from "./lib/rateLimit.js";
 
 // 所有路由带 /api 前缀
 export const router = new Router({ prefix: "/api" });
@@ -12,10 +13,18 @@ const todayStr = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+// 登录/注册专用严格限流：每 IP 每 10 分钟最多 10 次
+// 防密码暴力破解（爆破需要上千次尝试，10 次直接封死）
+const authRateLimit = rateLimit({
+  prefix: "rl:auth",
+  windowSeconds: 600,
+  max: 10,
+});
+
 // ---------- 用户系统 ----------
 
-// POST /api/register → 注册
-router.post("/register", async (ctx) => {
+// POST /api/register → 注册（严格限流）
+router.post("/register", authRateLimit, async (ctx) => {
   const { username, password } = (ctx.request.body ?? {}) as { username?: string; password?: string };
   if (!username || !password) {
     ctx.status = 400;
@@ -41,7 +50,7 @@ router.post("/register", async (ctx) => {
 });
 
 // POST /api/login → 登录
-router.post("/login", async (ctx) => {
+router.post("/login", authRateLimit, async (ctx) => {
   const { username, password } = (ctx.request.body ?? {}) as { username?: string; password?: string };
   if (!username || !password) {
     ctx.status = 400;
