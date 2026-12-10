@@ -101,8 +101,6 @@ export default function DayReview({ date }: { date: string }) {
 
   const tip = tips[idx];
   const currentReview = reviews[idx];
-  // 该日期是否有学习记录：没有 = 纯预览（只读，不显示通过/复习按钮，避免查看产生记录）
-  const hasRecords = Object.keys(reviews).length > 0;
 
   // 触摸手势：左右滑动切换
   const onTouchStart = (e: React.TouchEvent) => {
@@ -157,57 +155,28 @@ export default function DayReview({ date }: { date: string }) {
         </div>
       </div>
 
-      {/* 底部操作区：上一行导航（桌面+手机都能用），下一行通过/复习（仅已有记录的日期） */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2.5">
-        {/* 导航行：上一个 / 下一个（修复桌面无法切换） */}
-        <div className="flex gap-8 text-sm font-medium">
-          <button
-            onClick={() => setIdx((i) => Math.max(i - 1, 0))}
-            disabled={idx === 0}
-            className="text-slate-500 hover:text-slate-700 disabled:opacity-30"
-          >
-            ← 上一个
-          </button>
-          <button
-            onClick={() => setIdx((i) => i + 1)}
-            className="text-indigo-600 hover:text-indigo-800"
-          >
-            {idx < tips.length - 1 ? "下一个 →" : "完成 →"}
-          </button>
-        </div>
-
-        {/* 通过/复习 icon：仅当该日期有学习记录时显示（只读预览不产生记录） */}
-        {hasRecords && (
-          <div className="flex gap-6">
-            <button
-              onClick={() => review("fail")}
-              className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
-                currentReview === "fail"
-                  ? "bg-amber-500 text-white scale-110"
-                  : "bg-white text-amber-500 border-2 border-amber-200"
-              }`}
-            >
-              <HiRefresh className="text-2xl" />
-            </button>
-            <button
-              onClick={() => review("pass")}
-              className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
-                currentReview === "pass"
-                  ? "bg-emerald-500 text-white scale-110"
-                  : "bg-white text-emerald-500 border-2 border-emerald-200"
-              }`}
-            >
-              <HiCheck className="text-2xl" />
-            </button>
-          </div>
-        )}
-
-        {/* 只读预览提示 */}
-        {!hasRecords && (
-          <div className="text-xs text-slate-400 bg-white/80 px-3 py-1 rounded-full">
-            该日未学习 · 仅预览
-          </div>
-        )}
+      {/* 底部悬浮操作区：通过/复习 icon（任何日期都可标记），切换靠左右拖拽 */}
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-6">
+        <button
+          onClick={() => review("fail")}
+          className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
+            currentReview === "fail"
+              ? "bg-amber-500 text-white scale-110"
+              : "bg-white text-amber-500 border-2 border-amber-200"
+          }`}
+        >
+          <HiRefresh className="text-2xl" />
+        </button>
+        <button
+          onClick={() => review("pass")}
+          className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
+            currentReview === "pass"
+              ? "bg-emerald-500 text-white scale-110"
+              : "bg-white text-emerald-500 border-2 border-emerald-200"
+          }`}
+        >
+          <HiCheck className="text-2xl" />
+        </button>
       </div>
     </div>
   );
