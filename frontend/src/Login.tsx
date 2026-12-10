@@ -81,7 +81,7 @@ export default function Login() {
             disabled={loading}
             className="w-full rounded-lg bg-indigo-500 py-2.5 text-sm font-medium text-white hover:bg-indigo-600 disabled:opacity-50"
           >
-            {loading ? "请稍候…" : mode === "login" ? "登录" : "注册"}
+            {loading ? "请稍候…" : mode === "login" ? "立即登录" : "注册新账号"}
           </button>
         </div>
 
