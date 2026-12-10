@@ -117,7 +117,7 @@ router.get("/tip-by-id", (ctx) => {
 // GET /api/daily → 当天 5 条语法
 router.get("/daily", async (ctx) => {
   const date = (ctx.query.date as string) ?? todayStr();
-  ctx.body = { date, tips: dailyTips(date, 5) };
+  ctx.body = { date, tips: await dailyTips(date, 5) };
 });
 
 // ---------- 推送/时间表 ----------

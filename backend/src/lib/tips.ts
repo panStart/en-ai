@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import matter from "gray-matter";
+import { cacheGet, cacheSet } from "./redis.js";
 
 export type Tip = { id: string; title: string; content: string; level: string };
 
@@ -67,13 +68,39 @@ export function tipById(id: string): Tip | null {
 /**
  * 返回某天的 count 条语法（按难度顺序，逐天递进）。
  * 第 1 天取最简单的 count 条，第 2 天取接下来的 count 条，循环往复。
+ *
+ * Redis 缓存策略（Cache Aside）：
+ * 1. 先查 Redis（key = daily:{date}:{count}）
+ * 2. 命中 → 直接返回（不读文件）
+ * 3. 未命中 → 读文件计算 → 写入 Redis（TTL = 到当天结束的剩余秒数）→ 返回
+ * 4. Redis 挂了 → cacheGet 返回 null → 降级直查文件（不影响可用性）
+ *
+ * 为什么 TTL 设为"到当天结束"：内容一天内不变（按日期确定），
+ * 跨天后日期变了，key 自然不同，旧 key 过期即可。
  */
-export function dailyTips(date: string, count = 5): Tip[] {
+export async function dailyTips(date: string, count = 5): Promise<Tip[]> {
+  const cacheKey = `daily:${date}:${count}`;
+
+  // 1. 先查缓存
+  const cached = await cacheGet<Tip[]>(cacheKey);
+  if (cached) return cached;
+
+  // 2. 缓存未命中 → 计算
   const tips = load();
   const dayIndex = Math.max(
     0,
     Math.floor((new Date(date).getTime() - START_DATE) / DAY_MS)
   );
   const start = (dayIndex * count) % tips.length;
-  return Array.from({ length: count }, (_, i) => tips[(start + i) % tips.length]);
+  const result = Array.from(
+    { length: count },
+    (_, i) => tips[(start + i) % tips.length]
+  );
+
+  // 3. 写入缓存：TTL = 到当天 23:59:59 的剩余秒数（最小 60 秒）
+  const endOfDay = new Date(`${date}T23:59:59`).getTime();
+  const ttl = Math.max(60, Math.ceil((endOfDay - Date.now()) / 1000));
+  await cacheSet(cacheKey, result, ttl);
+
+  return result;
 }

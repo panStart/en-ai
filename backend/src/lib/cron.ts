@@ -20,7 +20,7 @@ async function checkAndPush() {
   if (HHMM() !== schedule.startTime) return; // 不是开始时间，跳过
 
   const date = todayStr();
-  const tips = dailyTips(date, 5);
+  const tips = await dailyTips(date, 5);
 
   for (let i = 0; i < tips.length; i++) {
     try {

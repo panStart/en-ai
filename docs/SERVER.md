@@ -222,6 +222,7 @@ JWT_SECRET=你的密钥
 ssh -i ~/.ssh/en-ai-server.pem root@60.205.162.152
 
 # PM2 管理
+PM2 是一个常驻在服务器上的"进程管家"程序，它负责让你的 Node.js 后端 7×24 小时不间断运行——启动、守护（崩了自动重启）、记日志、开机自启。
 pm2 status
 pm2 logs en-ai-backend
 pm2 restart en-ai-backend
