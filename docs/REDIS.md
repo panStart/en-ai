@@ -232,3 +232,102 @@ pm2 logs en-ai-backend --out --lines 20
 ```
 
 看到"命中"两次都是，说明缓存生效。
+
+---
+
+# 附：API 限流（Redis 计数器用法）
+
+## 场景
+
+接口在公网，任何人可刷。限流 = 每个 IP 在时间窗口内限制请求数。
+
+## 本项目的限流配置
+
+| 分组 | 限流规则 | 用途 |
+|------|---------|------|
+| 全局 `rl:api` | 每 IP 每 60 秒最多 120 次 | 防恶意刷接口 |
+| 登录/注册 `rl:auth` | 每 IP 每 600 秒最多 10 次 | 防密码暴力破解 |
+
+超限返回 **429 Too Many Requests** + `Retry-After` 头（告知多少秒后重试）。
+
+## 实现原理：固定窗口计数器
+
+```
+请求进来 → Redis INCR rl:api:{IP}  （原子 +1）
+  ├─ count === 1 → EXPIRE 60秒（设置窗口过期）
+  ├─ count <= 120 → 放行（响应头带 X-RateLimit-Remaining）
+  └─ count > 120  → 返回 429
+窗口结束 → key 自动过期 → 计数归零 → 新窗口
+```
+
+**关键点：用 INCR 而不是 GET+SET**——INCR 是 Redis 原子操作，高并发下不会出现"读旧值再写回"的竞态（两个请求同时读到 count=5，都写 6，实际应该 7）。
+
+## 关键代码（lib/rateLimit.ts）
+
+```typescript
+export function rateLimit(opts: { windowSeconds: number; max: number; prefix: string }) {
+  return async (ctx, next) => {
+    const key = `${opts.prefix}:${ctx.ip}`;
+    try {
+      const count = await redis.incr(key);           // 原子 +1
+      if (count === 1) await redis.expire(key, opts.windowSeconds); // 首次设过期
+      if (count > opts.max) {
+        ctx.status = 429;
+        ctx.body = { error: "请求过于频繁，请稍后再试" };
+        return;
+      }
+      ctx.set("X-RateLimit-Remaining", String(opts.max - count));
+    } catch {
+      // Redis 挂了 → 降级放行（限流是保护，不能因故障拒绝正常请求）
+    }
+    await next();
+  };
+}
+```
+
+## 挂载位置
+
+```typescript
+// index.ts：全局限流（所有 /api 请求）
+app.use(rateLimit({ prefix: "rl:api", windowSeconds: 60, max: 120 }));
+
+// routes.ts：登录/注册单独严格限流（防爆破）
+router.post("/login", authRateLimit, async (ctx) => { ... });
+router.post("/register", authRateLimit, async (ctx) => { ... });
+```
+
+注意 `app.proxy = true`——让 Koa 信任 Nginx 传的 `X-Real-IP`，限流按真实客户端 IP 计数（否则所有请求都算 Nginx 的 IP）。
+
+## 限流算法对比（面试高频）
+
+| 算法 | 原理 | 优缺点 |
+|------|------|--------|
+| **固定窗口**（本项目） | 窗口内计数，超限拒绝 | 简单；缺点：窗口边界可能双倍突发（23:59:59 和 00:00:01 各 120 次） |
+| 滑动窗口 | 记录每个请求时间戳，滑动统计 | 平滑；内存开销大 |
+| 令牌桶 | 按速率放令牌，取到才放行 | 允许突发流量；实现稍复杂 |
+| 漏桶 | 请求进桶，按固定速率流出 | 严格匀速；突发会被削平 |
+
+小项目用固定窗口足够；高并发精确控制才需要令牌桶/滑动窗口。
+
+## 降级设计（与缓存一致）
+
+Redis 挂了 → try-catch 捕获 → **放行**。理由：
+- 限流是保护手段，不是核心功能
+- 不能因为限流系统故障就拒绝所有正常用户
+- 宁可暂时无保护，不可全站不可用
+
+## 验证方法
+
+```bash
+# 清除计数
+redis-cli --scan --pattern 'rl:*' | xargs -r redis-cli del
+
+# 快速发 130 次请求（超过 120 上限）
+for i in $(seq 1 130); do curl -s -o /dev/null -w '%{http_code}\n' http://localhost:4000/api/daily; done | sort | uniq -c
+# 预期：约 120 个 200 + 10 个 429
+
+# 查看限流 key
+redis-cli --scan --pattern 'rl:*'
+```
+
+实测结果：130 次请求 → 117 次 200 + 13 次 429，限流正常生效。
