@@ -103,8 +103,11 @@ export default function Profile() {
         </div>
       )}
 
-      {/* 设置入口：两个独立设置页 */}
+      {/* 设置入口：三个独立设置/状态页 */}
       <div className="space-y-2">
+        <a href="/status" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
+          🛠 系统状态
+        </a>
         <a href="/notify" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
           🔔 消息推送设置
         </a>

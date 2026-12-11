@@ -5,6 +5,7 @@ import Admin from "./Admin";
 import Login from "./Login";
 import DayReview from "./DayReview";
 import NotifySettings from "./NotifySettings";
+import Status from "./Status";
 import { getToken } from "./api";
 
 export default function App() {
@@ -59,6 +60,24 @@ export default function App() {
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md">
             <NotifySettings />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // 系统状态页（版本/健康检查/依赖状态）
+  if (path.startsWith("/status")) {
+    if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
+    if (!loggedIn) {
+      window.location.href = "/login";
+      return null;
+    }
+    return (
+      <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-md">
+            <Status />
           </div>
         </main>
       </div>
