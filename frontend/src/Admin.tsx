@@ -12,15 +12,15 @@ export default function Admin() {
 
   if (!schedule) return <main className="p-8">加载中…</main>;
 
-  const save = async () => {
-    const next = await fetchJSON<Schedule>("/api/schedule", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(schedule),
-    });
-    setSchedule(next);
-    setMsg("已保存，到点自动推送当天 5 条");
-  };
+  // const save = async () => {
+  //   const next = await fetchJSON<Schedule>("/api/schedule", {
+  //     method: "PUT",
+  //     headers: { "Content-Type": "application/json" },
+  //     body: JSON.stringify(schedule),
+  //   });
+  //   setSchedule(next);
+  //   setMsg("已保存，到点自动推送当天 5 条");
+  // };
 
   return (
     <main className="mx-auto max-w-md p-6">
