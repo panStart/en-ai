@@ -17,22 +17,33 @@ jobs:
         with:
           node-version: 20
 
-      # 3. 构建后端（用 npm，避免 pnpm 策略问题）
-      - name: Build backend
+      # ============ 检查（门禁：不过则后续步骤全部不执行）============
+
+      # 3. 检查后端：类型 + 未用变量/参数（tsc 同时产出 dist 构建产物）
+      - name: ✅ Check backend（tsc 类型 + 未用变量）
         working-directory: backend
         run: |
           npm install
           npx tsc
 
-      # 4. 构建前端
-      - name: Build frontend
+      # 4. 检查前端：类型检查（tsc -b，含 noUnusedLocals 门禁）
+      - name: ✅ Check frontend（tsc -b 类型 + 未用变量）
         working-directory: frontend
         run: |
           npm install
-          npx vite build
+          npx tsc -b
 
-      # 5. 部署到服务器（rsync 推送 + Docker 构建切换 + 版本备份）
-      - name: Deploy
+      # ============ 构建 ============
+
+      # 5. 构建前端静态产物（后端 dist 已在 Check 步骤由 tsc 产出）
+      - name: 📦 Build frontend（vite build）
+        working-directory: frontend
+        run: npx vite build
+
+      # ============ 部署 ============
+
+      # 6. 部署：备份上一版 → rsync 产物 → Docker 构建切换
+      - name: 🚀 Deploy（备份 + rsync + Docker 切换）
         env:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           IP: ${{ secrets.SERVER_IP }}
@@ -76,7 +87,13 @@ jobs:
             echo \"部署完成: $GITHUB_SHA\"
           "
 
-          # ---- 发布后自验：打 /api/health，不过则本次部署标失败 ----
+      # ============ 发布后验证 ============
+
+      # 7. 健康自验：打 /api/health，不过则本次部署标失败
+      - name: 🏥 健康自验（curl /api/health，失败标红）
+        env:
+          IP: ${{ secrets.SERVER_IP }}
+        run: |
           echo "🔍 部署后健康自验..."
           for i in 1 2 3 4 5 6; do
             CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://$IP/api/health || true)
