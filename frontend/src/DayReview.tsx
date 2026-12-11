@@ -34,11 +34,12 @@ export default function DayReview({ date }: { date: string }) {
     });
   }, [date]);
 
-  // 改状态（覆盖之前）
+  // 标记：未标记过的卡片标记后自动切下一条（像首页一样）；已标记的只覆盖状态、不切
   const review = async (result: "pass" | "fail") => {
     if (!tips) return;
     const tip = tips[idx];
     if (!tip) return;
+    const wasMarked = idx in reviews;
     setReviews((prev) => ({ ...prev, [idx]: result }));
     await fetchJSON("/api/review", {
       method: "POST",
@@ -51,6 +52,10 @@ export default function DayReview({ date }: { date: string }) {
         result,
       }),
     });
+    // 未标记过的 → 自动跳下一条（最后一条跳到回顾完毕）；已标记的 → 停留原地便于修改
+    if (!wasMarked) {
+      setTimeout(() => setIdx((i) => i + 1), 500);
+    }
   };
 
   if (!tips) {
