@@ -26,8 +26,7 @@ export default function Login() {
       );
       setToken(data.token);
       window.location.href = "/";
-    } catch (e) {
-      const err = e as { message?: string };
+    } catch {
       setMsg(mode === "login" ? "用户名或密码错误" : "注册失败，用户名可能已存在");
       setLoading(false);
     }

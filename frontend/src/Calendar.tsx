@@ -13,7 +13,7 @@ type Stat = {
 // 蓝色 = 有推送但没学习
 // 浅绿 = 存在复习的语法（reviewed > 0）
 // 深绿 = 全部通过（reviewed === 0 且有学习记录）
-function level(passed: number, reviewed: number, total: number): number {
+function level(passed: number, reviewed: number): number {
   const learned = passed + reviewed;
   if (learned === 0) return -1; // 有推送但没学 → 蓝色（调用方用 isPending 判断）
   if (reviewed > 0) return 1;   // 有复习 → 浅绿
@@ -116,7 +116,7 @@ export function CalendarHeatmap() {
             if (isPending && !hasData) {
               color = "#3b82f6"; // 蓝色：有推送没学习
             } else if (hasData) {
-              const lv = level(day.stat!.passed_count, day.stat!.reviewed_count, day.stat!.total_count);
+              const lv = level(day.stat!.passed_count, day.stat!.reviewed_count);
               if (lv >= 0) color = COLORS[lv];
             }
             return (
