@@ -103,14 +103,17 @@ async function sendWithRetry(
 }
 
 // ---- 组装今日推送内容 ----
+const SITE_URL = process.env.SITE_URL || "http://60.205.162.152";
+
 function buildContent(tips: Array<{ title: string; level: string }>, date: string) {
   const lines = tips.map((t, i) => `${i + 1}. [${t.level}] ${t.title}`);
-  const text = `📖 今日 ${tips.length} 条语法（${date}，由简到难）\n\n${lines.join("\n")}\n\n打开网站开始学习 →`;
+  // 微信 desp 是纯文本/Markdown，URL 必须写全（微信会自动识别成可点链接）
+  const text = `📖 今日 ${tips.length} 条语法（${date}，由简到难）\n\n${lines.join("\n")}\n\n👉 打开网站开始学习：${SITE_URL}`;
   const html = `
     <h2>📖 今日 ${tips.length} 条语法</h2>
     <p style="color:#888">${date} · 由简到难递进</p>
     <ol>${tips.map((t) => `<li><b>${t.title}</b> <span style="color:#6366f1">${t.level}</span></li>`).join("")}</ol>
-    <p><a href="http://60.205.162.152">打开英语角开始学习 →</a></p>`;
+    <p><a href="${SITE_URL}">打开英语角开始学习 →</a></p>`;
   return { text, html };
 }
 
