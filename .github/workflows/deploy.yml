@@ -31,7 +31,7 @@ jobs:
           npm install
           npx vite build
 
-      # 5. 部署到服务器（rsync 推送构建产物 + SSH 重启）
+      # 5. 部署到服务器（rsync 推送 + Docker 构建切换 + 版本备份）
       - name: Deploy
         env:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -40,15 +40,38 @@ jobs:
           mkdir -p ~/.ssh
           echo "$SSH_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          # 后端构建产物（dist）
-          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" backend/dist/ root@$IP:/opt/en-ai/backend/dist/
-          # 后端 package.json（依赖变了要同步，用于服务器 npm install）
-          rsync -avz -e "ssh -o StrictHostKeyChecking=no" backend/package.json root@$IP:/opt/en-ai/backend/package.json
-          # 后端语法内容（只同步 tips；schedule 已迁到 MySQL，不再用 schedule.json）
-          rsync -avz -e "ssh -o StrictHostKeyChecking=no" backend/content/tips/ root@$IP:/opt/en-ai/backend/content/tips/
-          # 前端构建产物（dist）
-          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" frontend/dist/ root@$IP:/opt/en-ai/frontend/dist/
-          # 服务器装后端依赖（先删旧 node_modules，避免 pnpm 结构残留冲突）
-          ssh -o StrictHostKeyChecking=no root@$IP "cd /opt/en-ai/backend && rm -rf node_modules && npm install --omit=dev"
-          # 重启后端（加载新代码 + 启动 cron 定时任务）
-          ssh -o StrictHostKeyChecking=no root@$IP "pm2 restart en-ai-backend"
+          SSH="ssh -o StrictHostKeyChecking=no"
+
+          # ---- 备份上一版（灰度/回滚的物质基础）----
+          $SSH root@$IP '
+            cd /opt/en-ai
+            # 前端：dist → dist.prev（保留上一版静态文件）
+            if [ -d frontend/dist ]; then rm -rf frontend/dist.prev; mv frontend/dist frontend/dist.prev; fi
+            # 后端：记录版本链（.current_sha → .prev_sha）
+            if [ -f backend/.current_sha ]; then cp backend/.current_sha backend/.prev_sha; fi
+          '
+
+          # ---- 同步构建产物 ----
+          rsync -az -e "ssh -o StrictHostKeyChecking=no" backend/dist/ root@$IP:/opt/en-ai/backend/dist/
+          rsync -az -e "ssh -o StrictHostKeyChecking=no" backend/package.json root@$IP:/opt/en-ai/backend/package.json
+          rsync -az -e "ssh -o StrictHostKeyChecking=no" backend/content/tips/ root@$IP:/opt/en-ai/backend/content/tips/
+          rsync -az -e "ssh -o StrictHostKeyChecking=no" backend/Dockerfile backend/.dockerignore root@$IP:/opt/en-ai/backend/
+          rsync -az --delete -e "ssh -o StrictHostKeyChecking=no" frontend/dist/ root@$IP:/opt/en-ai/frontend/dist/
+
+          # ---- 后端：Docker 镜像构建 + 容器切换 ----
+          $SSH root@$IP "
+            cd /opt/en-ai/backend
+            # 构建带版本号的镜像（tag = commit sha，可回滚到任意历史版）
+            docker build --build-arg GIT_SHA=$GITHUB_SHA -t en-ai-backend:$GITHUB_SHA -t en-ai-backend:latest .
+            # 停旧的：PM2（历史遗留）或旧容器，幂等
+            pm2 stop en-ai-backend 2>/dev/null || true
+            pm2 delete en-ai-backend 2>/dev/null || true
+            docker rm -f en-ai-backend 2>/dev/null || true
+            # 起新容器（host 网络：localhost 直连宿主机 MySQL/Redis，Nginx 反代不变）
+            docker run -d --name en-ai-backend --restart=unless-stopped \
+              --network host \
+              --env-file /opt/en-ai/backend/.env \
+              en-ai-backend:$GITHUB_SHA
+            echo $GITHUB_SHA > .current_sha
+            echo \"部署完成: $GITHUB_SHA\"
+          "

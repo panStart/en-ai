@@ -140,6 +140,13 @@ CREATE TABLE push_log (            -- 消息推送日志：回答"到底发出�
 
 ## API 接口清单
 
+### 运维（无需登录）
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | /api/version | 当前部署版本（sha/启动时间/uptime） |
+| GET | /api/health | 健康检查：MySQL/Redis 连通、内存、版本（异常返回 503） |
+
 ### 用户系统
 
 | 方法 | 路径 | 鉴权 | 说明 |
@@ -219,6 +226,21 @@ CREATE TABLE push_log (            -- 消息推送日志：回答"到底发出�
 - `notifyAll(tips, date)` — cron 入口，串行遍历开启通知的用户
 - `notifyTest(userId)` — 设置页"发送测试"按钮
 - **设计原则**：推送失败绝不影响写 push_records 主流程；每次发送写 push_log（渠道/状态/错误/耗时）
+
+### monitor.ts — 监控告警（方案 K）
+
+- 每 10 分钟 cron 检查三项：
+  1. **内存使用率** ≥ 85% → 告警
+  2. **push_log 死信**：最近 10 分钟 dead ≥ 2 → 告警（推送通道可能挂了）
+  3. **进程重启检测**：uptime < 5 分钟 → 提示进程刚被拉起（可能崩溃过）
+- 告警走 Server酱（`ALERT_SENDKEY` 环境变量，不配则跳过）
+- **降噪**：同一告警 30 分钟内只发一次（lastSent Map）
+- 监控自身 try/catch 兜底——监控不能比被监控的先崩
+
+### health.ts / version.ts — 健康检查与版本
+
+- `GET /api/health`：SELECT 1 探 MySQL、redis.ping 探 Redis（Redis 挂 = degraded 不算不健康，有降级）、进程内存——Docker/Nginx 探针打这里
+- `GET /api/version`：`GIT_SHA` 由 CI 构建镜像时 `--build-arg` 注入，回滚后核对跑的是哪一版
 
 ### db.ts — MySQL 连接池
 

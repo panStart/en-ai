@@ -1,0 +1,70 @@
+-- docker-compose 首次启动时自动执行（MySQL 官方镜像约定）
+CREATE DATABASE IF NOT EXISTS en_grammar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE en_grammar;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(50) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  notify_channel VARCHAR(10) NOT NULL DEFAULT 'none',
+  wechat_sendkey VARCHAR(128) NOT NULL DEFAULT '',
+  notify_email VARCHAR(100) NOT NULL DEFAULT '',
+  UNIQUE KEY uk_username (username)
+);
+
+CREATE TABLE IF NOT EXISTS schedule (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  enabled TINYINT(1) DEFAULT 1,
+  times VARCHAR(200) NOT NULL DEFAULT '09:00'
+);
+
+CREATE TABLE IF NOT EXISTS push_records (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tip_id VARCHAR(100) NOT NULL,
+  tip_title VARCHAR(200) NOT NULL,
+  push_date DATE NOT NULL,
+  push_slot INT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_date_slot (push_date, push_slot)
+);
+
+CREATE TABLE IF NOT EXISTS tip_reviews (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tip_id VARCHAR(100) NOT NULL,
+  tip_title VARCHAR(200) NOT NULL,
+  push_date DATE NOT NULL,
+  push_slot INT NOT NULL,
+  result VARCHAR(10) NOT NULL,
+  user_id INT DEFAULT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS learn_progress (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  learn_date DATE NOT NULL,
+  current_index INT DEFAULT 0,
+  UNIQUE KEY uk_user_date (user_id, learn_date)
+);
+
+CREATE TABLE IF NOT EXISTS daily_stats (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  stat_date DATE NOT NULL,
+  total_count INT DEFAULT 5,
+  passed_count INT DEFAULT 0,
+  reviewed_count INT DEFAULT 0,
+  UNIQUE KEY uk_user_date (user_id, stat_date)
+);
+
+CREATE TABLE IF NOT EXISTS push_log (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  channel VARCHAR(10) NOT NULL,
+  status VARCHAR(10) NOT NULL,
+  error VARCHAR(500) NOT NULL DEFAULT '',
+  duration_ms INT NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user_time (user_id, created_at)
+);

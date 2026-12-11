@@ -5,9 +5,29 @@ import { pool } from "./lib/db.js";
 import { signToken, verifyPassword, hashPassword, authRequired } from "./lib/auth.js";
 import { rateLimit } from "./lib/rateLimit.js";
 import { notifyTest } from "./lib/push.js";
+import { healthCheck } from "./lib/health.js";
+import { VERSION, uptimeSeconds } from "./lib/version.js";
 
 // 所有路由带 /api 前缀
 export const router = new Router({ prefix: "/api" });
+
+// ---------- 运维：版本与健康检查（无需登录） ----------
+
+// GET /api/version → 当前部署版本（灰度/回滚核对用）
+router.get("/version", async (ctx) => {
+  ctx.body = {
+    version: VERSION.sha,
+    startedAt: VERSION.startedAt,
+    uptimeSeconds: uptimeSeconds(),
+  };
+});
+
+// GET /api/health → 健康检查（监控探针打这里）
+router.get("/health", async (ctx) => {
+  const h = await healthCheck();
+  ctx.status = h.status === "healthy" ? 200 : 503;
+  ctx.body = h;
+});
 
 const todayStr = () => {
   const d = new Date();

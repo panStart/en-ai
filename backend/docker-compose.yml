@@ -1,0 +1,57 @@
+# 一键起整套环境（本地开发/演示用）：
+#   docker compose up -d
+# 包含 MySQL + Redis + 后端 三件套，数据卷持久化
+# 生产服务器：MySQL/Redis 仍用系统级（数据不动），只容器化后端——见 DEPLOY.md
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: en-ai-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: en_grammar
+      MYSQL_USER: en_ai
+      MYSQL_PASSWORD: EnAi2026!db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次启动自动执行建表 SQL
+      - ./docker-init:/docker-entrypoint-initdb.d
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  redis:
+    image: redis:7-alpine
+    container_name: en-ai-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: .
+      args:
+        GIT_SHA: local
+    container_name: en-ai-backend
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      CORS_ORIGIN: "*"
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: en_ai
+      DB_PASSWORD: EnAi2026!db
+      DB_NAME: en_grammar
+      JWT_SECRET: en-ai-dev-secret-change-me
+      REDIS_HOST: redis
+      SITE_URL: http://localhost:4000
+    depends_on:
+      - mysql
+      - redis
+
+volumes:
+  mysql-data:

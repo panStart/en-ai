@@ -251,10 +251,106 @@ systemctl enable nginx
 | 后端 .env | /opt/en-ai/backend/.env |
 | 语法内容 | /opt/en-ai/backend/content/tips/*.md |
 | 前端静态 | /opt/en-ai/frontend/dist/ |
+| 前端上一版 | /opt/en-ai/frontend/dist.prev（回滚用） |
 | Nginx 配置 | /etc/nginx/sites-available/en-ai |
-| PM2 日志 | ~/.pm2/logs/en-ai-backend-out.log |
-| PM2 错误日志 | ~/.pm2/logs/en-ai-backend-error.log |
+| 后端容器 | docker（容器名 en-ai-backend，PM2 已退役） |
+| 版本标记 | /opt/en-ai/backend/.current_sha / .prev_sha |
+| 回滚脚本 | /opt/en-ai/rollback.sh |
 | MySQL 配置 | /etc/mysql/mysql.conf.d/ |
+
+## Docker 容器化（方案 F）
+
+### 分工：什么进容器、什么留系统
+
+| 组件 | 部署方式 | 原因 |
+|---|---|---|
+| 后端 Node | **Docker 容器**（en-ai-backend） | 环境一致性、版本镜像化、秒级回滚 |
+| MySQL | 系统级（apt） | **数据安全**：迁移容器有丢数据风险，2C2G 也没必要双份内存 |
+| Redis | 系统级（apt） | 同上 |
+| 前端 | 静态文件（Nginx） | 本来就是静态资源，容器多此一举 |
+| Nginx | 系统级 | 需要绑 80/443 和证书 |
+
+### 镜像构建（backend/Dockerfile）
+
+```dockerfile
+FROM node:20-alpine          # 5MB 基础镜像
+COPY package.json ./         # 先装依赖（层缓存）
+RUN npm install --omit=dev
+COPY dist ./dist             # CI 已编译好的产物
+COPY content ./content       # 语法 Markdown
+ARG GIT_SHA=dev              # 版本号注入
+CMD ["node", "dist/index.js"]
+```
+
+**要点**：镜像里不编译（tsc 在 GitHub Actions 的 CI 里跑完），镜像只打包运行时——构建快、镜像小。
+
+### 本地一键起整套（docker-compose.yml）
+
+```bash
+cd backend
+docker compose up -d    # MySQL + Redis + 后端 三件套
+# 首次启动自动执行 docker-init/01-schema.sql 建全部表
+```
+
+### 生产容器运行参数
+
+```bash
+docker run -d --name en-ai-backend --restart=unless-stopped \
+  --network host \              # host 网络：localhost 直连宿主机 MySQL/Redis
+  --env-file /opt/en-ai/backend/.env \
+  en-ai-backend:<commit-sha>
+```
+
+- `--restart=unless-stopped`：容器崩溃自动拉起（替代 PM2 的守护角色）
+- `--network host`：容器共享宿主机网络，`.env` 里 `DB_HOST=localhost` 不用改，Nginx 反代 `localhost:4000` 不用改
+- `GIT_SHA` 打进镜像，`GET /api/version` 可核对线上跑的是哪个提交
+
+## 灰度/回滚（方案 L）
+
+### 部署时自动留后路
+
+CI 每次部署前（deploy.yml）：
+
+```
+前端: dist → dist.prev（保留上一版静态文件）
+后端: .current_sha → .prev_sha（记录上一版镜像 tag）
+镜像: docker build -t en-ai-backend:<sha>（每个 commit 的镜像都留着）
+```
+
+### 查版本（部署后核对）
+
+```bash
+curl http://localhost:4000/api/version
+# {"version":"92d9e3e...","startedAt":"...","uptimeSeconds":3600}
+```
+
+### 一键回滚
+
+```bash
+bash /opt/en-ai/rollback.sh backend    # 后端回到上一个镜像
+bash /opt/en-ai/rollback.sh frontend   # 前端回到上一版 dist
+```
+
+原理：**版本链互换**——回滚后 prev/current 对调，所以"回滚"本身也可以再回滚（相当于重做）。
+
+### 回滚能力矩阵
+
+| 场景 | 命令 | 生效时间 |
+|---|---|---|
+| 新版后端有 bug | `rollback.sh backend` | 秒级（换容器） |
+| 新版前端有 bug | `rollback.sh frontend` | 即时（Nginx 读文件） |
+| 回滚错了想回去 | 再执行一次同命令 | 版本链已对调 |
+| 要回滚 2 版以前 | 需手动 `docker run en-ai-backend:<更早的sha>` | 镜像 tag 都在 |
+
+### PM2 → Docker 的角色对照
+
+| 能力 | PM2（旧） | Docker（新） |
+|---|---|---|
+| 崩溃重启 | pm2 restart | `--restart=unless-stopped` |
+| 开机自启 | pm2 save + startup | systemd docker.service（默认） |
+| 日志 | out.log / error.log | `docker logs en-ai-backend` |
+| 版本化 | 无（只有文件） | **镜像 = 版本**，tag 即 commit |
+| 回滚 | 无 | 秒级换镜像 |
 
 ## 日常运维
 

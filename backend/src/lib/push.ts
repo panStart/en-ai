@@ -35,7 +35,7 @@ async function logPush(
 }
 
 // ---- 通道 1：微信 Server酱 ----
-async function sendWechat(sendkey: string, title: string, desp: string): Promise<void> {
+export async function sendWechat(sendkey: string, title: string, desp: string): Promise<void> {
   const resp = await fetch(`https://sctapi.ftqq.com/${sendkey}.send`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
