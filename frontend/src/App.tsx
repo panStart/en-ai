@@ -4,6 +4,7 @@ import Profile from "./Profile";
 import Admin from "./Admin";
 import Login from "./Login";
 import DayReview from "./DayReview";
+import NotifySettings from "./NotifySettings";
 import { getToken } from "./api";
 
 export default function App() {
@@ -40,6 +41,24 @@ export default function App() {
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md">
             <DayReview date={date} />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // 消息推送设置页（需要登录，与推送时间设置一致的独立页面）
+  if (path.startsWith("/notify")) {
+    if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
+    if (!loggedIn) {
+      window.location.href = "/login";
+      return null;
+    }
+    return (
+      <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-md">
+            <NotifySettings />
           </div>
         </main>
       </div>

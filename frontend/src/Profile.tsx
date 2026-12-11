@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { CalendarHeatmap } from "./Calendar";
-import NotifySettings from "./NotifySettings";
 import { fetchJSON, clearToken } from "./api";
 
 type Review = {
@@ -104,13 +103,15 @@ export default function Profile() {
         </div>
       )}
 
-      {/* 消息通知设置（微信/邮件到点推送） */}
-      <NotifySettings />
-
-      {/* 设置入口 */}
-      <a href="/admin" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
-        ⚙ 推送时间设置
-      </a>
+      {/* 设置入口：两个独立设置页 */}
+      <div className="space-y-2">
+        <a href="/notify" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
+          🔔 消息推送设置
+        </a>
+        <a href="/admin" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
+          ⚙ 推送时间设置
+        </a>
+      </div>
     </div>
   );
 }

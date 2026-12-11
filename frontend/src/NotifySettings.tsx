@@ -16,7 +16,7 @@ const CHANNELS = [
   { value: "both", label: "微信+邮件" },
 ];
 
-// 通知设置卡片：渠道选择 / SendKey / 邮箱 / 测试推送 / 最近推送日志
+// 消息推送设置独立页面（/notify）——与推送时间设置页风格一致
 export default function NotifySettings() {
   const [channel, setChannel] = useState("none");
   const [sendkey, setSendkey] = useState("");
@@ -46,7 +46,7 @@ export default function NotifySettings() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ channel, sendkey, email }),
       });
-      setMsg({ ok: true, text: "已保存" });
+      setMsg({ ok: true, text: "已保存，到点后按所选渠道自动推送" });
       loadLogs();
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : "保存失败" });
@@ -70,86 +70,111 @@ export default function NotifySettings() {
   const statusIcon = (s: string) => (s === "sent" ? "✅" : s === "dead" ? "❌" : "⚠️");
 
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm mb-5">
-      <div className="text-sm font-medium text-slate-700 mb-3">🔔 消息通知（到点主动推送）</div>
+    <main className="mx-auto max-w-md p-6">
+      <a href="/profile" className="text-sm text-slate-400">← 返回</a>
+      <h1 className="mt-2 text-xl font-bold text-slate-800">消息推送设置</h1>
+      <p className="mt-1 text-sm text-slate-500">
+        选择推送渠道，到点后服务器主动推送到你的微信/邮箱（与推送时间设置联动）。
+      </p>
 
       {/* 渠道选择 */}
-      <div className="flex gap-2 mb-3">
-        {CHANNELS.map((c) => (
-          <button
-            key={c.value}
-            onClick={() => setChannel(c.value)}
-            className={`flex-1 rounded-lg py-1.5 text-xs font-medium transition-colors ${
-              channel === c.value ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-500"
-            }`}
-          >
-            {c.label}
-          </button>
-        ))}
+      <div className="mt-6">
+        <label className="text-sm text-slate-700">推送渠道</label>
+        <div className="mt-2 flex gap-2">
+          {CHANNELS.map((c) => (
+            <button
+              key={c.value}
+              onClick={() => setChannel(c.value)}
+              className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
+                channel === c.value
+                  ? "bg-indigo-500 text-white"
+                  : "bg-white border border-slate-200 text-slate-500 hover:bg-slate-50"
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* 微信 SendKey */}
       {(channel === "wechat" || channel === "both") && (
-        <input
-          value={sendkey}
-          onChange={(e) => setSendkey(e.target.value)}
-          placeholder="Server酱 SendKey（SCT 开头）"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm mb-2 focus:outline-none focus:border-indigo-400"
-        />
+        <div className="mt-4">
+          <label className="text-sm text-slate-700">Server酱 SendKey</label>
+          <input
+            value={sendkey}
+            onChange={(e) => setSendkey(e.target.value)}
+            placeholder="SCT 开头，在 sct.ftqq.com 获取"
+            className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-indigo-400"
+          />
+          <p className="mt-1 text-xs text-slate-400">微信服务通知收到推送，来自 Server酱</p>
+        </div>
       )}
 
       {/* 收件邮箱 */}
       {(channel === "email" || channel === "both") && (
-        <input
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="收件邮箱"
-          type="email"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm mb-2 focus:outline-none focus:border-indigo-400"
-        />
+        <div className="mt-4">
+          <label className="text-sm text-slate-700">收件邮箱</label>
+          <input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            type="email"
+            className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-indigo-400"
+          />
+          <p className="mt-1 text-xs text-slate-400">邮件由服务器 QQ 邮箱发出，注意查收垃圾箱</p>
+        </div>
       )}
 
       {/* 操作按钮 */}
-      <div className="flex gap-2">
+      <div className="mt-6 flex gap-3">
         <button
           onClick={save}
           disabled={saving}
-          className="flex-1 rounded-lg bg-indigo-500 py-2 text-sm font-medium text-white hover:bg-indigo-600 disabled:opacity-50"
+          className="flex-1 rounded-lg bg-indigo-500 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-600 disabled:opacity-50 transition-colors"
         >
           {saving ? "保存中…" : "保存"}
         </button>
         <button
           onClick={sendTest}
           disabled={channel === "none"}
-          className="flex-1 rounded-lg bg-white border border-indigo-500 py-2 text-sm font-medium text-indigo-500 hover:bg-indigo-50 disabled:opacity-40"
+          className="flex-1 rounded-lg bg-white border border-indigo-500 px-6 py-2.5 text-sm font-medium text-indigo-500 hover:bg-indigo-50 disabled:opacity-40 transition-colors"
         >
           发送测试
         </button>
       </div>
 
       {msg && (
-        <div className={`mt-2 text-xs ${msg.ok ? "text-emerald-600" : "text-red-500"}`}>{msg.text}</div>
+        <p className={`mt-3 text-sm ${msg.ok ? "text-emerald-600" : "text-red-500"}`}>{msg.text}</p>
       )}
 
       {/* 最近推送日志 */}
-      {logs.length > 0 && (
-        <div className="mt-3 border-t border-slate-100 pt-2">
-          <div className="text-xs text-slate-400 mb-1">最近推送记录</div>
-          <div className="space-y-1">
-            {logs.slice(0, 5).map((l, i) => (
-              <div key={i} className="flex items-center justify-between text-xs">
-                <span className="text-slate-500">
-                  {statusIcon(l.status)} {l.channel === "wechat" ? "微信" : "邮件"} ·{" "}
-                  {new Date(l.created_at).toLocaleString("zh-CN", { hour: "2-digit", minute: "2-digit" })}
+      <div className="mt-8 border-t border-slate-200 pt-4">
+        <h2 className="text-sm font-medium text-slate-700">最近推送记录</h2>
+        {logs.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-400">暂无记录，点"发送测试"试一下</p>
+        ) : (
+          <div className="mt-2 space-y-2">
+            {logs.slice(0, 10).map((l, i) => (
+              <div key={i} className="rounded-lg bg-white p-3 shadow-sm flex items-center justify-between text-sm">
+                <span className="text-slate-600">
+                  {statusIcon(l.status)} {l.channel === "wechat" ? "微信" : "邮件"}
+                  <span className="text-slate-400 text-xs ml-2">
+                    {new Date(l.created_at).toLocaleString("zh-CN")}
+                  </span>
                 </span>
-                <span className={l.status === "sent" ? "text-slate-400" : "text-red-400 truncate ml-2 max-w-[55%] text-right"}>
+                <span
+                  className={`text-xs ml-2 text-right max-w-[55%] truncate ${
+                    l.status === "sent" ? "text-slate-400" : "text-red-400"
+                  }`}
+                >
                   {l.status === "sent" ? `${l.duration_ms}ms` : l.error}
                 </span>
               </div>
             ))}
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </main>
   );
 }
