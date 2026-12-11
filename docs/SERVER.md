@@ -75,6 +75,9 @@ CREATE TABLE users (
   username VARCHAR(50) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  notify_channel VARCHAR(10) NOT NULL DEFAULT 'none',  -- 通知渠道 none/wechat/email/both
+  wechat_sendkey VARCHAR(128) NOT NULL DEFAULT '',     -- Server酱 SendKey
+  notify_email VARCHAR(100) NOT NULL DEFAULT '',       -- 收件邮箱
   UNIQUE KEY uk_username (username)
 );
 
@@ -122,6 +125,17 @@ CREATE TABLE daily_stats (
   reviewed_count INT DEFAULT 0,
   UNIQUE KEY uk_user_date (user_id, stat_date)
 );
+
+CREATE TABLE push_log (            -- 消息推送日志：回答"到底发出去没有"
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  channel VARCHAR(10) NOT NULL,    -- wechat / email
+  status VARCHAR(10) NOT NULL,     -- sent / failed / dead
+  error VARCHAR(500) NOT NULL DEFAULT '',
+  duration_ms INT NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user_time (user_id, created_at)
+);
 ```
 
 ## API 接口清单
@@ -165,6 +179,15 @@ CREATE TABLE daily_stats (
 | GET | /api/schedule | 无 | 返回推送设置（enabled + startTime） |
 | PUT | /api/schedule | 无 | 保存推送设置 |
 
+### 消息通知（微信/邮件主动推送）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| GET | /api/notify | ✅ | 查当前用户通知配置（channel/sendkey/email） |
+| PUT | /api/notify | ✅ | 保存通知配置 { channel, sendkey, email } |
+| POST | /api/notify/test | ✅ | 立即发一条测试推送 |
+| GET | /api/push-log | ✅ | 最近 20 条推送日志（状态/错误/耗时） |
+
 ## 核心模块说明
 
 ### auth.ts — JWT 鉴权
@@ -185,7 +208,17 @@ CREATE TABLE daily_stats (
 
 - 每分钟检查当前时间是否 = schedule.startTime
 - 命中则把当天 5 条语法写入 push_records（INSERT IGNORE 防重复）
+- 写库完成后调用 `notifyAll()` 给开启通知的用户发微信/邮件（与写库解耦，失败只记 push_log）
 - 由 PM2 守护，服务器重启后自动恢复
+
+### push.ts — 消息推送（微信 + 邮件）
+
+- `sendWechat(sendkey, title, desp)` — POST Server酱 API（code=0 才算成功）
+- `sendEmail(to, subject, html)` — nodemailer 走 QQ SMTP（465 SSL，需授权码，未配置则跳过）
+- `sendWithRetry()` — 每次发送最多重试 3 次（1s、2s 退避），全失败记 push_log status=dead
+- `notifyAll(tips, date)` — cron 入口，串行遍历开启通知的用户
+- `notifyTest(userId)` — 设置页"发送测试"按钮
+- **设计原则**：推送失败绝不影响写 push_records 主流程；每次发送写 push_log（渠道/状态/错误/耗时）
 
 ### db.ts — MySQL 连接池
 
@@ -204,6 +237,12 @@ DB_USER=en_ai
 DB_PASSWORD=你的密码
 DB_NAME=en_grammar
 JWT_SECRET=你的密钥
+
+# 邮件推送（QQ 邮箱 SMTP，授权码在 QQ邮箱→设置→账户→开启SMTP 生成）
+SMTP_HOST=smtp.qq.com
+SMTP_PORT=465
+SMTP_USER=发件邮箱
+SMTP_PASS=授权码
 ```
 
 ## 前端（简单说明）

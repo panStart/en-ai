@@ -4,6 +4,7 @@ import { getSchedule, saveSchedule, type Schedule } from "./lib/schedule.js";
 import { pool } from "./lib/db.js";
 import { signToken, verifyPassword, hashPassword, authRequired } from "./lib/auth.js";
 import { rateLimit } from "./lib/rateLimit.js";
+import { notifyTest } from "./lib/push.js";
 
 // 所有路由带 /api 前缀
 export const router = new Router({ prefix: "/api" });
@@ -70,6 +71,70 @@ router.post("/login", authRateLimit, async (ctx) => {
 // GET /api/me → 查当前登录用户（验证 token）
 router.get("/me", authRequired, async (ctx) => {
   ctx.body = { userId: ctx.state.userId, username: ctx.state.username };
+});
+
+// ---------- 消息推送设置 ----------
+
+// GET /api/notify → 查当前用户推送配置
+router.get("/notify", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    "SELECT notify_channel, wechat_sendkey, notify_email FROM users WHERE id = ?",
+    [ctx.state.userId]
+  );
+  const r = (rows as Array<{ notify_channel: string; wechat_sendkey: string; notify_email: string }>)[0];
+  ctx.body = {
+    channel: r?.notify_channel ?? "none",
+    sendkey: r?.wechat_sendkey ?? "",
+    email: r?.notify_email ?? "",
+  };
+});
+
+// PUT /api/notify → 保存推送配置 { channel, sendkey, email }
+router.put("/notify", authRequired, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { channel?: string; sendkey?: string; email?: string };
+  const channel = body.channel ?? "none";
+  if (!["none", "wechat", "email", "both"].includes(channel)) {
+    ctx.status = 400;
+    ctx.body = { error: "channel 必须是 none/wechat/email/both" };
+    return;
+  }
+  const sendkey = (body.sendkey ?? "").trim();
+  const email = (body.email ?? "").trim();
+  if ((channel === "wechat" || channel === "both") && !sendkey) {
+    ctx.status = 400;
+    ctx.body = { error: "开启微信推送需要填写 SendKey" };
+    return;
+  }
+  if ((channel === "email" || channel === "both") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    ctx.status = 400;
+    ctx.body = { error: "开启邮件推送需要填写有效邮箱" };
+    return;
+  }
+  await pool.query(
+    "UPDATE users SET notify_channel = ?, wechat_sendkey = ?, notify_email = ? WHERE id = ?",
+    [channel, sendkey, email, ctx.state.userId]
+  );
+  ctx.body = { ok: true };
+});
+
+// POST /api/notify/test → 立即发一条测试推送
+router.post("/notify/test", authRequired, async (ctx) => {
+  const result = await notifyTest(ctx.state.userId);
+  if (!result.ok) {
+    ctx.status = 400;
+    ctx.body = { error: result.error };
+    return;
+  }
+  ctx.body = { ok: true, message: "测试推送已发送，请查收" };
+});
+
+// GET /api/push-log → 最近 20 条推送日志
+router.get("/push-log", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    "SELECT channel, status, error, duration_ms, created_at FROM push_log WHERE user_id = ? ORDER BY id DESC LIMIT 20",
+    [ctx.state.userId]
+  );
+  ctx.body = { logs: rows };
 });
 
 // ---------- 学习进度 ----------

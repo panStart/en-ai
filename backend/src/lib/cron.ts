@@ -2,6 +2,7 @@ import cron from "node-cron";
 import { getSchedule } from "./schedule.js";
 import { dailyTips } from "./tips.js";
 import { pool } from "./db.js";
+import { notifyAll } from "./push.js";
 
 const todayStr = () => {
   const d = new Date();
@@ -33,6 +34,13 @@ async function checkAndPush() {
     }
   }
   console.log(`[cron] 已推送 ${date} 的 ${tips.length} 条语法（开始时间 ${schedule.startTime}）`);
+
+  // 主动推送（微信/邮件）——与写库解耦，失败只记 push_log
+  try {
+    await notifyAll(tips, date);
+  } catch (e) {
+    console.error("[cron] 消息推送失败", e);
+  }
 }
 
 export function startCron() {
