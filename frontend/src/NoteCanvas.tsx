@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { fetchJSON } from "./api";
 
 type Pt = { x: number; y: number }; // 百分比坐标（相对内容区）
-type Stroke = { points: Pt[] };
+type Stroke = { points: Pt[]; w?: number }; // w=线宽（旧数据无 w 用默认）
 
-// 记号笔涂鸦层：覆盖在语法卡片内容上
-// - 默认不拦截触摸（不挡滚动）；点 ✏️ 进入画笔模式（锁定本区域滚动）
-// - 坐标存百分比，字体/换行变化后重绘不跑偏
-// - 按 tip_id 持久化（同一语法跨日期共享笔记）
+const WIDTHS = [8, 14, 22]; // 三档线宽：细 / 中 / 粗
+
+// 记号笔涂鸦层：
+// - 右侧悬浮 ✏️ 开关；点开进入画笔模式，底部弹出操作栏（清除/撤回/完成 + 三档线宽）
+// - 画笔模式锁定本区域滚动，完成退出恢复
+// - 坐标存百分比，按 tip_id 持久化（同一语法跨日期共享）
 export default function NoteCanvas({ tipId }: { tipId: string }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -16,8 +18,10 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [drawing, setDrawing] = useState(false); // 画笔模式
+  const [lineWidth, setLineWidth] = useState(WIDTHS[1]); // 当前档位（中）
   const [hasNote, setHasNote] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [strokeCount, setStrokeCount] = useState(0); // 触发按钮态刷新
 
   const redraw = () => {
     const canvas = canvasRef.current;
@@ -35,11 +39,11 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
     ctx.strokeStyle = "rgba(250, 204, 21, 0.45)"; // 半透明荧光黄
-    ctx.lineWidth = 14;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     const drawStroke = (s: Stroke) => {
       if (s.points.length < 1) return;
+      ctx.lineWidth = s.w ?? 14;
       ctx.beginPath();
       s.points.forEach((p, i) => {
         const x = (p.x / 100) * w;
@@ -48,7 +52,6 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
         else ctx.lineTo(x, y);
       });
       if (s.points.length === 1) {
-        // 单点：画个圆点
         const p = s.points[0];
         ctx.moveTo((p.x / 100) * w + 0.1, (p.y / 100) * h);
         ctx.lineTo((p.x / 100) * w, (p.y / 100) * h);
@@ -66,6 +69,7 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
       .then((d) => {
         strokesRef.current = d.strokes ?? [];
         setHasNote(strokesRef.current.length > 0);
+        setStrokeCount(strokesRef.current.length);
         setLoaded(true);
       })
       .catch(() => setLoaded(true));
@@ -89,6 +93,7 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
         body: JSON.stringify({ tip_id: tipId, strokes: strokesRef.current }),
       }).catch(() => {});
       setHasNote(strokesRef.current.length > 0);
+      setStrokeCount(strokesRef.current.length);
     }, 600);
   };
 
@@ -105,7 +110,7 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
     if (!drawing) return;
     e.preventDefault();
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    currentRef.current = { points: [toPct(e)] };
+    currentRef.current = { points: [toPct(e)], w: lineWidth };
     redraw();
   };
   const onMove = (e: React.PointerEvent) => {
@@ -122,50 +127,104 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
     scheduleSave();
   };
 
-  const clearAll = () => {
-    strokesRef.current = [];
+  // 撤回：去掉最后一笔
+  const undo = () => {
+    strokesRef.current.pop();
+    setStrokeCount(strokesRef.current.length);
     redraw();
     scheduleSave();
   };
 
+  // 清除：全部抹掉
+  const clearAll = () => {
+    strokesRef.current = [];
+    setStrokeCount(0);
+    redraw();
+    scheduleSave();
+  };
+
+  // 完成：退出画笔模式
+  const finish = () => setDrawing(false);
+
   return (
-    <div ref={wrapRef} className="absolute inset-0 pointer-events-none">
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0"
-        style={{
-          pointerEvents: drawing ? "auto" : "none",
-          touchAction: drawing ? "none" : "auto",
-          cursor: drawing ? "crosshair" : "auto",
-        }}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-      />
-      {/* 控制按钮（始终可点，不受画布影响） */}
-      <div className="absolute bottom-2 right-2 flex gap-1.5 pointer-events-auto">
-        {drawing && (
+    <>
+      {/* 涂鸦画布（覆盖内容区） */}
+      <div ref={wrapRef} className="absolute inset-0 pointer-events-none">
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0"
+          style={{
+            pointerEvents: drawing ? "auto" : "none",
+            touchAction: drawing ? "none" : "auto",
+            cursor: drawing ? "crosshair" : "auto",
+          }}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+        />
+      </div>
+
+      {/* 右侧悬浮开关（始终可见） */}
+      <button
+        onClick={() => setDrawing(!drawing)}
+        className={`absolute right-1 top-2 z-10 rounded-full w-8 h-8 shadow-md border flex items-center justify-center text-sm pointer-events-auto ${
+          drawing
+            ? "bg-yellow-300 border-yellow-400"
+            : hasNote
+              ? "bg-white border-yellow-300"
+              : "bg-white border-slate-200 text-slate-500"
+        }`}
+        title={drawing ? "完成标记" : "标记"}
+      >
+        ✏️
+      </button>
+
+      {/* 底部操作栏（画笔模式时悬浮显示） */}
+      {drawing && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 rounded-full bg-white shadow-lg border border-slate-200 px-2 py-1.5">
+          {/* 三档线宽 */}
+          {WIDTHS.map((w) => (
+            <button
+              key={w}
+              onClick={() => setLineWidth(w)}
+              className={`w-9 h-9 rounded-full flex items-center justify-center ${
+                lineWidth === w ? "bg-yellow-100" : "hover:bg-slate-50"
+              }`}
+              title={`线宽 ${w}px`}
+            >
+              <span
+                className="rounded-full bg-yellow-500 block"
+                style={{ width: w * 0.7, height: w * 0.7, opacity: lineWidth === w ? 1 : 0.45 }}
+              />
+            </button>
+          ))}
+          <div className="w-px h-6 bg-slate-200 mx-0.5" />
+          {/* 撤回 */}
+          <button
+            onClick={undo}
+            disabled={strokeCount === 0}
+            className="px-3 h-9 rounded-full text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+          >
+            ↶ 撤回
+          </button>
+          {/* 清除 */}
           <button
             onClick={clearAll}
-            className="rounded-full bg-white/90 border border-red-200 px-2.5 py-1 text-xs text-red-500 shadow-sm"
+            disabled={strokeCount === 0}
+            className="px-3 h-9 rounded-full text-sm text-red-500 hover:bg-red-50 disabled:opacity-30"
           >
             清除
           </button>
-        )}
-        <button
-          onClick={() => setDrawing(!drawing)}
-          className={`rounded-full px-2.5 py-1 text-xs shadow-sm border ${
-            drawing
-              ? "bg-yellow-300 border-yellow-400 text-yellow-900 font-medium"
-              : hasNote
-                ? "bg-white/90 border-yellow-300 text-yellow-600"
-                : "bg-white/90 border-slate-200 text-slate-500"
-          }`}
-        >
-          {drawing ? "✓ 完成" : hasNote ? "✏️ 画笔" : "✏️ 标记"}
-        </button>
-      </div>
-    </div>
+          {/* 完成 */}
+          <button
+            onClick={finish}
+            className="px-4 h-9 rounded-full text-sm font-medium bg-yellow-300 text-yellow-900 hover:bg-yellow-400"
+          >
+            完成
+          </button>
+        </div>
+      )}
+    </>
   );
 }
