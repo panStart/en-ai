@@ -14,11 +14,15 @@ type Review = {
 export default function Profile() {
   const [username, setUsername] = useState("");
   const [reviews, setReviews] = useState<Review[] | null>(null);
-  const [tab, setTab] = useState<"pass" | "fail">("pass");
+  const [noteCount, setNoteCount] = useState(0);
 
   useEffect(() => {
     fetchJSON<{ username: string }>("/api/me").then((d) => setUsername(d.username));
     fetchJSON<{ records: Review[] }>("/api/reviews?limit=100").then((d) => setReviews(d.records));
+    // 有笔记才显示笔记入口
+    fetchJSON<{ notes: unknown[] }>("/api/notes/list")
+      .then((d) => setNoteCount(d.notes.length))
+      .catch(() => {});
   }, []);
 
   const passList = reviews?.filter((r) => r.result === "pass") ?? [];
@@ -38,18 +42,18 @@ export default function Profile() {
           </button>
         </div>
         <div className="mt-3 flex gap-4">
-          <div>
+          <a href="/reviews?tab=pass" className="rounded-lg px-2 py-1 -mx-2 hover:bg-white/10">
             <div className="text-2xl font-bold">{passList.length}</div>
-            <div className="text-xs text-indigo-100">通过</div>
-          </div>
-          <div>
+            <div className="text-xs text-indigo-100">通过 →</div>
+          </a>
+          <a href="/reviews?tab=fail" className="rounded-lg px-2 py-1 -mx-2 hover:bg-white/10">
             <div className="text-2xl font-bold">{failList.length}</div>
-            <div className="text-xs text-indigo-100">需复习</div>
-          </div>
-          <div>
+            <div className="text-xs text-indigo-100">需复习 →</div>
+          </a>
+          <a href="/reviews" className="rounded-lg px-2 py-1 -mx-2 hover:bg-white/10">
             <div className="text-2xl font-bold">{passList.length + failList.length}</div>
-            <div className="text-xs text-indigo-100">总反馈</div>
-          </div>
+            <div className="text-xs text-indigo-100">总反馈 →</div>
+          </a>
         </div>
       </div>
 
@@ -58,53 +62,16 @@ export default function Profile() {
         <CalendarHeatmap />
       </div>
 
-      {/* 学习反馈：两个小菜单（通过 / 需要再复习） */}
-      <div className="flex gap-2 mb-3">
-        <button
-          onClick={() => setTab("pass")}
-          className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-            tab === "pass" ? "bg-emerald-500 text-white" : "bg-white text-slate-500 shadow-sm"
-          }`}
-        >
-          ✓ 通过 ({passList.length})
-        </button>
-        <button
-          onClick={() => setTab("fail")}
-          className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-            tab === "fail" ? "bg-amber-500 text-white" : "bg-white text-slate-500 shadow-sm"
-          }`}
-        >
-          ↻ 需要再复习 ({failList.length})
-        </button>
-      </div>
-
-      {/* 当前 tab 的记录列表 */}
-      {!reviews ? (
-        <div className="text-sm text-slate-400 py-4 text-center">加载中…</div>
-      ) : (tab === "pass" ? passList : failList).length === 0 ? (
-        <div className="rounded-xl bg-white p-4 text-sm text-slate-400 text-center shadow-sm mb-5">
-          暂无{tab === "pass" ? "通过" : "需复习"}记录
-        </div>
-      ) : (
-        <div className="space-y-2 mb-5">
-          {(tab === "pass" ? passList : failList).map((r, i) => (
-            <a
-              key={i}
-              href={`/review?date=${r.push_date}`}
-              className="w-full rounded-xl bg-white p-3 shadow-sm flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-slate-700 truncate">{r.tip_title}</div>
-                <div className="text-xs text-slate-400">{new Date(r.created_at).toLocaleString("zh-CN")}</div>
-              </div>
-              <span className="text-xs text-slate-300 ml-2">点击查看 →</span>
-            </a>
-          ))}
-        </div>
-      )}
-
-      {/* 设置入口：三个独立设置/状态页 */}
+      {/* 设置入口 */}
       <div className="space-y-2">
+        {noteCount > 0 && (
+          <a href="/notes" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
+            🖍 笔记 ({noteCount})
+          </a>
+        )}
+        <a href="/reviews" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
+          ✓↻ 学习反馈
+        </a>
         <a href="/status" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
           🛠 系统状态
         </a>

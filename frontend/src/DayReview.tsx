@@ -15,16 +15,52 @@ type DayReview = {
 };
 type QuizState = { selected: number; correct: boolean };
 
-export default function DayReview({ date }: { date: string }) {
+export default function DayReview({ date, onlyTipId }: { date: string; onlyTipId?: string }) {
   const [tips, setTips] = useState<Tip[] | null>(null);
   const [reviews, setReviews] = useState<Record<number, "pass" | "fail">>({});
   const [idx, setIdx] = useState(0);
   const [quizMap, setQuizMap] = useState<Record<string, QuizState>>({});
   const [noteDrawing, setNoteDrawing] = useState(false); // 记号笔画笔模式
+  const [markSlot, setMarkSlot] = useState<number | null>(null); // 单卡模式下该卡在当天的 slot
   // 触摸手势
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
+    const loadQuiz = (results: Array<{ tip_id: string; selected: number; is_correct: number }>) => {
+      const qm: Record<string, QuizState> = {};
+      results.forEach((r) => {
+        qm[r.tip_id] = { selected: r.selected, correct: !!r.is_correct };
+      });
+      setQuizMap(qm);
+    };
+
+    // 单卡模式：只展示指定语法（记录列表/笔记列表点进来）
+    if (onlyTipId) {
+      Promise.all([
+        fetchJSON<Tip>(`/api/tip-by-id?id=${onlyTipId}`),
+        fetchJSON<{ date: string; tips: Tip[] }>(`/api/daily?date=${date}`),
+        fetchJSON<{ date: string; reviews: DayReview[] }>(`/api/day-reviews?date=${date}`),
+        fetchJSON<{ results: Array<{ tip_id: string; selected: number; is_correct: number }> }>(
+          `/api/quiz-results?date=${date}`
+        ),
+      ]).then(([tip, d, rv, q]) => {
+        setTips([tip]);
+        setIdx(0);
+        // 该卡在当天 5 条中的位置（决定标记写哪个 slot；不在当天则为 null → 隐藏标记按钮）
+        const slot = d.tips.findIndex((t) => t.id === onlyTipId);
+        setMarkSlot(slot >= 0 ? slot : null);
+        const map: Record<number, "pass" | "fail"> = {};
+        rv.reviews.forEach((r) => {
+          map[r.push_slot] = r.result as "pass" | "fail";
+        });
+        // 单卡组件内 idx 恒为 0，把该卡已有标记映射到 key 0
+        setReviews(slot >= 0 && map[slot] ? { 0: map[slot] } : {});
+        loadQuiz(q.results);
+      });
+      return;
+    }
+
+    // 整天模式
     Promise.all([
       fetchJSON<{ date: string; tips: Tip[] }>(`/api/daily?date=${date}`),
       fetchJSON<{ date: string; reviews: DayReview[] }>(`/api/day-reviews?date=${date}`),
@@ -34,24 +70,22 @@ export default function DayReview({ date }: { date: string }) {
     ]).then(([d, rv, q]) => {
       setTips(d.tips);
       setIdx(0);
+      setMarkSlot(null);
       const map: Record<number, "pass" | "fail"> = {};
       rv.reviews.forEach((r) => {
         map[r.push_slot] = r.result as "pass" | "fail";
       });
       setReviews(map);
-      const qm: Record<string, QuizState> = {};
-      q.results.forEach((r) => {
-        qm[r.tip_id] = { selected: r.selected, correct: !!r.is_correct };
-      });
-      setQuizMap(qm);
+      loadQuiz(q.results);
     });
-  }, [date]);
+  }, [date, onlyTipId]);
 
   // 标记：未标记过的卡片标记后自动切下一条（像首页一样）；已标记的只覆盖状态、不切
   const review = async (result: "pass" | "fail") => {
     if (!tips) return;
     const tip = tips[idx];
     if (!tip) return;
+    const slot = onlyTipId ? (markSlot ?? 0) : idx;
     const wasMarked = idx in reviews;
     setReviews((prev) => ({ ...prev, [idx]: result }));
     await fetchJSON("/api/review", {
@@ -61,12 +95,12 @@ export default function DayReview({ date }: { date: string }) {
         tip_id: tip.id,
         tip_title: tip.title,
         push_date: date,
-        push_slot: idx,
+        push_slot: slot,
         result,
       }),
     });
-    // 未标记过的 → 自动跳下一条（最后一条跳到回顾完毕）；已标记的 → 停留原地便于修改
-    if (!wasMarked) {
+    // 整天模式：未标记过的 → 自动跳下一条；已标记的 → 停留。单卡模式不跳转
+    if (!wasMarked && !onlyTipId) {
       setTimeout(() => setIdx((i) => i + 1), 500);
     }
   };
@@ -199,29 +233,31 @@ export default function DayReview({ date }: { date: string }) {
         </div>
       </div>
 
-      {/* 底部悬浮操作区：通过/复习 icon（任何日期都可标记），切换靠左右拖拽 */}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-6">
-        <button
-          onClick={() => review("fail")}
-          className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
-            currentReview === "fail"
-              ? "bg-amber-500 text-white scale-110"
-              : "bg-white text-amber-500 border-2 border-amber-200"
-          }`}
-        >
-          <HiRefresh className="text-2xl" />
-        </button>
-        <button
-          onClick={() => review("pass")}
-          className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
-            currentReview === "pass"
-              ? "bg-emerald-500 text-white scale-110"
-              : "bg-white text-emerald-500 border-2 border-emerald-200"
-          }`}
-        >
-          <HiCheck className="text-2xl" />
-        </button>
-      </div>
+      {/* 底部悬浮操作区：通过/复习 icon（单卡且不在当天推送时隐藏——无 slot 可写） */}
+      {(!onlyTipId || markSlot !== null) && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-6">
+          <button
+            onClick={() => review("fail")}
+            className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
+              currentReview === "fail"
+                ? "bg-amber-500 text-white scale-110"
+                : "bg-white text-amber-500 border-2 border-amber-200"
+            }`}
+          >
+            <HiRefresh className="text-2xl" />
+          </button>
+          <button
+            onClick={() => review("pass")}
+            className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
+              currentReview === "pass"
+                ? "bg-emerald-500 text-white scale-110"
+                : "bg-white text-emerald-500 border-2 border-emerald-200"
+            }`}
+          >
+            <HiCheck className="text-2xl" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

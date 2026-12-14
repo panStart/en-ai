@@ -1,5 +1,5 @@
 import Router from "@koa/router";
-import { tipForSlot, dailyTips, tipById } from "./lib/tips.js";
+import { tipForSlot, dailyTips, tipById, allTips } from "./lib/tips.js";
 import { getSchedule, saveSchedule, type Schedule } from "./lib/schedule.js";
 import { pool } from "./lib/db.js";
 import { signToken, verifyPassword, hashPassword, authRequired } from "./lib/auth.js";
@@ -389,6 +389,25 @@ router.get("/quiz-results", authRequired, async (ctx) => {
 });
 
 // ---------- 卡片笔记（记号笔涂鸦，需登录） ----------
+
+// GET /api/notes/list → 当前用户所有有笔记的语法（笔记独立页用）
+router.get("/notes/list", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    "SELECT tip_id, updated_at FROM note_strokes WHERE user_id = ? ORDER BY updated_at DESC",
+    [ctx.state.userId]
+  );
+  const tips = allTips();
+  const list = (rows as Array<{ tip_id: string; updated_at: string }>).map((r) => {
+    const t = tips.find((x) => x.id === r.tip_id);
+    return {
+      tip_id: r.tip_id,
+      title: t?.title ?? r.tip_id,
+      level: t?.level ?? "",
+      updated_at: r.updated_at,
+    };
+  });
+  ctx.body = { notes: list };
+});
 
 // GET /api/notes?tip_id= → 某语法卡片的涂鸦笔记
 router.get("/notes", authRequired, async (ctx) => {
