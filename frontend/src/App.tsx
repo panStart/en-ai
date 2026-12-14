@@ -9,6 +9,8 @@ import Status from "./Status";
 import Reviews from "./Reviews";
 import NavHeader from "./NavHeader";
 import Notes from "./Notes";
+import Assistant from "./Assistant";
+import AiFab from "./AiFab";
 import { getToken } from "./api";
 
 export default function App() {
@@ -19,6 +21,13 @@ export default function App() {
   useEffect(() => {
     setLoggedIn(!!getToken());
   }, [path]);
+
+  // AI 助手悬浮入口：登录后的业务页都显示（对话页自身不显示，避免重复入口）
+  const showFab =
+    loggedIn === true &&
+    !path.startsWith("/login") &&
+    !path.startsWith("/admin") &&
+    !path.startsWith("/assistant");
 
   // 登录页
   if (path.startsWith("/login")) return <Login />;
@@ -36,6 +45,20 @@ export default function App() {
       </div>
     );
 
+  // AI 学习助手独立对话页（需要登录，有返回按钮）
+  if (path.startsWith("/assistant")) {
+    if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
+    if (!loggedIn) {
+      window.location.href = "/login";
+      return null;
+    }
+    return (
+      <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <Assistant />
+      </div>
+    );
+  }
+
   // 消息推送设置页（需要登录，与推送时间设置一致的独立页面）
   if (path.startsWith("/notify")) {
     if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
@@ -51,6 +74,7 @@ export default function App() {
             <NotifySettings />
           </div>
         </main>
+        {showFab && <AiFab />}
       </div>
     );
   }
@@ -70,6 +94,7 @@ export default function App() {
             <Reviews initialTab={(query.get("tab") as "pass" | "fail") ?? "pass"} />
           </div>
         </main>
+        {showFab && <AiFab />}
       </div>
     );
   }
@@ -91,6 +116,7 @@ export default function App() {
             <DayReview date={date} onlyTipId={onlyTip} />
           </div>
         </main>
+        {showFab && <AiFab />}
       </div>
     );
   }
@@ -110,6 +136,7 @@ export default function App() {
             <Notes />
           </div>
         </main>
+        {showFab && <AiFab />}
       </div>
     );
   }
@@ -129,6 +156,7 @@ export default function App() {
             <Status />
           </div>
         </main>
+        {showFab && <AiFab />}
       </div>
     );
   }
@@ -168,6 +196,7 @@ export default function App() {
           </a>
         </div>
       </nav>
+      {showFab && <AiFab />}
     </div>
   );
 }

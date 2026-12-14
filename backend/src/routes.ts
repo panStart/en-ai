@@ -466,3 +466,128 @@ router.del("/notes", authRequired, async (ctx) => {
   ]);
   ctx.body = { ok: true };
 });
+
+// ---------- AI 学习助手（需登录） ----------
+// 限定只回答英语学习相关话题（限制在 lib/ai.ts 的系统提示词里硬性约束）
+
+// AI 专用限流：每 IP 每分钟最多 20 次（模型调用成本高，比普通接口更严）
+const aiRateLimit = rateLimit({
+  prefix: "rl:ai",
+  windowSeconds: 60,
+  max: 20,
+});
+
+// POST /api/ai/chat → 对话 { messages: [{role, content}], tipId? }
+// messages 只收 user/assistant（系统提示词由服务端拼装，不信任前端传入）
+router.post("/ai/chat", authRequired, aiRateLimit, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as {
+    messages?: Array<{ role?: string; content?: string }>;
+    tipId?: string;
+  };
+  const raw = Array.isArray(body.messages) ? body.messages : [];
+  const messages = raw
+    .filter(
+      (m) =>
+        m &&
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string" &&
+        m.content.trim().length > 0
+    )
+    .slice(-12) // 只保留最近 12 条，防上下文爆炸
+    .map((m) => ({
+      role: m.role as "user" | "assistant",
+      content: (m.content as string).trim().slice(0, 1500),
+    }));
+  if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
+    ctx.status = 400;
+    ctx.body = { error: "messages 需以 user 消息结尾" };
+    return;
+  }
+  if (!aiConfigured()) {
+    ctx.status = 503;
+    ctx.body = {
+      error: "AI 助手尚未配置模型接口（后端需设置 AI_BASE_URL / AI_API_KEY / AI_MODEL）",
+    };
+    return;
+  }
+  const tip = body.tipId ? tipById(body.tipId) : null;
+  try {
+    const reply = await chatComplete([
+      { role: "system", content: buildSystemPrompt(tip) },
+      ...messages,
+    ]);
+    ctx.body = { reply };
+  } catch (e) {
+    console.error("[ai] chat 失败:", (e as Error).message);
+    ctx.status = 502;
+    ctx.body = { error: "AI 服务暂时不可用，请稍后再试" };
+  }
+});
+
+// POST /api/ai/report → 今日学习报告 { date? }
+// 服务端汇总真实学习数据后交给 AI 润色；AI 未配置/失败时降级为模板报告
+router.post("/ai/report", authRequired, aiRateLimit, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { date?: string };
+  const date = body.date ?? todayStr();
+  const userId = ctx.state.userId;
+
+  const tips = await dailyTips(date, 5);
+  const [progRows] = await pool.query(
+    "SELECT current_index FROM learn_progress WHERE user_id = ? AND learn_date = ?",
+    [userId, date]
+  );
+  const currentIndex =
+    (progRows as Array<{ current_index: number }>)[0]?.current_index ?? 0;
+
+  // 每张卡片只取最新一次反馈，统计通过/需复习
+  const [reviewRows] = await pool.query(
+    `SELECT t.push_slot, t.result
+     FROM tip_reviews t
+     INNER JOIN (
+       SELECT push_slot, MAX(created_at) AS max_time
+       FROM tip_reviews WHERE user_id = ? AND push_date = ? GROUP BY push_slot
+     ) latest ON t.push_slot = latest.push_slot AND t.created_at = latest.max_time
+     WHERE t.user_id = ? AND t.push_date = ?`,
+    [userId, date, userId, date]
+  );
+  const reviews = reviewRows as Array<{ result: string }>;
+  const passed = reviews.filter((r) => r.result === "pass").length;
+  const needReview = reviews.filter((r) => r.result === "fail").length;
+
+  const [quizRows] = await pool.query(
+    "SELECT COUNT(*) AS total, COALESCE(SUM(is_correct), 0) AS correct FROM quiz_results WHERE user_id = ? AND push_date = ?",
+    [userId, date]
+  );
+  const quiz = (quizRows as Array<{ total: number; correct: number }>)[0] ?? {
+    total: 0,
+    correct: 0,
+  };
+
+  // 连续学习天数（与 /api/calendar 同口径）
+  const [statRows] = await pool.query(
+    "SELECT stat_date FROM daily_stats WHERE user_id = ? ORDER BY stat_date ASC",
+    [userId]
+  );
+  const statDates = new Set(
+    (statRows as Array<{ stat_date: string }>).map((r) => r.stat_date)
+  );
+  let streak = 0;
+  let check = bjDateStr();
+  if (!statDates.has(check)) check = shiftDateStr(check, -1);
+  while (statDates.has(check)) {
+    streak++;
+    check = shiftDateStr(check, -1);
+  }
+
+  const { report, source } = await buildReport({
+    date,
+    totalTips: tips.length,
+    currentIndex,
+    passed,
+    needReview,
+    quizTotal: Number(quiz.total),
+    quizCorrect: Number(quiz.correct),
+    streak,
+  });
+  ctx.body = { report, source, date };
+});

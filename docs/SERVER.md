@@ -195,6 +195,15 @@ CREATE TABLE push_log (            -- 消息推送日志：回答"到底发出�
 | POST | /api/notify/test | ✅ | 立即发一条测试推送 |
 | GET | /api/push-log | ✅ | 最近 20 条推送日志（状态/错误/耗时） |
 
+### AI 学习助手（lib/ai.ts，OpenAI 兼容接口）
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|------|------|------|------|
+| POST | /api/ai/chat | ✅ | 对话 { messages:[{role,content}], tipId? }，服务端拼装系统提示词（仅限英语学习话题）并注入当前卡片上下文，返回 { reply }；AI 未配置返回 503 |
+| POST | /api/ai/report | ✅ | 今日学习报告 { date? }，服务端汇总进度/反馈/测验/连续天数后交给 AI 润色；AI 未配置或失败降级为模板报告，返回 { report, source } |
+
+限流：AI 接口单独限流，每 IP 每分钟 20 次（rl:ai）。
+
 ## 核心模块说明
 
 ### auth.ts — JWT 鉴权
@@ -265,6 +274,11 @@ SMTP_HOST=smtp.qq.com
 SMTP_PORT=465
 SMTP_USER=发件邮箱
 SMTP_PASS=授权码
+
+# AI 学习助手（OpenAI 兼容接口，三个都填才启用；BASE_URL 需含 /v1）
+AI_BASE_URL=https://api.deepseek.com/v1
+AI_API_KEY=你的密钥
+AI_MODEL=gpt-4o-mini
 ```
 
 ## 前端（简单说明）
