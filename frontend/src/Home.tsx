@@ -134,9 +134,9 @@ export default function Home() {
   const currentReview = reviews[idx];
 
   return (
-    <div className="mx-auto max-w-md px-4 py-5 pb-28">
+    <div className="mx-auto max-w-md px-4 pb-28">
       {/* 进度指示（置顶 sticky） */}
-      <div className="sticky top-0 z-10 bg-slate-50 pt-3 pb-3 mb-4">
+      <div className="sticky top-0 z-10 bg-slate-50 pt-3 pb-3 mb-4 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
           <span>{data.date}{reviewMode && " · 回顾中"}</span>
           <span>{idx + 1} / {data.tips.length}</span>

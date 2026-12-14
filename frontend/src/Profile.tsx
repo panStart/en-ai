@@ -50,10 +50,10 @@ export default function Profile() {
             <div className="text-2xl font-bold">{failList.length}</div>
             <div className="text-xs text-indigo-100">需复习 →</div>
           </a>
-          <a href="/reviews" className="rounded-lg px-2 py-1 -mx-2 hover:bg-white/10">
+          <div className="rounded-lg px-2 py-1 -mx-2">
             <div className="text-2xl font-bold">{passList.length + failList.length}</div>
-            <div className="text-xs text-indigo-100">总反馈 →</div>
-          </a>
+            <div className="text-xs text-indigo-100">总反馈</div>
+          </div>
         </div>
       </div>
 

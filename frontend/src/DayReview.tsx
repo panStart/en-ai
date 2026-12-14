@@ -175,7 +175,8 @@ export default function DayReview({ date, onlyTipId }: { date: string; onlyTipId
 
   return (
     <div className="mx-auto max-w-md px-4 py-5 pb-28">
-      {/* 进度指示（置顶 sticky） */}
+      {/* 进度指示（置顶 sticky；单卡模式隐藏） */}
+      {!onlyTipId && (
       <div className="sticky top-0 z-10 bg-slate-50 pt-3 pb-3 mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
           <span>{date} · 回顾</span>
@@ -188,6 +189,7 @@ export default function DayReview({ date, onlyTipId }: { date: string; onlyTipId
           />
         </div>
       </div>
+      )}
 
       {/* 语法卡（支持左右滑动切换） */}
       <div
