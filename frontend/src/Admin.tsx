@@ -23,11 +23,7 @@ export default function Admin() {
   };
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      <h1 className="mt-2 text-xl font-bold text-slate-800">推送设置</h1>
-      <p className="mt-1 text-sm text-slate-500">
-        设置每天开始推送的时间，到点自动生成当天 5 条语法。
-      </p>
+    <main className="mx-auto max-w-md p-6 pt-4">
 
       <label className="mt-6 flex items-center gap-2 text-sm text-slate-700">
         <input

@@ -7,6 +7,7 @@ import DayReview from "./DayReview";
 import NotifySettings from "./NotifySettings";
 import Status from "./Status";
 import Reviews from "./Reviews";
+import NavHeader from "./NavHeader";
 import Notes from "./Notes";
 import { getToken } from "./api";
 
@@ -23,7 +24,17 @@ export default function App() {
   if (path.startsWith("/login")) return <Login />;
 
   // Admin 不需要登录
-  if (path.startsWith("/admin")) return <Admin />;
+  if (path.startsWith("/admin"))
+    return (
+      <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <NavHeader title="推送时间设置" />
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-md">
+            <Admin />
+          </div>
+        </main>
+      </div>
+    );
 
   // 消息推送设置页（需要登录，与推送时间设置一致的独立页面）
   if (path.startsWith("/notify")) {
@@ -34,6 +45,7 @@ export default function App() {
     }
     return (
       <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <NavHeader title="消息推送设置" />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md">
             <NotifySettings />
@@ -52,6 +64,7 @@ export default function App() {
     }
     return (
       <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <NavHeader title="学习反馈" />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md">
             <Reviews initialTab={(query.get("tab") as "pass" | "fail") ?? "pass"} />
@@ -72,11 +85,7 @@ export default function App() {
     const onlyTip = query.get("tip") ?? undefined; // 单卡模式（记录/笔记列表点进来）
     return (
       <div className="fixed inset-0 flex flex-col bg-slate-50">
-        <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
-          <div className="mx-auto max-w-md px-4 py-3">
-            <h1 className="text-lg font-bold text-slate-800">{onlyTip ? "卡片详情" : `回顾 · ${date}`}</h1>
-          </div>
-        </header>
+        <NavHeader title={onlyTip ? "卡片详情" : `回顾 · ${date}`} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md">
             <DayReview date={date} onlyTipId={onlyTip} />
@@ -95,6 +104,7 @@ export default function App() {
     }
     return (
       <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <NavHeader title="笔记" />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md">
             <Notes />
@@ -113,6 +123,7 @@ export default function App() {
     }
     return (
       <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <NavHeader title="系统状态" />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md">
             <Status />

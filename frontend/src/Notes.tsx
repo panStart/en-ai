@@ -45,8 +45,7 @@ export default function Notes() {
 
   return (
     <main className="mx-auto max-w-md p-6">
-      <h1 className="text-xl font-bold text-slate-800">🖍 我的笔记</h1>
-      <p className="mt-1 text-sm text-slate-500">标记过的语法卡片，右滑可删除。</p>
+      <p className="text-sm text-slate-500">标记过的语法卡片，右滑可删除。</p>
 
       {!notes ? (
         <div className="text-sm text-slate-400 py-4 text-center">加载中…</div>

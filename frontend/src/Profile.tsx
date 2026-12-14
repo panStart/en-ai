@@ -54,6 +54,12 @@ export default function Profile() {
             <div className="text-2xl font-bold">{passList.length + failList.length}</div>
             <div className="text-xs text-indigo-100">总反馈</div>
           </div>
+          {noteCount > 0 && (
+            <a href="/notes" className="rounded-lg px-2 py-1 -mx-2 hover:bg-white/10">
+              <div className="text-2xl font-bold text-yellow-300">{noteCount}</div>
+              <div className="text-xs text-yellow-200">笔记 →</div>
+            </a>
+          )}
         </div>
       </div>
 
@@ -64,11 +70,6 @@ export default function Profile() {
 
       {/* 设置入口 */}
       <div className="space-y-2">
-        {noteCount > 0 && (
-          <a href="/notes" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
-            🖍 笔记 ({noteCount})
-          </a>
-        )}
         <a href="/status" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
           🛠 系统状态
         </a>

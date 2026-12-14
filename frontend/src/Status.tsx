@@ -58,8 +58,7 @@ export default function Status() {
 
   return (
     <main className="mx-auto max-w-md p-6">
-      <div className="mt-2 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">系统状态</h1>
+      <div className="mt-2 flex items-center justify-end">
         <button
           onClick={load}
           disabled={loading}
