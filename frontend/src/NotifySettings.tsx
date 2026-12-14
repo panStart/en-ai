@@ -71,7 +71,6 @@ export default function NotifySettings() {
 
   return (
     <main className="mx-auto max-w-md p-6">
-      <a href="/profile" className="text-sm text-slate-400">← 返回</a>
       <h1 className="mt-2 text-xl font-bold text-slate-800">消息推送设置</h1>
       <p className="mt-1 text-sm text-slate-500">
         选择推送渠道，到点后服务器主动推送到你的微信/邮箱（与推送时间设置联动）。

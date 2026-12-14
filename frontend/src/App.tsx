@@ -73,8 +73,7 @@ export default function App() {
     return (
       <div className="fixed inset-0 flex flex-col bg-slate-50">
         <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
-          <div className="mx-auto max-w-md px-4 py-3 flex items-center gap-3">
-            <a href="/profile" className="text-sm text-slate-500">← 返回</a>
+          <div className="mx-auto max-w-md px-4 py-3">
             <h1 className="text-lg font-bold text-slate-800">{onlyTip ? "卡片详情" : `回顾 · ${date}`}</h1>
           </div>
         </header>

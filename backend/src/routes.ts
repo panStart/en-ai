@@ -445,3 +445,18 @@ router.post("/notes", authRequired, async (ctx) => {
   );
   ctx.body = { ok: true };
 });
+
+// DELETE /api/notes?tip_id= → 删除某语法的笔记
+router.del("/notes", authRequired, async (ctx) => {
+  const tipId = ctx.query.tip_id as string;
+  if (!tipId) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id" };
+    return;
+  }
+  await pool.query("DELETE FROM note_strokes WHERE user_id = ? AND tip_id = ?", [
+    ctx.state.userId,
+    tipId,
+  ]);
+  ctx.body = { ok: true };
+});
