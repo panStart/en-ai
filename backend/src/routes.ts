@@ -7,6 +7,7 @@ import { rateLimit } from "./lib/rateLimit.js";
 import { notifyTest } from "./lib/push.js";
 import { healthCheck } from "./lib/health.js";
 import { VERSION, uptimeSeconds } from "./lib/version.js";
+import { bjDateStr, shiftDateStr } from "./lib/time.js";
 
 // 所有路由带 /api 前缀
 export const router = new Router({ prefix: "/api" });
@@ -29,10 +30,7 @@ router.get("/health", async (ctx) => {
   ctx.body = h;
 });
 
-const todayStr = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+const todayStr = () => bjDateStr(); // 北京时间"今天"（容器是 UTC，见 time.ts）
 
 // 登录/注册专用严格限流：每 IP 每 10 分钟最多 10 次
 // 防密码暴力破解（爆破需要上千次尝试，10 次直接封死）
@@ -308,25 +306,15 @@ router.get("/calendar", authRequired, async (ctx) => {
     .map((r) => r.push_date)
     .filter((d) => !statDates.has(d));
 
-  // 连续学习天数
-  const todayStr = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
+  // 连续学习天数（按北京时间逐日回溯）
   let streak = 0;
-  const today = new Date();
-  let checkDate = new Date(today);
-  if (!statDates.has(todayStr())) {
-    checkDate.setDate(checkDate.getDate() - 1);
+  let checkDate = bjDateStr();
+  if (!statDates.has(checkDate)) {
+    checkDate = shiftDateStr(checkDate, -1);
   }
-  while (true) {
-    const ds = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, "0")}-${String(checkDate.getDate()).padStart(2, "0")}`;
-    if (statDates.has(ds)) {
-      streak++;
-      checkDate.setDate(checkDate.getDate() - 1);
-    } else {
-      break;
-    }
+  while (statDates.has(checkDate)) {
+    streak++;
+    checkDate = shiftDateStr(checkDate, -1);
   }
 
   ctx.body = { stats, streak, totalDays: stats.length, pendingDates };

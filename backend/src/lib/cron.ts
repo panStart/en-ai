@@ -3,15 +3,11 @@ import { getSchedule } from "./schedule.js";
 import { dailyTips } from "./tips.js";
 import { pool } from "./db.js";
 import { notifyAll } from "./push.js";
+import { bjDateStr, bjHHMM } from "./time.js";
 
-const todayStr = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-const HHMM = () => {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
+// 业务时间 = 北京时间（容器默认 UTC，不能用本地时间，详见 time.ts）
+const todayStr = () => bjDateStr();
+const HHMM = () => bjHHMM();
 
 // 每分钟检查：当前时间是否 = startTime，是则把当天 5 条全部写入推送记录
 async function checkAndPush() {

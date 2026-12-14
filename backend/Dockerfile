@@ -2,6 +2,10 @@
 # 构建: docker build --build-arg GIT_SHA=<commit> -t en-ai-backend:<sha> .
 FROM node:20-alpine
 
+# 时区：容器默认 UTC，业务时间已代码层显式 +8（time.ts），这里再兜底对齐系统时间
+RUN apk add --no-cache tzdata
+ENV TZ=Asia/Shanghai
+
 WORKDIR /app
 
 # 先装依赖（利用层缓存：package.json 不变就不重装）
