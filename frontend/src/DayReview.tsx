@@ -177,7 +177,7 @@ export default function DayReview({ date, onlyTipId }: { date: string; onlyTipId
     <div className="mx-auto max-w-md px-4 py-5 pb-28">
       {/* 进度指示（置顶 sticky；单卡模式隐藏） */}
       {!onlyTipId && (
-      <div className="sticky top-0 z-10 bg-slate-50 pt-3 pb-3 mb-4">
+      <div className="sticky top-0 z-10 -mx-4 px-4 bg-slate-50 pt-3 pb-3 mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
           <span>{date} · 回顾</span>
           <span>{idx + 1} / {tips.length}</span>
