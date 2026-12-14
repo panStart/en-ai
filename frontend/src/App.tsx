@@ -25,32 +25,6 @@ export default function App() {
   // Admin 不需要登录
   if (path.startsWith("/admin")) return <Admin />;
 
-  // 回顾页（需要登录）
-  if (path.startsWith("/review")) {
-    if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
-    if (!loggedIn) {
-      window.location.href = "/login";
-      return null;
-    }
-    const date = query.get("date") ?? new Date().toISOString().slice(0, 10);
-    const onlyTip = query.get("tip") ?? undefined; // 单卡模式（记录/笔记列表点进来）
-    return (
-      <div className="fixed inset-0 flex flex-col bg-slate-50">
-        <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
-          <div className="mx-auto max-w-md px-4 py-3 flex items-center gap-3">
-            <a href="/profile" className="text-sm text-slate-500">← 返回</a>
-            <h1 className="text-lg font-bold text-slate-800">{onlyTip ? "卡片详情" : `回顾 · ${date}`}</h1>
-          </div>
-        </header>
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-md">
-            <DayReview date={date} onlyTipId={onlyTip} />
-          </div>
-        </main>
-      </div>
-    );
-  }
-
   // 消息推送设置页（需要登录，与推送时间设置一致的独立页面）
   if (path.startsWith("/notify")) {
     if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
@@ -81,6 +55,32 @@ export default function App() {
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md">
             <Reviews initialTab={(query.get("tab") as "pass" | "fail") ?? "pass"} />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // 回顾页（需要登录）
+  if (path.startsWith("/review")) {
+    if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
+    if (!loggedIn) {
+      window.location.href = "/login";
+      return null;
+    }
+    const date = query.get("date") ?? new Date().toISOString().slice(0, 10);
+    const onlyTip = query.get("tip") ?? undefined; // 单卡模式（记录/笔记列表点进来）
+    return (
+      <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
+          <div className="mx-auto max-w-md px-4 py-3 flex items-center gap-3">
+            <a href="/profile" className="text-sm text-slate-500">← 返回</a>
+            <h1 className="text-lg font-bold text-slate-800">{onlyTip ? "卡片详情" : `回顾 · ${date}`}</h1>
+          </div>
+        </header>
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-md">
+            <DayReview date={date} onlyTipId={onlyTip} />
           </div>
         </main>
       </div>
