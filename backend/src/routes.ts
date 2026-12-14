@@ -477,12 +477,83 @@ const aiRateLimit = rateLimit({
   max: 20,
 });
 
-// POST /api/ai/chat → 对话 { messages: [{role, content}], tipId? }
+// ---------- AI 对话会话（侧边栏历史记录） ----------
+
+// 追加一轮对话到会话（消息存 JSON，自动用首条用户消息做标题）
+async function appendSession(
+  userId: number,
+  sessionId: number,
+  userContent: string,
+  reply: string
+): Promise<void> {
+  try {
+    const [rows] = await pool.query(
+      "SELECT messages, title FROM chat_sessions WHERE id = ? AND user_id = ?",
+      [sessionId, userId]
+    );
+    const r = (rows as Array<{ messages: string; title: string }>)[0];
+    if (!r) return; // 会话不属于该用户则静默跳过
+    const msgs = JSON.parse(r.messages) as Array<{ role: string; content: string }>;
+    msgs.push({ role: "user", content: userContent }, { role: "assistant", content: reply });
+    const title = r.title === "新对话" && userContent ? userContent.slice(0, 30) : r.title;
+    await pool.query(
+      "UPDATE chat_sessions SET messages = ?, title = ? WHERE id = ?",
+      [JSON.stringify(msgs.slice(-200)), title, sessionId]
+    );
+  } catch (e) {
+    console.error("[ai] 存会话失败:", (e as Error).message);
+  }
+}
+
+// POST /api/ai/sessions → 新建会话（打开 AI 页面即创建）
+router.post("/ai/sessions", authRequired, async (ctx) => {
+  const [result] = await pool.query(
+    "INSERT INTO chat_sessions (user_id, messages) VALUES (?, '[]')",
+    [ctx.state.userId]
+  );
+  ctx.body = { id: (result as { insertId: number }).insertId };
+});
+
+// GET /api/ai/sessions → 会话列表（侧边栏，最近 50 条）
+router.get("/ai/sessions", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    "SELECT id, title, updated_at FROM chat_sessions WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50",
+    [ctx.state.userId]
+  );
+  ctx.body = { sessions: rows };
+});
+
+// GET /api/ai/sessions/:id → 会话消息
+router.get("/ai/sessions/:id", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    "SELECT messages FROM chat_sessions WHERE id = ? AND user_id = ?",
+    [ctx.params.id, ctx.state.userId]
+  );
+  const r = (rows as Array<{ messages: string }>)[0];
+  if (!r) {
+    ctx.status = 404;
+    ctx.body = { error: "会话不存在" };
+    return;
+  }
+  ctx.body = { messages: JSON.parse(r.messages) };
+});
+
+// DELETE /api/ai/sessions/:id → 删除会话
+router.del("/ai/sessions/:id", authRequired, async (ctx) => {
+  await pool.query("DELETE FROM chat_sessions WHERE id = ? AND user_id = ?", [
+    ctx.params.id,
+    ctx.state.userId,
+  ]);
+  ctx.body = { ok: true };
+});
+
+// POST /api/ai/chat → 对话 { messages: [{role, content}], tipId?, sessionId? }
 // messages 只收 user/assistant（系统提示词由服务端拼装，不信任前端传入）
 router.post("/ai/chat", authRequired, aiRateLimit, async (ctx) => {
   const body = (ctx.request.body ?? {}) as {
     messages?: Array<{ role?: string; content?: string }>;
     tipId?: string;
+    sessionId?: number;
   };
   const raw = Array.isArray(body.messages) ? body.messages : [];
   const messages = raw
@@ -516,6 +587,15 @@ router.post("/ai/chat", authRequired, aiRateLimit, async (ctx) => {
       { role: "system", content: buildSystemPrompt(tip) },
       ...messages,
     ]);
+    // 存会话（侧边栏历史记录）
+    if (body.sessionId) {
+      await appendSession(
+        ctx.state.userId,
+        body.sessionId,
+        messages[messages.length - 1].content,
+        reply
+      );
+    }
     ctx.body = { reply };
   } catch (e) {
     console.error("[ai] chat 失败:", (e as Error).message);
@@ -527,7 +607,7 @@ router.post("/ai/chat", authRequired, aiRateLimit, async (ctx) => {
 // POST /api/ai/report → 今日学习报告 { date? }
 // 服务端汇总真实学习数据后交给 AI 润色；AI 未配置/失败时降级为模板报告
 router.post("/ai/report", authRequired, aiRateLimit, async (ctx) => {
-  const body = (ctx.request.body ?? {}) as { date?: string };
+  const body = (ctx.request.body ?? {}) as { date?: string; sessionId?: number };
   const date = body.date ?? todayStr();
   const userId = ctx.state.userId;
 
@@ -589,5 +669,9 @@ router.post("/ai/report", authRequired, aiRateLimit, async (ctx) => {
     quizCorrect: Number(quiz.correct),
     streak,
   });
+  // 存会话（侧边栏历史记录）
+  if (body.sessionId) {
+    await appendSession(userId, body.sessionId, "生成今天的学习报告", report);
+  }
   ctx.body = { report, source, date };
 });

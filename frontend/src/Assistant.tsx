@@ -4,6 +4,7 @@ import { Markdown } from "./Markdown";
 import type { Tip } from "./types";
 
 type Msg = { role: "user" | "assistant"; content: string };
+type Session = { id: number; title: string; updated_at: string };
 
 /**
  * AI 学习助手独立对话页（/assistant）
@@ -17,7 +18,21 @@ export default function Assistant() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [tip, setTip] = useState<{ id: string; title: string } | null>(null);
+  const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [showHistory, setShowHistory] = useState(false); // 历史抽屉
   const listRef = useRef<HTMLDivElement>(null);
+
+  const loadSessions = () =>
+    fetchJSON<{ sessions: Session[] }>("/api/ai/sessions").then((d) => setSessions(d.sessions));
+
+  // 打开页面 = 一次新对话：创建会话 + 加载历史列表
+  useEffect(() => {
+    fetchJSON<{ id: number }>("/api/ai/sessions", { method: "POST" })
+      .then((d) => setSessionId(d.id))
+      .catch(() => {});
+    loadSessions();
+  }, []);
 
   // 取"进来时"的当前卡片（与首页同口径：进度指向的那张），供默认选项 1 使用
   useEffect(() => {
@@ -54,7 +69,7 @@ export default function Assistant() {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({}),
+            body: JSON.stringify({ sessionId }),
           }
         );
         if (r.error || !r.report) throw new Error(r.error ?? "生成报告失败");
@@ -65,7 +80,7 @@ export default function Assistant() {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: next, tipId: tip?.id }),
+            body: JSON.stringify({ messages: next, tipId: tip?.id, sessionId }),
           }
         );
         if (r.error || !r.reply) throw new Error(r.error ?? "请求失败");
@@ -85,6 +100,37 @@ export default function Assistant() {
 
   const goBack = () => window.history.back();
 
+  // 打开历史会话：加载消息继续聊
+  const openSession = async (id: number) => {
+    try {
+      const d = await fetchJSON<{ messages: Msg[] }>(`/api/ai/sessions/${id}`);
+      setMessages(d.messages);
+      setSessionId(id);
+      setShowHistory(false);
+    } catch {
+      // 会话加载失败保持现状
+    }
+  };
+
+  // 新对话：建新会话 + 清空当前消息
+  const newSession = async () => {
+    try {
+      const d = await fetchJSON<{ id: number }>("/api/ai/sessions", { method: "POST" });
+      setSessionId(d.id);
+      setMessages([]);
+      setShowHistory(false);
+      loadSessions();
+    } catch {
+      // 忽略
+    }
+  };
+
+  const removeSession = async (id: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await fetchJSON(`/api/ai/sessions/${id}`, { method: "DELETE" }).catch(() => {});
+    loadSessions();
+  };
+
   return (
     <>
       {/* 顶栏：返回按钮 + 标题 */}
@@ -97,14 +143,61 @@ export default function Assistant() {
           >
             <span className="text-xl leading-none">←</span>
           </button>
-          <div>
+          <div className="flex-1">
             <h1 className="text-lg font-bold text-slate-800 leading-tight">
               AI 学习助手
             </h1>
             <p className="text-xs text-slate-400">只回答英语学习相关的问题</p>
           </div>
+          {/* 历史会话按钮 */}
+          <button
+            onClick={() => setShowHistory(true)}
+            aria-label="对话历史"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 active:scale-95"
+          >
+            <span className="text-xl leading-none">🕘</span>
+          </button>
         </div>
       </header>
+
+      {/* 历史会话抽屉（左侧滑出） */}
+      {showHistory && (
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/30" onClick={() => setShowHistory(false)} />
+          <aside className="absolute inset-y-0 left-0 w-64 bg-white shadow-xl flex flex-col">
+            <div className="p-3 border-b border-slate-100">
+              <button
+                onClick={newSession}
+                className="w-full rounded-lg bg-indigo-500 py-2 text-sm font-medium text-white hover:bg-indigo-600"
+              >
+                + 新对话
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              {sessions.length === 0 && (
+                <p className="text-xs text-slate-400 text-center py-4">暂无历史对话</p>
+              )}
+              {sessions.map((sess) => (
+                <div
+                  key={sess.id}
+                  onClick={() => openSession(sess.id)}
+                  className={`group flex items-center gap-2 rounded-lg px-3 py-2 text-sm cursor-pointer ${
+                    sess.id === sessionId ? "bg-indigo-50 text-indigo-600" : "text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  <span className="flex-1 truncate">{sess.title}</span>
+                  <button
+                    onClick={(e) => removeSession(sess.id, e)}
+                    className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-400 text-xs px-1"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* 对话区（独立滚动） */}
       <div

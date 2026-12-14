@@ -70,6 +70,16 @@ CREATE TABLE IF NOT EXISTS quiz_results (
   INDEX idx_user_date (user_id, push_date)
 );
 
+CREATE TABLE IF NOT EXISTS chat_sessions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  title VARCHAR(100) NOT NULL DEFAULT '新对话',
+  messages TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_user (user_id, updated_at)
+);
+
 CREATE TABLE IF NOT EXISTS note_strokes (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
