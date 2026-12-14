@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { HiCheck, HiReply, HiTrash } from "react-icons/hi";
 import { fetchJSON } from "./api";
 
 type Pt = { x: number; y: number }; // 百分比坐标（相对内容区）
@@ -10,16 +11,16 @@ const WIDTHS = [8, 14, 22]; // 三档线宽：细 / 中 / 粗
 // - 右侧悬浮 ✏️ 开关；点开进入画笔模式，底部弹出操作栏（清除/撤回/完成 + 三档线宽）
 // - 画笔模式锁定本区域滚动，完成退出恢复
 // - 坐标存百分比，按 tip_id 持久化（同一语法跨日期共享）
-export default function NoteCanvas({ tipId }: { tipId: string }) {
+type Props = { tipId: string; drawing: boolean; setDrawing: (v: boolean) => void };
+
+export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strokesRef = useRef<Stroke[]>([]);
   const currentRef = useRef<Stroke | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [drawing, setDrawing] = useState(false); // 画笔模式
   const [lineWidth, setLineWidth] = useState(WIDTHS[1]); // 当前档位（中）
-  const [hasNote, setHasNote] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [strokeCount, setStrokeCount] = useState(0); // 触发按钮态刷新
 
@@ -68,7 +69,6 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
     fetchJSON<{ strokes: Stroke[] }>(`/api/notes?tip_id=${tipId}`)
       .then((d) => {
         strokesRef.current = d.strokes ?? [];
-        setHasNote(strokesRef.current.length > 0);
         setStrokeCount(strokesRef.current.length);
         setLoaded(true);
       })
@@ -92,7 +92,6 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tip_id: tipId, strokes: strokesRef.current }),
       }).catch(() => {});
-      setHasNote(strokesRef.current.length > 0);
       setStrokeCount(strokesRef.current.length);
     }, 600);
   };
@@ -165,20 +164,6 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
         />
       </div>
 
-      {/* 右侧悬浮开关（始终可见） */}
-      <button
-        onClick={() => setDrawing(!drawing)}
-        className={`absolute right-1 top-2 z-10 rounded-full w-8 h-8 shadow-md border flex items-center justify-center text-sm pointer-events-auto ${
-          drawing
-            ? "bg-yellow-300 border-yellow-400"
-            : hasNote
-              ? "bg-white border-yellow-300"
-              : "bg-white border-slate-200 text-slate-500"
-        }`}
-        title={drawing ? "完成标记" : "标记"}
-      >
-        ✏️
-      </button>
 
       {/* 底部操作栏（画笔模式时悬浮显示） */}
       {drawing && (
@@ -200,28 +185,29 @@ export default function NoteCanvas({ tipId }: { tipId: string }) {
             </button>
           ))}
           <div className="w-px h-6 bg-slate-200 mx-0.5" />
-          {/* 撤回 */}
+          {/* 撤回 / 清除 / 完成（纯 icon） */}
           <button
             onClick={undo}
             disabled={strokeCount === 0}
-            className="px-3 h-9 rounded-full text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+            title="撤回"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-50 disabled:opacity-30"
           >
-            ↶ 撤回
+            <HiReply className="text-lg" />
           </button>
-          {/* 清除 */}
           <button
             onClick={clearAll}
             disabled={strokeCount === 0}
-            className="px-3 h-9 rounded-full text-sm text-red-500 hover:bg-red-50 disabled:opacity-30"
+            title="清除"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-red-500 hover:bg-red-50 disabled:opacity-30"
           >
-            清除
+            <HiTrash className="text-lg" />
           </button>
-          {/* 完成 */}
           <button
             onClick={finish}
-            className="px-4 h-9 rounded-full text-sm font-medium bg-yellow-300 text-yellow-900 hover:bg-yellow-400"
+            title="完成"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-yellow-300 text-yellow-900 hover:bg-yellow-400"
           >
-            完成
+            <HiCheck className="text-lg" />
           </button>
         </div>
       )}

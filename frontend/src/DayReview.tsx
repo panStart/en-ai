@@ -20,6 +20,7 @@ export default function DayReview({ date }: { date: string }) {
   const [reviews, setReviews] = useState<Record<number, "pass" | "fail">>({});
   const [idx, setIdx] = useState(0);
   const [quizMap, setQuizMap] = useState<Record<string, QuizState>>({});
+  const [noteDrawing, setNoteDrawing] = useState(false); // 记号笔画笔模式
   // 触摸手势
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -144,7 +145,20 @@ export default function DayReview({ date }: { date: string }) {
       <div className="sticky top-0 z-10 bg-slate-50 pt-3 pb-3 mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
           <span>{date} · 回顾</span>
-          <span>{idx + 1} / {tips.length}</span>
+          <div className="flex items-center gap-2">
+            <span>{idx + 1} / {tips.length}</span>
+            <button
+              onClick={() => setNoteDrawing(!noteDrawing)}
+              title="记号笔"
+              className={`rounded-full w-6 h-6 flex items-center justify-center border shadow-sm text-xs ${
+                noteDrawing
+                  ? "bg-yellow-300 border-yellow-400"
+                  : "bg-white border-slate-200 text-slate-500"
+              }`}
+            >
+              ✏️
+            </button>
+          </div>
         </div>
         <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
           <div
@@ -170,7 +184,7 @@ export default function DayReview({ date }: { date: string }) {
         <div className="relative px-5 py-4">
           <Markdown>{tip.content}</Markdown>
           {/* 记号笔涂鸦层 */}
-          <NoteCanvas tipId={tip.id} />
+          <NoteCanvas tipId={tip.id} drawing={noteDrawing} setDrawing={setNoteDrawing} />
         </div>
         {/* 语法测验 */}
         <div className="px-5 pb-4">
