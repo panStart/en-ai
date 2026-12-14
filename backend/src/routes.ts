@@ -387,3 +387,42 @@ router.get("/quiz-results", authRequired, async (ctx) => {
   );
   ctx.body = { date, results: rows };
 });
+
+// ---------- 卡片笔记（记号笔涂鸦，需登录） ----------
+
+// GET /api/notes?tip_id= → 某语法卡片的涂鸦笔记
+router.get("/notes", authRequired, async (ctx) => {
+  const tipId = ctx.query.tip_id as string;
+  if (!tipId) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id" };
+    return;
+  }
+  const [rows] = await pool.query(
+    "SELECT strokes FROM note_strokes WHERE user_id = ? AND tip_id = ?",
+    [ctx.state.userId, tipId]
+  );
+  const r = (rows as Array<{ strokes: string }>)[0];
+  ctx.body = { tip_id: tipId, strokes: r ? JSON.parse(r.strokes) : [] };
+});
+
+// POST /api/notes → 保存涂鸦 { tip_id, strokes }（按用户+语法整体覆盖）
+router.post("/notes", authRequired, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { tip_id?: string; strokes?: unknown };
+  if (!body.tip_id || !Array.isArray(body.strokes)) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id 和 strokes 数组" };
+    return;
+  }
+  if (body.strokes.length > 200) {
+    ctx.status = 400;
+    ctx.body = { error: "笔画过多（最多 200 笔）" };
+    return;
+  }
+  await pool.query(
+    `INSERT INTO note_strokes (user_id, tip_id, strokes) VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE strokes = VALUES(strokes)`,
+    [ctx.state.userId, body.tip_id, JSON.stringify(body.strokes)]
+  );
+  ctx.body = { ok: true };
+});

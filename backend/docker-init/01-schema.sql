@@ -70,6 +70,15 @@ CREATE TABLE IF NOT EXISTS quiz_results (
   INDEX idx_user_date (user_id, push_date)
 );
 
+CREATE TABLE IF NOT EXISTS note_strokes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  tip_id VARCHAR(100) NOT NULL,
+  strokes TEXT NOT NULL,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_tip (user_id, tip_id)
+);
+
 CREATE TABLE IF NOT EXISTS push_log (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,

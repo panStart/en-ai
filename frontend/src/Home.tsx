@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { HiCheck, HiRefresh } from "react-icons/hi";
 import { Markdown } from "./Markdown";
 import QuizBox from "./QuizBox";
+import NoteCanvas from "./NoteCanvas";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
 import { LEVEL_CN } from "./types";
@@ -160,8 +161,10 @@ export default function Home() {
           <span className="text-xs text-slate-400">第 {idx + 1} 条</span>
         </div>
         <h3 className="px-5 pt-2 text-xl font-bold text-slate-800">{tip.title}</h3>
-        <div className="px-5 py-4">
+        <div className="relative px-5 py-4">
           <Markdown>{tip.content}</Markdown>
+          {/* 记号笔涂鸦层 */}
+          <NoteCanvas tipId={tip.id} />
         </div>
         {/* 语法测验：看完内容测一测 */}
         <div className="px-5 pb-4">
