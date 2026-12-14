@@ -20,16 +20,15 @@ export default function Notes() {
 
   const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD
 
-  // 右滑露出删除（阈值 50px）
+  // 左滑露出删除（阈值 50px），右滑收起
   const onTouchStart = (e: React.TouchEvent) => {
     touchX.current = e.touches[0].clientX;
-    setOpenId(null); // 滑动开始先收起其他
   };
   const onTouchEnd = (e: React.TouchEvent, id: string) => {
     if (touchX.current === null) return;
     const dx = e.changedTouches[0].clientX - touchX.current;
-    if (dx > 50) setOpenId(id); // 右滑 > 50px → 展开删除
-    else if (dx < -50) setOpenId(null);
+    if (dx < -50) setOpenId(id); // 左滑 > 50px → 展开删除
+    else if (dx > 50) setOpenId(null); // 右滑 → 收起
     touchX.current = null;
   };
 
@@ -43,8 +42,18 @@ export default function Notes() {
     }
   };
 
+  // 删除展开时：点击其他任何地方优先收起（拦截该次点击的跳转）
+  const cancelOnOutside = (e: React.MouseEvent) => {
+    if (!openId) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("[data-del-btn]")) return; // 删除按钮本身放行
+    e.preventDefault();
+    e.stopPropagation();
+    setOpenId(null);
+  };
+
   return (
-    <main className="mx-auto max-w-md p-6">
+    <main className="mx-auto max-w-md p-6" onClickCapture={cancelOnOutside}>
       <p className="text-sm text-slate-500">标记过的语法卡片，右滑可删除。</p>
 
       {!notes ? (
@@ -59,6 +68,7 @@ export default function Notes() {
             <div key={n.tip_id} className="relative overflow-hidden rounded-xl">
               {/* 底层：删除按钮（右滑露出） */}
               <button
+                data-del-btn
                 onClick={() => remove(n.tip_id)}
                 className="absolute inset-y-0 right-0 w-24 bg-red-500 text-white text-sm font-medium flex items-center justify-center"
               >
