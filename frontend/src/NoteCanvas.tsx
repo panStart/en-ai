@@ -23,6 +23,7 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
   const [lineWidth, setLineWidth] = useState(WIDTHS[1]); // 当前档位（中）
   const [loaded, setLoaded] = useState(false);
   const [strokeCount, setStrokeCount] = useState(0); // 触发按钮态刷新
+  const twoFingerY = useRef<number | null>(null); // 双指滚动：记录双指中心 Y
 
   const redraw = () => {
     const canvas = canvasRef.current;
@@ -62,17 +63,6 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
     strokesRef.current.forEach(drawStroke);
     if (currentRef.current) drawStroke(currentRef.current);
   };
-
-  // 画笔模式：锁定整页滚动（防止画到边缘时页面跟着滚）
-  useEffect(() => {
-    if (drawing) {
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = prev;
-      };
-    }
-  }, [drawing]);
 
   // 载入已有笔记
   useEffect(() => {
@@ -117,7 +107,7 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
   };
 
   const onDown = (e: React.PointerEvent) => {
-    if (!drawing) return;
+    if (!drawing || !e.isPrimary) return; // 双指时第二触点不画
     e.preventDefault();
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     currentRef.current = { points: [toPct(e)], w: lineWidth };
@@ -135,6 +125,26 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
     currentRef.current = null;
     redraw();
     scheduleSave();
+  };
+
+  // 双指滚动：画笔模式下两指上下滑 = 滚动页面（单指=画线，绘画 App 标准手势）
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      currentRef.current = null; // 双指出现时中断当前笔画
+      twoFingerY.current = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      redraw();
+    }
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (twoFingerY.current === null || e.touches.length < 2) return;
+    e.preventDefault();
+    const y = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    const main = (e.currentTarget as HTMLElement).closest("main");
+    if (main) main.scrollTop -= y - twoFingerY.current;
+    twoFingerY.current = y;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) twoFingerY.current = null;
   };
 
   // 撤回：去掉最后一笔
@@ -172,6 +182,9 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
         />
       </div>
 
