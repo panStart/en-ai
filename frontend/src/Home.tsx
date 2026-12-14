@@ -76,10 +76,11 @@ export default function Home() {
 
   // 触摸手势：回顾模式下左右滑动切换
   const onTouchStart = (e: React.TouchEvent) => {
+    if (noteDrawing) return; // 画笔模式：滑动是画线，不触发切卡
     touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStart.current || !reviewMode) return;
+    if (!touchStart.current || !reviewMode || noteDrawing) return;
     const dx = e.changedTouches[0].clientX - touchStart.current.x;
     const dy = e.changedTouches[0].clientY - touchStart.current.y;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {

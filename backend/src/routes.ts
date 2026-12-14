@@ -8,6 +8,12 @@ import { notifyTest } from "./lib/push.js";
 import { healthCheck } from "./lib/health.js";
 import { VERSION, uptimeSeconds } from "./lib/version.js";
 import { bjDateStr, shiftDateStr } from "./lib/time.js";
+import {
+  aiConfigured,
+  buildSystemPrompt,
+  chatComplete,
+  buildReport,
+} from "./lib/ai.js";
 
 // 所有路由带 /api 前缀
 export const router = new Router({ prefix: "/api" });

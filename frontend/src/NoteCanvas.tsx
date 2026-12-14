@@ -63,6 +63,17 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
     if (currentRef.current) drawStroke(currentRef.current);
   };
 
+  // 画笔模式：锁定整页滚动（防止画到边缘时页面跟着滚）
+  useEffect(() => {
+    if (drawing) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = prev;
+      };
+    }
+  }, [drawing]);
+
   // 载入已有笔记
   useEffect(() => {
     setLoaded(false);

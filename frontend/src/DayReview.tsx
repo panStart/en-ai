@@ -156,10 +156,11 @@ export default function DayReview({ date, onlyTipId }: { date: string; onlyTipId
 
   // 触摸手势：左右滑动切换
   const onTouchStart = (e: React.TouchEvent) => {
+    if (noteDrawing) return; // 画笔模式：滑动是画线，不触发切卡
     touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStart.current) return;
+    if (!touchStart.current || noteDrawing) return;
     const dx = e.changedTouches[0].clientX - touchStart.current.x;
     const dy = e.changedTouches[0].clientY - touchStart.current.y;
     // 水平滑动距离 > 50 且大于垂直滑动（避免误触发上下滚动）
