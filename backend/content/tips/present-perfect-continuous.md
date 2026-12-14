@@ -2,7 +2,19 @@
 id: present-perfect-continuous
 title: 现在完成进行时
 level: B1
-tags: [时态, 完成时, 进行时]
+tags:
+- 时态
+- 完成时
+- 进行时
+quiz:
+  q: It ___ since morning. The streets are all wet.
+  options:
+  - rains
+  - has been raining
+  - rained
+  - is raining
+  answer: 1
+  explain: since + 起点、强调持续到现在 → 现在完成进行时
 ---
 
 ## 结构

@@ -2,7 +2,19 @@
 id: colors-clothes
 title: 颜色与衣物（基础词汇）
 level: A1
-tags: [词汇, 颜色, 衣物]
+tags:
+- 词汇
+- 颜色
+- 衣物
+quiz:
+  q: The ___ are on the table.
+  options:
+  - blue pants
+  - blue pant
+  - blues pants
+  - a blue pants
+  answer: 0
+  explain: pants 是复数名词不加 a；颜色形容词放名词前
 ---
 
 ## 结构

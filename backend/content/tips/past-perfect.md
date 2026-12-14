@@ -2,7 +2,19 @@
 id: past-perfect
 title: 过去完成时
 level: B2
-tags: [时态, 完成时, 过去]
+tags:
+- 时态
+- 完成时
+- 过去
+quiz:
+  q: By the time we arrived, the movie ___.
+  options:
+  - starts
+  - has started
+  - had started
+  - started
+  answer: 2
+  explain: 过去"截止某时已完成"用过去完成时 had done
 ---
 
 ## 结构

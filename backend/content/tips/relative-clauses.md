@@ -2,7 +2,18 @@
 id: relative-clauses
 title: 定语从句（关系代词）
 level: B1
-tags: [从句, 定语从句]
+tags:
+- 从句
+- 定语从句
+quiz:
+  q: The book ___ I bought yesterday is very interesting.
+  options:
+  - who
+  - which
+  - whose
+  - where
+  answer: 1
+  explain: 先行词物、做宾语 → which/that
 ---
 
 ## 结构

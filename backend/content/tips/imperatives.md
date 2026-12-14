@@ -2,7 +2,18 @@
 id: imperatives
 title: 祈使句
 level: A1
-tags: [祈使句, 命令]
+tags:
+- 祈使句
+- 命令
+quiz:
+  q: ___ quiet in the library, please.
+  options:
+  - Is
+  - Be
+  - Are
+  - Being
+  answer: 1
+  explain: 祈使句用动词原形 Be quiet!
 ---
 
 ## 结构

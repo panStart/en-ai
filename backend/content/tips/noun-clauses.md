@@ -2,7 +2,18 @@
 id: noun-clauses
 title: 名词性从句（that / whether / what）
 level: B2
-tags: [从句, 名词性从句]
+tags:
+- 从句
+- 名词性从句
+quiz:
+  q: I don't know ___ he will come tomorrow.
+  options:
+  - that
+  - what
+  - if
+  - which
+  answer: 2
+  explain: '''是否''引导宾语从句用 if/whether'
 ---
 
 ## 结构

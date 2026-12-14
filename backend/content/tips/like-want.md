@@ -2,7 +2,19 @@
 id: like-want
 title: like / want / would like
 level: A1
-tags: [like, want, 喜好]
+tags:
+- like
+- want
+- 喜好
+quiz:
+  q: I ___ to travel around the world.
+  options:
+  - am liking
+  - like
+  - likes
+  - liking
+  answer: 1
+  explain: like 是状态动词一般不用进行时；主语 I 用 like
 ---
 
 ## 结构

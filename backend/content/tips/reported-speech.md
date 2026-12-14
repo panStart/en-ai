@@ -2,7 +2,18 @@
 id: reported-speech
 title: 间接引语（转述别人的话）
 level: B1
-tags: [间接引语, 转述]
+tags:
+- 间接引语
+- 转述
+quiz:
+  q: He said that he ___ very tired.
+  options:
+  - is
+  - was
+  - has been
+  - be
+  answer: 1
+  explain: 间接引语时态后退：is → was
 ---
 
 ## 结构

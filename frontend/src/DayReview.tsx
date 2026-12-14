@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { HiCheck, HiRefresh } from "react-icons/hi";
 import { Markdown } from "./Markdown";
+import QuizBox from "./QuizBox";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
 import { LEVEL_CN } from "./types";
@@ -11,11 +12,13 @@ type DayReview = {
   push_slot: number;
   result: string;
 };
+type QuizState = { selected: number; correct: boolean };
 
 export default function DayReview({ date }: { date: string }) {
   const [tips, setTips] = useState<Tip[] | null>(null);
   const [reviews, setReviews] = useState<Record<number, "pass" | "fail">>({});
   const [idx, setIdx] = useState(0);
+  const [quizMap, setQuizMap] = useState<Record<string, QuizState>>({});
   // 触摸手势
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -23,7 +26,10 @@ export default function DayReview({ date }: { date: string }) {
     Promise.all([
       fetchJSON<{ date: string; tips: Tip[] }>(`/api/daily?date=${date}`),
       fetchJSON<{ date: string; reviews: DayReview[] }>(`/api/day-reviews?date=${date}`),
-    ]).then(([d, rv]) => {
+      fetchJSON<{ results: Array<{ tip_id: string; selected: number; is_correct: number }> }>(
+        `/api/quiz-results?date=${date}`
+      ),
+    ]).then(([d, rv, q]) => {
       setTips(d.tips);
       setIdx(0);
       const map: Record<number, "pass" | "fail"> = {};
@@ -31,6 +37,11 @@ export default function DayReview({ date }: { date: string }) {
         map[r.push_slot] = r.result as "pass" | "fail";
       });
       setReviews(map);
+      const qm: Record<string, QuizState> = {};
+      q.results.forEach((r) => {
+        qm[r.tip_id] = { selected: r.selected, correct: !!r.is_correct };
+      });
+      setQuizMap(qm);
     });
   }, [date]);
 
@@ -157,6 +168,17 @@ export default function DayReview({ date }: { date: string }) {
         <h3 className="px-5 pt-2 text-xl font-bold text-slate-800">{tip.title}</h3>
         <div className="px-5 py-4">
           <Markdown>{tip.content}</Markdown>
+        </div>
+        {/* 语法测验 */}
+        <div className="px-5 pb-4">
+          <QuizBox
+            tip={tip}
+            date={date}
+            initial={quizMap[tip.id] ?? null}
+            onResult={(tipId, selected, correct) =>
+              setQuizMap((m) => ({ ...m, [tipId]: { selected, correct } }))
+            }
+          />
         </div>
       </div>
 

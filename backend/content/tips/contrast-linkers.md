@@ -2,7 +2,19 @@
 id: contrast-linkers
 title: 对比连接词（however / nevertheless / whereas）
 level: B2
-tags: [连词, 对比, however]
+tags:
+- 连词
+- 对比
+- however
+quiz:
+  q: He is smart; ___, he never studies hard.
+  options:
+  - however
+  - therefore
+  - moreover
+  - otherwise
+  answer: 0
+  explain: 前后语义转折，however'然而'（通常有逗号隔开）
 ---
 
 ## 结构

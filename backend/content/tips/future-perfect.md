@@ -2,7 +2,19 @@
 id: future-perfect
 title: 将来完成时
 level: B2
-tags: [时态, 完成时, 将来]
+tags:
+- 时态
+- 完成时
+- 将来
+quiz:
+  q: By next year, I ___ my degree.
+  options:
+  - will finish
+  - will have finished
+  - am finishing
+  - finish
+  answer: 1
+  explain: by + 将来时间 → 将来完成时 will have done
 ---
 
 ## 结构

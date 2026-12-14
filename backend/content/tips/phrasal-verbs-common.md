@@ -2,7 +2,18 @@
 id: phrasal-verbs-common
 title: 常见短语动词（look up / give up / take off）
 level: B2
-tags: [短语动词, 动词搭配]
+tags:
+- 短语动词
+- 动词搭配
+quiz:
+  q: Please ___ the new word in the dictionary.
+  options:
+  - look at
+  - look up
+  - look for
+  - look after
+  answer: 1
+  explain: look up 查（词典）；look for 找；look after 照顾
 ---
 
 ## 结构

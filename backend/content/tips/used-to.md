@@ -2,7 +2,18 @@
 id: used-to
 title: used to（过去常常）
 level: B1
-tags: [used to, 过去习惯]
+tags:
+- used to
+- 过去习惯
+quiz:
+  q: He ___ smoke, but he quit last year.
+  options:
+  - uses to
+  - used to
+  - is used to
+  - use to
+  answer: 1
+  explain: used to do 过去常常（已停止）；be used to doing 习惯于
 ---
 
 ## 结构

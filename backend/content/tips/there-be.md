@@ -2,7 +2,18 @@
 id: there-be
 title: there be 句型
 level: A1
-tags: [there be, 存在句]
+tags:
+- there be
+- 存在句
+quiz:
+  q: ___ a book and two pens on the desk.
+  options:
+  - Is
+  - Are
+  - Have
+  - Has
+  answer: 0
+  explain: there be 就近原则，靠近的 a book 是单数 → is
 ---
 
 ## 结构

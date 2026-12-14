@@ -2,7 +2,19 @@
 id: countable-uncountable
 title: 可数与不可数名词
 level: A2
-tags: [名词, 可数, 不可数]
+tags:
+- 名词
+- 可数
+- 不可数
+quiz:
+  q: There is ___ water in the bottle. We need more.
+  options:
+  - a few
+  - many
+  - a little
+  - several
+  answer: 2
+  explain: water 不可数用 a little；a few/several 修饰可数复数
 ---
 
 ## 结构

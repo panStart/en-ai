@@ -2,7 +2,18 @@
 id: have-got
 title: have / have got（拥有）
 level: A1
-tags: [have, 拥有]
+tags:
+- have
+- 拥有
+quiz:
+  q: I ___ a new bike.
+  options:
+  - am having
+  - have got
+  - has got
+  - having
+  answer: 1
+  explain: have got 表拥有（英式），主语 I 用 have
 ---
 
 ## 结构

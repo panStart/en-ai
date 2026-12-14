@@ -2,7 +2,19 @@
 id: mixed-conditionals
 title: 混合条件句
 level: B2
-tags: [条件句, 虚拟语气, 混合]
+tags:
+- 条件句
+- 虚拟语气
+- 混合
+quiz:
+  q: If I ___ you, I would have accepted the offer.
+  options:
+  - am
+  - was
+  - were
+  - be
+  answer: 2
+  explain: 与现在事实相反的假设固定用 If I were you
 ---
 
 ## 结构

@@ -2,7 +2,18 @@
 id: present-simple-frequency
 title: 频率副词（always / usually / sometimes / never）
 level: A1
-tags: [频率副词, 一般现在时]
+tags:
+- 频率副词
+- 一般现在时
+quiz:
+  q: We ___ have dinner at 6 o'clock, but yesterday we ate at 8.
+  options:
+  - usually
+  - never
+  - already
+  - yet
+  answer: 0
+  explain: 表示过去通常做的习惯性动作，用频率副词 usually
 ---
 
 ## 结构

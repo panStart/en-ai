@@ -2,7 +2,19 @@
 id: since-for
 title: since 与 for
 level: B1
-tags: [介词, since, for]
+tags:
+- 介词
+- since
+- for
+quiz:
+  q: I haven't seen him ___ a long time.
+  options:
+  - since
+  - for
+  - from
+  - during
+  answer: 1
+  explain: a long time 是时间段 → for
 ---
 
 ## 结构

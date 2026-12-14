@@ -2,7 +2,18 @@
 id: comparatives
 title: 比较级与最高级
 level: A2
-tags: [比较级, 形容词]
+tags:
+- 比较级
+- 形容词
+quiz:
+  q: This book is ___ than that one.
+  options:
+  - more interesting
+  - most interesting
+  - interested
+  - interest
+  answer: 0
+  explain: 多音节形容词比较级用 more + 原级
 ---
 
 ## 结构

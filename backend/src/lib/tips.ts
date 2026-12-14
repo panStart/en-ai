@@ -4,7 +4,19 @@ import { fileURLToPath } from "url";
 import matter from "gray-matter";
 import { cacheGet, cacheSet } from "./redis.js";
 
-export type Tip = { id: string; title: string; content: string; level: string };
+export type Quiz = {
+  q: string;
+  options: string[];
+  answer: number; // 正确选项下标
+  explain: string;
+};
+export type Tip = {
+  id: string;
+  title: string;
+  content: string;
+  level: string;
+  quiz?: Quiz;
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TIPS_DIR = path.join(__dirname, "..", "..", "content", "tips");
@@ -25,11 +37,22 @@ function load(): Tip[] {
       const { data, content } = matter(
         fs.readFileSync(path.join(TIPS_DIR, f), "utf8")
       );
+      const quiz = data.quiz as Quiz | undefined;
       return {
         id: String(data.id ?? f.replace(/\.md$/, "")),
         title: String(data.title ?? f),
         content,
         level: String(data.level ?? "B1"),
+        // 测验题（frontmatter quiz 字段），有才带出
+        quiz:
+          quiz && Array.isArray(quiz.options) && quiz.options.length === 4
+            ? {
+                q: String(quiz.q),
+                options: quiz.options.map(String),
+                answer: Number(quiz.answer),
+                explain: String(quiz.explain ?? ""),
+              }
+            : undefined,
       };
     })
     // 按 level 难度由简到难排序

@@ -2,7 +2,19 @@
 id: so-such
 title: so / such（如此）
 level: A2
-tags: [so, such, 程度]
+tags:
+- so
+- such
+- 程度
+quiz:
+  q: It was ___ a cold day that we stayed at home.
+  options:
+  - so
+  - very
+  - such
+  - too
+  answer: 2
+  explain: such + a/an + 形容词 + 名词（such a cold day）
 ---
 
 ## 结构

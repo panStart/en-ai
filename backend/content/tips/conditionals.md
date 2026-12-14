@@ -2,7 +2,18 @@
 id: conditionals
 title: 条件句（虚拟语气）
 level: B2
-tags: [条件句, 虚拟语气]
+tags:
+- 条件句
+- 虚拟语气
+quiz:
+  q: If it ___ tomorrow, we will stay at home.
+  options:
+  - rain
+  - rains
+  - rained
+  - will rain
+  answer: 1
+  explain: 条件句从句用一般现在时表将来（主将从现），三单加 s
 ---
 
 ## 四类条件句

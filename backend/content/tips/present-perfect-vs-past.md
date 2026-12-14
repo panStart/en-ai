@@ -2,7 +2,18 @@
 id: present-perfect-vs-past
 title: 现在完成时 vs 一般过去时
 level: B1
-tags: [时态, 对比]
+tags:
+- 时态
+- 对比
+quiz:
+  q: I ___ my keys, so I can't get into the house now.
+  options:
+  - lose
+  - lost
+  - have lost
+  - am losing
+  answer: 2
+  explain: 过去动作影响现在（进不了门）→ 现在完成时
 ---
 
 ## 结构

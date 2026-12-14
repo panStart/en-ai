@@ -2,7 +2,19 @@
 id: subjunctive-mood
 title: 虚拟语气（suggest / insist / demand）
 level: B2
-tags: [虚拟语气, suggest, insist]
+tags:
+- 虚拟语气
+- suggest
+- insist
+quiz:
+  q: The doctor suggested that he ___ earlier every night.
+  options:
+  - sleeps
+  - sleep
+  - slept
+  - will sleep
+  answer: 1
+  explain: suggest 后 that 从句用动词原形（虚拟语气）
 ---
 
 ## 结构

@@ -2,7 +2,19 @@
 id: concession
 title: 让步结构 although / though / despite
 level: B2
-tags: [让步, although, despite]
+tags:
+- 让步
+- although
+- despite
+quiz:
+  q: ___ it was raining heavily, we went out.
+  options:
+  - Because
+  - Although
+  - If
+  - When
+  answer: 1
+  explain: 让步'尽管'用 although
 ---
 
 ## 结构

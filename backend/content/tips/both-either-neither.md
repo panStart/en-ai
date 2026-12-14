@@ -2,7 +2,20 @@
 id: both-either-neither
 title: both / either / neither
 level: B1
-tags: [代词, both, either, neither]
+tags:
+- 代词
+- both
+- either
+- neither
+quiz:
+  q: ___ of the answers is correct.
+  options:
+  - Both
+  - Either
+  - Neither
+  - All
+  answer: 2
+  explain: 谓语是单数 is → neither（两者都不）；both/either 配复数或选择结构
 ---
 
 ## 结构

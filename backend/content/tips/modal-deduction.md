@@ -2,7 +2,18 @@
 id: modal-deduction
 title: 情态动词表推测（must/can't/may）
 level: B2
-tags: [情态动词, 推测]
+tags:
+- 情态动词
+- 推测
+quiz:
+  q: He ___ be at home; his car is still in the garage.
+  options:
+  - must
+  - can't
+  - may
+  - should
+  answer: 0
+  explain: 有证据（车在车库）的肯定推测用 must
 ---
 
 ## 结构

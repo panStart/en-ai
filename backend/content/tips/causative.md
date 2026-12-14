@@ -2,7 +2,20 @@
 id: causative
 title: 使役动词 make / have / let
 level: B2
-tags: [使役动词, make, have, let]
+tags:
+- 使役动词
+- make
+- have
+- let
+quiz:
+  q: I had my hair ___ yesterday.
+  options:
+  - cut
+  - to cut
+  - cutting
+  - cuts
+  answer: 0
+  explain: have + 宾语 + 过去分词（have sth done 让某事被做）
 ---
 
 ## 结构

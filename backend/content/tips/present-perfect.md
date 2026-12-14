@@ -2,7 +2,18 @@
 id: present-perfect
 title: 现在完成时
 level: B1
-tags: [时态, 完成时]
+tags:
+- 时态
+- 完成时
+quiz:
+  q: She ___ to Beijing three times.
+  options:
+  - has been
+  - went
+  - goes
+  - was
+  answer: 0
+  explain: 次数（three times）+ 经历 → 现在完成时 have been
 ---
 
 ## 结构

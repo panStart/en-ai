@@ -2,7 +2,18 @@
 id: plurals
 title: 名词复数
 level: A1
-tags: [名词, 复数]
+tags:
+- 名词
+- 复数
+quiz:
+  q: I have two ___ in my box.
+  options:
+  - boxs
+  - boxies
+  - boxes
+  - box
+  answer: 2
+  explain: 以 x 结尾加 es：box → boxes
 ---
 
 ## 结构

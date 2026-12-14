@@ -2,7 +2,19 @@
 id: can-could-basic
 title: can / could（能力）
 level: A1
-tags: [情态动词, can, 能力]
+tags:
+- 情态动词
+- can
+- 能力
+quiz:
+  q: She ___ swim when she was four years old.
+  options:
+  - can
+  - could
+  - will
+  - must
+  answer: 1
+  explain: 过去的能力用 could
 ---
 
 ## 结构

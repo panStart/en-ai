@@ -2,7 +2,19 @@
 id: quantifiers
 title: 量词（a few / a little / few / little）
 level: A2
-tags: [量词, few, little]
+tags:
+- 量词
+- few
+- little
+quiz:
+  q: There are ___ apples left in the basket. We need to buy some.
+  options:
+  - few
+  - little
+  - a little
+  - much
+  answer: 0
+  explain: 可数复数 apples 用 few/little 系；带否定含义'没剩多少'用 few
 ---
 
 ## 结构

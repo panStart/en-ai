@@ -58,6 +58,18 @@ CREATE TABLE IF NOT EXISTS daily_stats (
   UNIQUE KEY uk_user_date (user_id, stat_date)
 );
 
+CREATE TABLE IF NOT EXISTS quiz_results (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  tip_id VARCHAR(100) NOT NULL,
+  push_date DATE NOT NULL,
+  selected INT NOT NULL,
+  is_correct TINYINT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_tip_date (user_id, tip_id, push_date),
+  INDEX idx_user_date (user_id, push_date)
+);
+
 CREATE TABLE IF NOT EXISTS push_log (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,

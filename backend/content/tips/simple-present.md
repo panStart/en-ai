@@ -2,7 +2,18 @@
 id: simple-present
 title: 一般现在时
 level: A1
-tags: [时态, 现在时]
+tags:
+- 时态
+- 现在时
+quiz:
+  q: She ___ to school every day.
+  options:
+  - go
+  - goes
+  - going
+  - is go
+  answer: 1
+  explain: 第三人称单数动词加 es：She goes
 ---
 
 ## 结构

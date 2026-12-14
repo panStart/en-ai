@@ -2,7 +2,18 @@
 id: prepositions-place
 title: 方位介词（in / on / under / next to）
 level: A1
-tags: [介词, 方位]
+tags:
+- 介词
+- 方位
+quiz:
+  q: The cat is hiding ___ the table.
+  options:
+  - under
+  - in
+  - at
+  - to
+  answer: 0
+  explain: 方位'在…下面'用 under
 ---
 
 ## 结构

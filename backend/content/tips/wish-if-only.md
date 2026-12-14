@@ -2,7 +2,18 @@
 id: wish-if-only
 title: wish / if only（愿望与遗憾）
 level: B2
-tags: [虚拟语气, wish]
+tags:
+- 虚拟语气
+- wish
+quiz:
+  q: I wish I ___ fly like a bird.
+  options:
+  - can
+  - could
+  - will
+  - am
+  answer: 1
+  explain: wish + 过去式表与现在相反的愿望：could
 ---
 
 ## 结构

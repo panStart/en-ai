@@ -2,7 +2,19 @@
 id: past-continuous
 title: 过去进行时
 level: A2
-tags: [时态, 过去时, 进行时]
+tags:
+- 时态
+- 过去时
+- 进行时
+quiz:
+  q: When I arrived, they ___ dinner.
+  options:
+  - had
+  - were having
+  - have
+  - has
+  answer: 1
+  explain: 过去某时刻正在进行的动作用过去进行时
 ---
 
 ## 结构

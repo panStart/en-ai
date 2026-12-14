@@ -2,7 +2,19 @@
 id: much-many
 title: much / many / a lot of
 level: B1
-tags: [量词, much, many]
+tags:
+- 量词
+- much
+- many
+quiz:
+  q: How ___ money do you have with you?
+  options:
+  - many
+  - much
+  - few
+  - lots
+  answer: 1
+  explain: money 不可数用 much；how many 修饰可数
 ---
 
 ## 结构

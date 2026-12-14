@@ -2,7 +2,18 @@
 id: be-verb
 title: be 动词（am / is / are）
 level: A1
-tags: [be动词, 基础]
+tags:
+- be动词
+- 基础
+quiz:
+  q: They ___ students.
+  options:
+  - is
+  - are
+  - am
+  - be
+  answer: 1
+  explain: 复数主语 they 用 are
 ---
 
 ## 结构

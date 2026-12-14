@@ -2,7 +2,18 @@
 id: adverbs-manner
 title: 方式副词（carefully / quickly）
 level: A2
-tags: [副词, 方式]
+tags:
+- 副词
+- 方式
+quiz:
+  q: She sings ___ in the music class.
+  options:
+  - beautiful
+  - beautifully
+  - beauty
+  - beautifly
+  answer: 1
+  explain: 修饰动词 sings 用副词 beautifully（形容词+ly）
 ---
 
 ## 结构

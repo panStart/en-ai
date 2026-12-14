@@ -2,7 +2,18 @@
 id: and-but-or
 title: 连词（and / but / or）
 level: A1
-tags: [连词, 并列]
+tags:
+- 连词
+- 并列
+quiz:
+  q: I like tea ___ I don't like coffee.
+  options:
+  - but
+  - so
+  - because
+  - or
+  answer: 0
+  explain: 前后转折关系用 but
 ---
 
 ## 结构

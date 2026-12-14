@@ -2,7 +2,19 @@
 id: defining-relative-clauses
 title: 限制性定语从句（who/which/that/whose）
 level: B1
-tags: [从句, 定语从句, 限制性]
+tags:
+- 从句
+- 定语从句
+- 限制性
+quiz:
+  q: The man ___ is standing there is my uncle.
+  options:
+  - which
+  - whom
+  - who
+  - whose
+  answer: 2
+  explain: 先行词人、关系词在从句做主语 → who
 ---
 
 ## 结构

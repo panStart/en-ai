@@ -2,7 +2,19 @@
 id: will-future
 title: will（将来时）
 level: A2
-tags: [时态, 将来时, will]
+tags:
+- 时态
+- 将来时
+- will
+quiz:
+  q: I ___ you as soon as I arrive.
+  options:
+  - call
+  - called
+  - will call
+  - am calling
+  answer: 2
+  explain: as soon as 从句用现在时，主句用 will
 ---
 
 ## 结构

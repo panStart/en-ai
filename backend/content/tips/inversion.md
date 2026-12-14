@@ -2,7 +2,18 @@
 id: inversion
 title: 倒装句
 level: B2
-tags: [倒装, 语序]
+tags:
+- 倒装
+- 语序
+quiz:
+  q: Never ___ such a beautiful place.
+  options:
+  - I have seen
+  - have I seen
+  - I saw
+  - did I seen
+  answer: 1
+  explain: 否定词开头句子部分倒装：Never + 助动词 + 主语
 ---
 
 ## 结构

@@ -2,7 +2,19 @@
 id: participle-clauses
 title: 分词短语（-ing / -ed 做状语）
 level: B2
-tags: [分词, 状语, 非谓语]
+tags:
+- 分词
+- 状语
+- 非谓语
+quiz:
+  q: ___ by the news, she couldn't say a word.
+  options:
+  - Surprising
+  - Surprised
+  - Surprises
+  - To surprise
+  answer: 1
+  explain: 人感到惊讶用 -ed：Surprised by...（逻辑主语是 she）
 ---
 
 ## 结构

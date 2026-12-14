@@ -2,7 +2,19 @@
 id: gerund-infinitive
 title: 动名词 vs 不定式
 level: B1
-tags: [非谓语, 动名词, 不定式]
+tags:
+- 非谓语
+- 动名词
+- 不定式
+quiz:
+  q: She enjoys ___ books in her free time.
+  options:
+  - read
+  - to read
+  - reading
+  - reads
+  answer: 2
+  explain: enjoy 后接动名词 -ing
 ---
 
 ## 结构

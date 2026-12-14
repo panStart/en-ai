@@ -2,7 +2,18 @@
 id: going-to
 title: be going to（打算做某事）
 level: A2
-tags: [将来时, be going to]
+tags:
+- 将来时
+- be going to
+quiz:
+  q: Look at the clouds! It ___ rain.
+  options:
+  - will
+  - is going to
+  - would
+  - shall
+  answer: 1
+  explain: 有现兆（乌云）的预测用 be going to
 ---
 
 ## 结构

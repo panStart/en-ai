@@ -1,5 +1,17 @@
 // 与后端一致的类型定义
-export type Tip = { id: string; title: string; content: string; level: string };
+export type Quiz = {
+  q: string;
+  options: string[];
+  answer: number;
+  explain: string;
+};
+export type Tip = {
+  id: string;
+  title: string;
+  content: string;
+  level: string;
+  quiz?: Quiz;
+};
 
 // CEFR 级别中文对照
 export const LEVEL_CN: Record<string, { cn: string; stars: string }> = {

@@ -2,7 +2,19 @@
 id: some-any
 title: some 与 any
 level: A2
-tags: [不定代词, some, any]
+tags:
+- 不定代词
+- some
+- any
+quiz:
+  q: Would you like ___ tea?
+  options:
+  - any
+  - some
+  - many
+  - much
+  answer: 1
+  explain: 请求、希望对方接受的疑问句用 some
 ---
 
 ## 结构

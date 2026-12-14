@@ -2,7 +2,19 @@
 id: too-enough
 title: too 与 enough
 level: B2
-tags: [too, enough, 程度]
+tags:
+- too
+- enough
+- 程度
+quiz:
+  q: The coffee is ___ hot to drink.
+  options:
+  - very
+  - too
+  - so
+  - enough
+  answer: 1
+  explain: too...to... 太…而不能…
 ---
 
 ## 结构

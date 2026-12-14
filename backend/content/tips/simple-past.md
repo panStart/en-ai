@@ -2,7 +2,18 @@
 id: simple-past
 title: 一般过去时
 level: A2
-tags: [时态, 过去时]
+tags:
+- 时态
+- 过去时
+quiz:
+  q: They ___ to the park last Sunday.
+  options:
+  - go
+  - goes
+  - went
+  - will go
+  answer: 2
+  explain: last Sunday 过去时间 → 一般过去时 went
 ---
 
 ## 结构

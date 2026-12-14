@@ -2,7 +2,18 @@
 id: passive-voice
 title: 被动语态
 level: B1
-tags: [语态, 被动]
+tags:
+- 语态
+- 被动
+quiz:
+  q: The bridge ___ two years ago.
+  options:
+  - builds
+  - built
+  - was built
+  - is built
+  answer: 2
+  explain: 过去时被动：was/were + 过去分词
 ---
 
 ## 结构

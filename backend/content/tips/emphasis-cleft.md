@@ -2,7 +2,18 @@
 id: emphasis-cleft
 title: 强调句（It is...that...）
 level: B2
-tags: [强调, 分裂句]
+tags:
+- 强调
+- 分裂句
+quiz:
+  q: It was yesterday ___ I met her.
+  options:
+  - when
+  - that
+  - which
+  - where
+  answer: 1
+  explain: 强调句型 It is/was + 被强调部分 + that
 ---
 
 ## 结构

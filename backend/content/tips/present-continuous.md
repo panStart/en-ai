@@ -2,7 +2,18 @@
 id: present-continuous
 title: 现在进行时
 level: A2
-tags: [时态, 进行时]
+tags:
+- 时态
+- 进行时
+quiz:
+  q: Listen! Someone ___ at the door.
+  options:
+  - knocks
+  - knocked
+  - is knocking
+  - will knock
+  answer: 2
+  explain: Listen 提示正在发生 → 现在进行时
 ---
 
 ## 结构

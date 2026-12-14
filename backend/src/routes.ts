@@ -336,3 +336,54 @@ router.get("/day-reviews", authRequired, async (ctx) => {
   );
   ctx.body = { date, reviews: rows };
 });
+
+// ---------- 语法测验（需登录） ----------
+
+// POST /api/quiz → 提交答案 { tip_id, push_date, selected }
+// 服务端用题库正确答案判分（不信任前端），重复提交覆盖旧记录
+router.post("/quiz", authRequired, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as {
+    tip_id?: string;
+    push_date?: string;
+    selected?: number;
+  };
+  if (!body.tip_id || body.push_date === undefined || typeof body.selected !== "number") {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id、push_date、selected" };
+    return;
+  }
+  const tip = tipById(body.tip_id);
+  if (!tip?.quiz) {
+    ctx.status = 404;
+    ctx.body = { error: "该语法没有测验题" };
+    return;
+  }
+  if (body.selected < 0 || body.selected >= tip.quiz.options.length) {
+    ctx.status = 400;
+    ctx.body = { error: "selected 超出选项范围" };
+    return;
+  }
+  const isCorrect = body.selected === tip.quiz.answer ? 1 : 0;
+  await pool.query(
+    `INSERT INTO quiz_results (user_id, tip_id, push_date, selected, is_correct)
+     VALUES (?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE selected = VALUES(selected), is_correct = VALUES(is_correct)`,
+    [ctx.state.userId, tip.id, body.push_date, body.selected, isCorrect]
+  );
+  // 返回判分结果 + 解析（前端即时反馈）
+  ctx.body = {
+    correct: !!isCorrect,
+    answer: tip.quiz.answer,
+    explain: tip.quiz.explain,
+  };
+});
+
+// GET /api/quiz-results?date= → 某天的答题记录（回顾页恢复状态用）
+router.get("/quiz-results", authRequired, async (ctx) => {
+  const date = (ctx.query.date as string) ?? todayStr();
+  const [rows] = await pool.query(
+    "SELECT tip_id, selected, is_correct FROM quiz_results WHERE user_id = ? AND push_date = ?",
+    [ctx.state.userId, date]
+  );
+  ctx.body = { date, results: rows };
+});

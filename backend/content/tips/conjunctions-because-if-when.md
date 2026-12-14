@@ -2,7 +2,18 @@
 id: conjunctions-because-if-when
 title: 连词（because / if / when）
 level: A2
-tags: [连词, 从句]
+tags:
+- 连词
+- 从句
+quiz:
+  q: I stayed home ___ I was sick.
+  options:
+  - but
+  - because
+  - so
+  - or
+  answer: 1
+  explain: 原因'因为'用 because
 ---
 
 ## 结构

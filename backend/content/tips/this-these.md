@@ -2,7 +2,17 @@
 id: this-these
 title: this / that / these / those（指示代词）
 level: A1
-tags: [指示代词]
+tags:
+- 指示代词
+quiz:
+  q: ___ are my best friends.
+  options:
+  - This
+  - That
+  - These
+  - Those
+  answer: 2
+  explain: friends 复数、近指 → these
 ---
 
 ## 结构

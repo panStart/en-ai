@@ -2,7 +2,17 @@
 id: articles
 title: 冠词 a / an / the
 level: A2
-tags: [冠词]
+tags:
+- 冠词
+quiz:
+  q: He plays ___ piano every day.
+  options:
+  - a
+  - an
+  - the
+  - /
+  answer: 2
+  explain: 乐器名词前加 the：play the piano
 ---
 
 ## 不定冠词 a / an

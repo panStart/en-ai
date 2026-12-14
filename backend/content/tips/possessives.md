@@ -2,7 +2,18 @@
 id: possessives
 title: 物主代词与所有格
 level: A1
-tags: [代词, 所有格]
+tags:
+- 代词
+- 所有格
+quiz:
+  q: This is ___ book. That one is ___.
+  options:
+  - your / your
+  - yours / your
+  - your / yours
+  - you / yours
+  answer: 2
+  explain: 形容词性后接名词（your book）；名词性独立使用（yours）
 ---
 
 ## 结构

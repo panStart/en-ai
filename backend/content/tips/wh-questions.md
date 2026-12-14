@@ -2,7 +2,18 @@
 id: wh-questions
 title: 疑问词（what / where / who / when）
 level: A1
-tags: [疑问词, 特殊疑问]
+tags:
+- 疑问词
+- 特殊疑问
+quiz:
+  q: ___ is your birthday? — May 5th.
+  options:
+  - What
+  - Where
+  - When
+  - Who
+  answer: 2
+  explain: 问时间用 when
 ---
 
 ## 结构

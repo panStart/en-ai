@@ -2,7 +2,20 @@
 id: for-since-present-perfect
 title: for / since 与现在完成时
 level: B1
-tags: [介词, for, since, 现在完成时]
+tags:
+- 介词
+- for
+- since
+- 现在完成时
+quiz:
+  q: I have lived here ___ 2010.
+  options:
+  - for
+  - since
+  - from
+  - in
+  answer: 1
+  explain: since + 时间点（2010 是点）；for + 时间段
 ---
 
 ## 结构

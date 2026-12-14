@@ -1,18 +1,21 @@
 import { useEffect, useState, useRef } from "react";
 import { HiCheck, HiRefresh } from "react-icons/hi";
 import { Markdown } from "./Markdown";
+import QuizBox from "./QuizBox";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
 import { LEVEL_CN } from "./types";
 
 type DailyData = { date: string; tips: Tip[] };
 type ReviewRecord = { tip_id: string; push_date: string; push_slot: number; result: string };
+type QuizState = { selected: number; correct: boolean };
 
 export default function Home() {
   const [data, setData] = useState<DailyData | null>(null);
   const [idx, setIdx] = useState(0);
   const [reviews, setReviews] = useState<Record<number, "pass" | "fail">>({});
   const [reviewMode, setReviewMode] = useState(false);
+  const [quizMap, setQuizMap] = useState<Record<string, QuizState>>({});
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -30,6 +33,16 @@ export default function Home() {
           map[r.push_slot] = r.result as "pass" | "fail";
         });
       setReviews(map);
+      // 恢复当天答题状态
+      fetchJSON<{ results: Array<{ tip_id: string; selected: number; is_correct: number }> }>(
+        `/api/quiz-results?date=${d.date}`
+      ).then((q) => {
+        const m: Record<string, QuizState> = {};
+        q.results.forEach((r) => {
+          m[r.tip_id] = { selected: r.selected, correct: !!r.is_correct };
+        });
+        setQuizMap(m);
+      });
     });
   }, []);
 
@@ -149,6 +162,17 @@ export default function Home() {
         <h3 className="px-5 pt-2 text-xl font-bold text-slate-800">{tip.title}</h3>
         <div className="px-5 py-4">
           <Markdown>{tip.content}</Markdown>
+        </div>
+        {/* 语法测验：看完内容测一测 */}
+        <div className="px-5 pb-4">
+          <QuizBox
+            tip={tip}
+            date={data.date}
+            initial={quizMap[tip.id] ?? null}
+            onResult={(tipId, selected, correct) =>
+              setQuizMap((m) => ({ ...m, [tipId]: { selected, correct } }))
+            }
+          />
         </div>
       </div>
 

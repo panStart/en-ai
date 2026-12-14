@@ -2,7 +2,19 @@
 id: prepositions-time-place
 title: 时间地点介词 in / on / at
 level: A2
-tags: [介词, 时间, 地点]
+tags:
+- 介词
+- 时间
+- 地点
+quiz:
+  q: The meeting is ___ Monday morning.
+  options:
+  - in
+  - at
+  - 'on'
+  - by
+  answer: 2
+  explain: 具体某天的早中晚用 on：on Monday morning
 ---
 
 ## 结构

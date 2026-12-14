@@ -2,7 +2,18 @@
 id: modals
 title: 情态动词（can / could / must）
 level: B1
-tags: [情态动词, 能力与义务]
+tags:
+- 情态动词
+- 能力与义务
+quiz:
+  q: You ___ finish it today. Tomorrow is fine too.
+  options:
+  - mustn't
+  - don't have to
+  - can't
+  - shouldn't
+  answer: 1
+  explain: don't have to = 不必；mustn't = 禁止
 ---
 
 ## 结构

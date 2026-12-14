@@ -2,7 +2,18 @@
 id: indirect-questions
 title: 间接疑问句
 level: B1
-tags: [疑问句, 间接疑问]
+tags:
+- 疑问句
+- 间接疑问
+quiz:
+  q: Do you know ___?
+  options:
+  - where does he live
+  - where he lives
+  - where he does live
+  - he lives where
+  answer: 1
+  explain: 间接疑问句用陈述语序（不倒装）：where he lives
 ---
 
 ## 结构
