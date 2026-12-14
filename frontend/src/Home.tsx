@@ -139,20 +139,7 @@ export default function Home() {
       <div className="sticky top-0 z-10 bg-slate-50 pt-3 pb-3 mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
           <span>{data.date}{reviewMode && " · 回顾中"}</span>
-          <div className="flex items-center gap-2">
-            <span>{idx + 1} / {data.tips.length}</span>
-            <button
-              onClick={() => setNoteDrawing(!noteDrawing)}
-              title="记号笔"
-              className={`rounded-full w-6 h-6 flex items-center justify-center border shadow-sm text-xs ${
-                noteDrawing
-                  ? "bg-yellow-300 border-yellow-400"
-                  : "bg-white border-slate-200 text-slate-500"
-              }`}
-            >
-              ✏️
-            </button>
-          </div>
+          <span>{idx + 1} / {data.tips.length}</span>
         </div>
         <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
           <div
@@ -194,7 +181,7 @@ export default function Home() {
       </div>
 
       {/* 悬浮操作按钮：通过 / 复习（两个圆形 icon） */}
-      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex gap-6 z-20">
+      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex gap-6 items-center z-20">
         <button
           onClick={() => review("fail")}
           className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
@@ -214,6 +201,18 @@ export default function Home() {
           }`}
         >
           <HiCheck className="text-2xl" />
+        </button>
+        {/* 记号笔开关 */}
+        <button
+          onClick={() => setNoteDrawing(!noteDrawing)}
+          title="记号笔"
+          className={`w-14 h-14 rounded-full shadow-lg flex items-center justify-center text-xl transition-all active:scale-90 border-2 ${
+            noteDrawing
+              ? "bg-yellow-300 border-yellow-400 text-yellow-900 scale-110"
+              : "bg-white border-yellow-200 text-yellow-500"
+          }`}
+        >
+          ✏️
         </button>
       </div>
     </div>

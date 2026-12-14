@@ -179,20 +179,7 @@ export default function DayReview({ date, onlyTipId }: { date: string; onlyTipId
       <div className="sticky top-0 z-10 bg-slate-50 pt-3 pb-3 mb-4">
         <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
           <span>{date} · 回顾</span>
-          <div className="flex items-center gap-2">
-            <span>{idx + 1} / {tips.length}</span>
-            <button
-              onClick={() => setNoteDrawing(!noteDrawing)}
-              title="记号笔"
-              className={`rounded-full w-6 h-6 flex items-center justify-center border shadow-sm text-xs ${
-                noteDrawing
-                  ? "bg-yellow-300 border-yellow-400"
-                  : "bg-white border-slate-200 text-slate-500"
-              }`}
-            >
-              ✏️
-            </button>
-          </div>
+          <span>{idx + 1} / {tips.length}</span>
         </div>
         <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
           <div
@@ -233,31 +220,45 @@ export default function DayReview({ date, onlyTipId }: { date: string; onlyTipId
         </div>
       </div>
 
-      {/* 底部悬浮操作区：通过/复习 icon（单卡且不在当天推送时隐藏——无 slot 可写） */}
-      {(!onlyTipId || markSlot !== null) && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-6">
-          <button
-            onClick={() => review("fail")}
-            className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
-              currentReview === "fail"
-                ? "bg-amber-500 text-white scale-110"
-                : "bg-white text-amber-500 border-2 border-amber-200"
-            }`}
-          >
-            <HiRefresh className="text-2xl" />
-          </button>
-          <button
-            onClick={() => review("pass")}
-            className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
-              currentReview === "pass"
-                ? "bg-emerald-500 text-white scale-110"
-                : "bg-white text-emerald-500 border-2 border-emerald-200"
-            }`}
-          >
-            <HiCheck className="text-2xl" />
-          </button>
-        </div>
-      )}
+      {/* 底部悬浮操作区：复习 | 通过 | 记号笔 三按钮 */}
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-6 items-center">
+        {(!onlyTipId || markSlot !== null) && (
+          <>
+            <button
+              onClick={() => review("fail")}
+              className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
+                currentReview === "fail"
+                  ? "bg-amber-500 text-white scale-110"
+                  : "bg-white text-amber-500 border-2 border-amber-200"
+              }`}
+            >
+              <HiRefresh className="text-2xl" />
+            </button>
+            <button
+              onClick={() => review("pass")}
+              className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
+                currentReview === "pass"
+                  ? "bg-emerald-500 text-white scale-110"
+                  : "bg-white text-emerald-500 border-2 border-emerald-200"
+              }`}
+            >
+              <HiCheck className="text-2xl" />
+            </button>
+          </>
+        )}
+        {/* 记号笔开关（始终显示） */}
+        <button
+          onClick={() => setNoteDrawing(!noteDrawing)}
+          title="记号笔"
+          className={`w-14 h-14 rounded-full shadow-lg flex items-center justify-center text-xl transition-all active:scale-90 border-2 ${
+            noteDrawing
+              ? "bg-yellow-300 border-yellow-400 text-yellow-900 scale-110"
+              : "bg-white border-yellow-200 text-yellow-500"
+          }`}
+        >
+          ✏️
+        </button>
+      </div>
     </div>
   );
 }
