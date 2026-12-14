@@ -69,9 +69,6 @@ export default function Profile() {
             🖍 笔记 ({noteCount})
           </a>
         )}
-        <a href="/reviews" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
-          ✓↻ 学习反馈
-        </a>
         <a href="/status" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
           🛠 系统状态
         </a>
