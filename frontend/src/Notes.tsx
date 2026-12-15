@@ -15,6 +15,7 @@ export default function Notes() {
   const [notes, setNotes] = useState<NoteItem[] | null>(null);
   const [chatNotes, setChatNotes] = useState<ChatNote[]>([]);
   const [openId, setOpenId] = useState<string | null>(null); // 当前展开删除的项
+  const [detail, setDetail] = useState<ChatNote | null>(null); // AI 笔记详情视图
   const touchX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -74,21 +75,17 @@ export default function Notes() {
           <p className="text-xs font-medium text-slate-400 mb-2">🤖 AI 对话笔记 ({chatNotes.length})</p>
           <div className="space-y-2">
             {chatNotes.map((c) => (
-              <div key={c.id} className="rounded-xl bg-white p-3 shadow-sm">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0 text-sm text-slate-700 leading-relaxed overflow-hidden">
-                    <Markdown>{c.content}</Markdown>
-                  </div>
-                  <button
-                    onClick={() => removeChatNote(c.id)}
-                    className="shrink-0 text-slate-300 hover:text-red-400 text-xs px-1"
-                    title="删除"
-                  >
-                    ✕
-                  </button>
+              <div
+                key={c.id}
+                onClick={() => setDetail(c)}
+                className="rounded-xl bg-white p-3 shadow-sm active:bg-slate-50 cursor-pointer"
+              >
+                <div className="text-sm font-medium text-slate-700 line-clamp-2">
+                  {c.content.replace(/[#*`\->\n]/g, " ").trim().slice(0, 50) || "（无内容）"}
                 </div>
-                <div className="text-xs text-slate-400 mt-1">
-                  {new Date(c.created_at).toLocaleString("zh-CN")}
+                <div className="text-xs text-slate-400 mt-1 flex items-center justify-between">
+                  <span>{new Date(c.created_at).toLocaleString("zh-CN")}</span>
+                  <span className="text-indigo-400">查看 →</span>
                 </div>
               </div>
             ))}
@@ -140,6 +137,36 @@ export default function Notes() {
               </a>
             </div>
           ))}
+        </div>
+      )}
+      {/* AI 笔记详情视图 */}
+      {detail && (
+        <div className="fixed inset-0 z-50 bg-slate-50 overflow-y-auto">
+          <div className="mx-auto max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <button
+                onClick={() => setDetail(null)}
+                className="text-sm text-slate-500"
+              >
+                ← 返回
+              </button>
+              <button
+                onClick={async () => {
+                  await removeChatNote(detail.id);
+                  setDetail(null);
+                }}
+                className="text-sm text-red-400"
+              >
+                删除
+              </button>
+            </div>
+            <div className="text-xs text-slate-400 mb-3">
+              {new Date(detail.created_at).toLocaleString("zh-CN")}
+            </div>
+            <div className="rounded-xl bg-white p-4 shadow-sm text-sm text-slate-700 leading-relaxed">
+              <Markdown>{detail.content}</Markdown>
+            </div>
+          </div>
         </div>
       )}
     </main>
