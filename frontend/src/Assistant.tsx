@@ -22,15 +22,26 @@ export default function Assistant() {
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [showHistory, setShowHistory] = useState(false); // 历史抽屉
-  const [savedIdx, setSavedIdx] = useState<Set<number>>(new Set()); // 已存笔记的消息下标
+  const [savedContents, setSavedContents] = useState<Set<string>>(new Set()); // 已收藏的回复内容
   const listRef = useRef<HTMLDivElement>(null);
 
   const loadSessions = () =>
     fetchJSON<{ sessions: Session[] }>("/api/ai/sessions").then((d) => setSessions(d.sessions));
 
-  // 打开页面只拉历史列表；会话在发出第一条消息时才创建（空对话不进历史）
+  // 打开页面：恢复上次会话（刷新保持对话）；只拉历史列表，会话懒创建
   useEffect(() => {
     loadSessions();
+    const savedSid = localStorage.getItem("ai_session_id");
+    if (savedSid) {
+      fetchJSON<{ messages: Msg[] }>(`/api/ai/sessions/${savedSid}`)
+        .then((d) => {
+          setMessages(d.messages);
+          setSessionId(Number(savedSid));
+          restoreSaved(d.messages);
+        })
+        .catch(() => localStorage.removeItem("ai_session_id")); // 会话失效则丢弃
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 取"进来时"的当前卡片，供默认选项 1 使用：
@@ -75,6 +86,7 @@ export default function Assistant() {
         const d = await fetchJSON<{ id: number }>("/api/ai/sessions", { method: "POST" });
         sid = d.id;
         setSessionId(sid);
+        localStorage.setItem("ai_session_id", String(sid)); // 刷新可恢复
       } catch {
         // 建会话失败仍可聊天（不存档）
       }
@@ -127,6 +139,8 @@ export default function Assistant() {
       const d = await fetchJSON<{ messages: Msg[] }>(`/api/ai/sessions/${id}`);
       setMessages(d.messages);
       setSessionId(id);
+      localStorage.setItem("ai_session_id", String(id));
+      restoreSaved(d.messages);
       setShowHistory(false);
     } catch {
       // 会话加载失败保持现状
@@ -137,20 +151,32 @@ export default function Assistant() {
   const newSession = () => {
     setSessionId(null);
     setMessages([]);
+    localStorage.removeItem("ai_session_id");
     setShowHistory(false);
   };
 
-  // 收藏 AI 回复为笔记
-  const saveNote = async (i: number, content: string) => {
+  // 收藏 AI 回复为笔记（按内容标记，刷新可恢复）
+  const saveNote = async (content: string) => {
     try {
       await fetchJSON("/api/ai/notes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
-      setSavedIdx((prev) => new Set(prev).add(i));
+      setSavedContents((prev) => new Set(prev).add(content));
     } catch {
       // 失败静默
+    }
+  };
+
+  // 恢复已收藏状态（按内容匹配 chat_notes）
+  const restoreSaved = async (msgs: Msg[]) => {
+    try {
+      const d = await fetchJSON<{ chatNotes: Array<{ content: string }> }>("/api/notes/list");
+      const saved = new Set(d.chatNotes.map((c) => c.content));
+      setSavedContents(new Set(msgs.filter((m) => m.role === "assistant" && saved.has(m.content)).map((m) => m.content)));
+    } catch {
+      // 忽略
     }
   };
 
@@ -262,11 +288,11 @@ export default function Assistant() {
                   <Markdown>{m.content}</Markdown>
                   <div className="mt-1.5 flex justify-end">
                     <button
-                      onClick={() => saveNote(i, m.content)}
-                      title={savedIdx.has(i) ? "已存笔记" : "存为笔记"}
+                      onClick={() => saveNote(m.content)}
+                      title={savedContents.has(m.content) ? "已存笔记" : "存为笔记"}
                       className="text-slate-300 hover:text-yellow-500 active:scale-90"
                     >
-                      {savedIdx.has(i) ? (
+                      {savedContents.has(m.content) ? (
                         <HiBookmark className="text-base text-yellow-500" />
                       ) : (
                         <HiOutlineBookmark className="text-base" />
