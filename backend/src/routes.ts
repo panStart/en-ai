@@ -223,24 +223,15 @@ router.get("/highlights", authRequired, async (ctx) => {
     return;
   }
   const [rows] = await pool.query(
-    `SELECT text, color, start_path, start_offset, end_path, end_offset
-     FROM text_highlights WHERE user_id = ? AND tip_id = ? ORDER BY id`,
+    "SELECT text, color FROM text_highlights WHERE user_id = ? AND tip_id = ? ORDER BY id",
     [ctx.state.userId, tipId]
   );
   ctx.body = { tip_id: tipId, highlights: rows };
 });
 
-// POST /api/highlights → 添加/更新高亮 { tip_id, text, color, start_path, start_offset, end_path, end_offset }
+// POST /api/highlights → 添加/更新高亮 { tip_id, text, color }
 router.post("/highlights", authRequired, async (ctx) => {
-  const body = (ctx.request.body ?? {}) as {
-    tip_id?: string;
-    text?: string;
-    color?: string;
-    start_path?: string;
-    start_offset?: number;
-    end_path?: string;
-    end_offset?: number;
-  };
+  const body = (ctx.request.body ?? {}) as { tip_id?: string; text?: string; color?: string };
   const text = (body.text ?? "").trim();
   if (!body.tip_id || !text) {
     ctx.status = 400;
@@ -256,21 +247,9 @@ router.post("/highlights", authRequired, async (ctx) => {
     ? body.color!
     : "yellow";
   await pool.query(
-    `INSERT INTO text_highlights (user_id, tip_id, text, color, start_path, start_offset, end_path, end_offset)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE color = VALUES(color),
-       start_path = VALUES(start_path), start_offset = VALUES(start_offset),
-       end_path = VALUES(end_path), end_offset = VALUES(end_offset)`,
-    [
-      ctx.state.userId,
-      body.tip_id,
-      text,
-      color,
-      (body.start_path ?? "").slice(0, 120),
-      body.start_offset ?? 0,
-      (body.end_path ?? "").slice(0, 120),
-      body.end_offset ?? 0,
-    ]
+    `INSERT INTO text_highlights (user_id, tip_id, text, color) VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE color = VALUES(color)`,
+    [ctx.state.userId, body.tip_id, text, color]
   );
   ctx.body = { ok: true };
 });
