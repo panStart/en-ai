@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Markdown } from "./Markdown";
 import { fetchJSON } from "./api";
 
 type NoteItem = {
@@ -75,8 +76,8 @@ export default function Notes() {
             {chatNotes.map((c) => (
               <div key={c.id} className="rounded-xl bg-white p-3 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
-                    {c.content.length > 300 ? c.content.slice(0, 300) + "…" : c.content}
+                  <div className="flex-1 min-w-0 text-sm text-slate-700 leading-relaxed overflow-hidden">
+                    <Markdown>{c.content}</Markdown>
                   </div>
                   <button
                     onClick={() => removeChatNote(c.id)}
