@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS chat_notes (
   user_id INT NOT NULL,
   content TEXT NOT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_content (user_id, content(255)),
   INDEX idx_user (user_id, created_at)
 );
 

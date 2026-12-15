@@ -443,9 +443,26 @@ router.post("/ai/notes", authRequired, async (ctx) => {
     ctx.body = { error: "content 不能为空" };
     return;
   }
-  await pool.query("INSERT INTO chat_notes (user_id, content) VALUES (?, ?)", [
+  await pool.query(
+    `INSERT INTO chat_notes (user_id, content) VALUES (?, ?)
+     ON DUPLICATE KEY UPDATE content = VALUES(content)`,
+    [ctx.state.userId, content.slice(0, 4000)]
+  );
+  ctx.body = { ok: true };
+});
+
+// DELETE /api/ai/notes/by-content?content= → 按内容删除（AI 对话页 toggle 取消收藏）
+// 必须在 :id 路由之前注册，否则 :id 参数会吞掉 "by-content"
+router.del("/ai/notes/by-content", authRequired, async (ctx) => {
+  const content = ctx.query.content as string;
+  if (!content) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 content" };
+    return;
+  }
+  await pool.query("DELETE FROM chat_notes WHERE user_id = ? AND content = ?", [
     ctx.state.userId,
-    content.slice(0, 4000),
+    content,
   ]);
   ctx.body = { ok: true };
 });

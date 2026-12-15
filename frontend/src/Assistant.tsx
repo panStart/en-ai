@@ -129,7 +129,7 @@ export default function Assistant() {
     }
   };
 
-  const explainOption = `是否需要详细解释「${tip?.title ?? "当前卡片"}」`;
+  const explainOption = `详细解释「${tip?.title ?? "当前卡片"}」`;
 
   const goBack = () => window.history.back();
 
@@ -155,15 +155,29 @@ export default function Assistant() {
     setShowHistory(false);
   };
 
-  // 收藏 AI 回复为笔记（按内容标记，刷新可恢复）
+  // 收藏/取消收藏 AI 回复（toggle，按内容标记，刷新可恢复）
   const saveNote = async (content: string) => {
+    const saved = savedContents.has(content);
     try {
-      await fetchJSON("/api/ai/notes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
-      });
-      setSavedContents((prev) => new Set(prev).add(content));
+      if (saved) {
+        // 已收藏 → 取消
+        await fetchJSON(`/api/ai/notes/by-content?content=${encodeURIComponent(content)}`, {
+          method: "DELETE",
+        });
+        setSavedContents((prev) => {
+          const next = new Set(prev);
+          next.delete(content);
+          return next;
+        });
+      } else {
+        // 未收藏 → 收藏
+        await fetchJSON("/api/ai/notes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content }),
+        });
+        setSavedContents((prev) => new Set(prev).add(content));
+      }
     } catch {
       // 失败静默
     }
@@ -335,7 +349,7 @@ export default function Assistant() {
               disabled={loading || !tip}
               className="shrink-0 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-600 disabled:opacity-50 active:scale-95"
             >
-              💡 是否需要详细解释「{tip?.title ?? "…"}」
+              💡 详细解释「{tip?.title ?? "…"}」
             </button>
             <button
               onClick={() => send("生成今天的学习报告", { report: true })}
