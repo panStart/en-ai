@@ -150,6 +150,12 @@ export default function Notes() {
 
       {detail && (
         <div className="fixed inset-0 z-50 bg-slate-50 overflow-y-auto" onClick={() => setDetail(null)}>
+          <header className="sticky top-0 bg-white border-b border-slate-200 z-10">
+            <div className="mx-auto max-w-md px-4 h-12 flex items-center gap-3">
+              <button onClick={() => setDetail(null)} className="w-8 h-8 -ml-1 flex items-center justify-center text-xl text-slate-600">←</button>
+              <h1 className="text-base font-bold text-slate-800">卡片详情</h1>
+            </div>
+          </header>
           <div className="mx-auto max-w-md p-6" onClick={(e) => e.stopPropagation()}>
             <div className="text-xs text-slate-400 mb-3">{new Date(detail.created_at).toLocaleString("zh-CN")}</div>
             <div className="rounded-xl bg-white p-4 shadow-sm text-sm text-slate-700 leading-relaxed">
