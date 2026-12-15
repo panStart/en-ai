@@ -7,16 +7,27 @@ type NoteItem = {
   level: string;
   updated_at: string;
 };
+type ChatNote = { id: number; content: string; created_at: string };
 
 // 笔记独立页：列表项支持右滑露出删除按钮
 export default function Notes() {
   const [notes, setNotes] = useState<NoteItem[] | null>(null);
+  const [chatNotes, setChatNotes] = useState<ChatNote[]>([]);
   const [openId, setOpenId] = useState<string | null>(null); // 当前展开删除的项
   const touchX = useRef<number | null>(null);
 
   useEffect(() => {
-    fetchJSON<{ notes: NoteItem[] }>("/api/notes/list").then((d) => setNotes(d.notes));
+    fetchJSON<{ notes: NoteItem[]; chatNotes: ChatNote[] }>("/api/notes/list").then((d) => {
+      setNotes(d.notes);
+      setChatNotes(d.chatNotes ?? []);
+    });
   }, []);
+
+  // 删除 AI 对话笔记
+  const removeChatNote = async (id: number) => {
+    await fetchJSON(`/api/ai/notes/${id}`, { method: "DELETE" }).catch(() => {});
+    setChatNotes((c) => c.filter((x) => x.id !== id));
+  };
 
   const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD
 
@@ -56,12 +67,43 @@ export default function Notes() {
     <main className="mx-auto max-w-md p-6" onClickCapture={cancelOnOutside}>
       <p className="text-sm text-slate-500">标记过的语法卡片，右滑可删除。</p>
 
+      {/* AI 对话笔记 */}
+      {chatNotes.length > 0 && (
+        <div className="mt-4">
+          <p className="text-xs font-medium text-slate-400 mb-2">🤖 AI 对话笔记 ({chatNotes.length})</p>
+          <div className="space-y-2">
+            {chatNotes.map((c) => (
+              <div key={c.id} className="rounded-xl bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
+                    {c.content.length > 300 ? c.content.slice(0, 300) + "…" : c.content}
+                  </div>
+                  <button
+                    onClick={() => removeChatNote(c.id)}
+                    className="shrink-0 text-slate-300 hover:text-red-400 text-xs px-1"
+                    title="删除"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="text-xs text-slate-400 mt-1">
+                  {new Date(c.created_at).toLocaleString("zh-CN")}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 卡片涂鸦笔记 */}
       {!notes ? (
         <div className="text-sm text-slate-400 py-4 text-center">加载中…</div>
       ) : notes.length === 0 ? (
-        <div className="mt-4 rounded-xl bg-white p-6 text-sm text-slate-400 text-center shadow-sm">
-          还没有笔记——在学习卡片底部点 ✏️ 画两笔试试
-        </div>
+        chatNotes.length === 0 && (
+          <div className="mt-4 rounded-xl bg-white p-6 text-sm text-slate-400 text-center shadow-sm">
+            还没有笔记——卡片上点 ✏️ 涂鸦，AI 对话里点 🔖 收藏
+          </div>
+        )
       ) : (
         <div className="mt-4 space-y-2">
           {notes.map((n) => (

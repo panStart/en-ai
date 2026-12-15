@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { HiOutlineBookmark, HiBookmark } from "react-icons/hi";
 import { fetchJSON } from "./api";
 import { Markdown } from "./Markdown";
 import type { Tip } from "./types";
@@ -21,6 +22,7 @@ export default function Assistant() {
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [showHistory, setShowHistory] = useState(false); // 历史抽屉
+  const [savedIdx, setSavedIdx] = useState<Set<number>>(new Set()); // 已存笔记的消息下标
   const listRef = useRef<HTMLDivElement>(null);
 
   const loadSessions = () =>
@@ -138,6 +140,20 @@ export default function Assistant() {
     setShowHistory(false);
   };
 
+  // 收藏 AI 回复为笔记
+  const saveNote = async (i: number, content: string) => {
+    try {
+      await fetchJSON("/api/ai/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      setSavedIdx((prev) => new Set(prev).add(i));
+    } catch {
+      // 失败静默
+    }
+  };
+
   const removeSession = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
     await fetchJSON(`/api/ai/sessions/${id}`, { method: "DELETE" }).catch(() => {});
@@ -242,7 +258,22 @@ export default function Assistant() {
               }`}
             >
               {m.role === "assistant" ? (
-                <Markdown>{m.content}</Markdown>
+                <>
+                  <Markdown>{m.content}</Markdown>
+                  <div className="mt-1.5 flex justify-end">
+                    <button
+                      onClick={() => saveNote(i, m.content)}
+                      title={savedIdx.has(i) ? "已存笔记" : "存为笔记"}
+                      className="text-slate-300 hover:text-yellow-500 active:scale-90"
+                    >
+                      {savedIdx.has(i) ? (
+                        <HiBookmark className="text-base text-yellow-500" />
+                      ) : (
+                        <HiOutlineBookmark className="text-base" />
+                      )}
+                    </button>
+                  </div>
+                </>
               ) : (
                 <span className="whitespace-pre-wrap">{m.content}</span>
               )}

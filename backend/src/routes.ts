@@ -396,7 +396,7 @@ router.get("/quiz-results", authRequired, async (ctx) => {
 
 // ---------- 卡片笔记（记号笔涂鸦，需登录） ----------
 
-// GET /api/notes/list → 当前用户所有有笔记的语法（笔记独立页用）
+// GET /api/notes/list → 当前用户的全部笔记（卡片涂鸦 + AI 对话收藏）
 // 过滤空笔记（strokes = '[]'）：早期清除只存了空数组没删行，这类行不该出现在列表里
 router.get("/notes/list", authRequired, async (ctx) => {
   const [rows] = await pool.query(
@@ -413,7 +413,37 @@ router.get("/notes/list", authRequired, async (ctx) => {
       updated_at: r.updated_at,
     };
   });
-  ctx.body = { notes: list };
+  // AI 对话收藏（存了笔记的 AI 回复）
+  const [chatRows] = await pool.query(
+    "SELECT id, content, created_at FROM chat_notes WHERE user_id = ? ORDER BY created_at DESC LIMIT 100",
+    [ctx.state.userId]
+  );
+  ctx.body = { notes: list, chatNotes: chatRows };
+});
+
+// POST /api/ai/notes → 收藏一条 AI 回复为笔记 { content }
+router.post("/ai/notes", authRequired, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { content?: string };
+  const content = (body.content ?? "").trim();
+  if (!content) {
+    ctx.status = 400;
+    ctx.body = { error: "content 不能为空" };
+    return;
+  }
+  await pool.query("INSERT INTO chat_notes (user_id, content) VALUES (?, ?)", [
+    ctx.state.userId,
+    content.slice(0, 4000),
+  ]);
+  ctx.body = { ok: true };
+});
+
+// DELETE /api/ai/notes/:id → 删除一条 AI 对话笔记
+router.del("/ai/notes/:id", authRequired, async (ctx) => {
+  await pool.query("DELETE FROM chat_notes WHERE id = ? AND user_id = ?", [
+    ctx.params.id,
+    ctx.state.userId,
+  ]);
+  ctx.body = { ok: true };
 });
 
 // GET /api/notes?tip_id= → 某语法卡片的涂鸦笔记
