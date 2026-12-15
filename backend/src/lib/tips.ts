@@ -60,8 +60,8 @@ function load(): Tip[] {
   return cache;
 }
 
-// 起始日期：内容从 2026-12-07 开始按难度顺序推送
-const START_DATE = new Date("2026-12-07").getTime();
+// 起始日期：内容从 2026-12-15 开始按难度顺序推送（清库后从今天重新起算，第 1 天 = 最简单的 5 条）
+const START_DATE = new Date("2026-12-15").getTime();
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
