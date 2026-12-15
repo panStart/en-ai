@@ -212,6 +212,64 @@ router.get("/tip-by-id", (ctx) => {
   ctx.body = tip;
 });
 
+// ---------- 划词高亮（需登录） ----------
+
+// GET /api/highlights?tip_id= → 某语法卡的高亮列表
+router.get("/highlights", authRequired, async (ctx) => {
+  const tipId = ctx.query.tip_id as string;
+  if (!tipId) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id" };
+    return;
+  }
+  const [rows] = await pool.query(
+    "SELECT text, color FROM text_highlights WHERE user_id = ? AND tip_id = ? ORDER BY id",
+    [ctx.state.userId, tipId]
+  );
+  ctx.body = { tip_id: tipId, highlights: rows };
+});
+
+// POST /api/highlights → 添加/更新高亮 { tip_id, text, color }
+router.post("/highlights", authRequired, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { tip_id?: string; text?: string; color?: string };
+  const text = (body.text ?? "").trim();
+  if (!body.tip_id || !text) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id 和 text" };
+    return;
+  }
+  if (text.length > 500) {
+    ctx.status = 400;
+    ctx.body = { error: "选中文本过长（最多 500 字）" };
+    return;
+  }
+  const color = ["yellow", "green", "pink", "blue"].includes(body.color ?? "")
+    ? body.color!
+    : "yellow";
+  await pool.query(
+    `INSERT INTO text_highlights (user_id, tip_id, text, color) VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE color = VALUES(color)`,
+    [ctx.state.userId, body.tip_id, text, color]
+  );
+  ctx.body = { ok: true };
+});
+
+// DELETE /api/highlights?tip_id=&text= → 删除某文本的高亮
+router.del("/highlights", authRequired, async (ctx) => {
+  const tipId = ctx.query.tip_id as string;
+  const text = ctx.query.text as string;
+  if (!tipId || !text) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 tip_id 和 text" };
+    return;
+  }
+  await pool.query(
+    "DELETE FROM text_highlights WHERE user_id = ? AND tip_id = ? AND text = ?",
+    [ctx.state.userId, tipId, text]
+  );
+  ctx.body = { ok: true };
+});
+
 // GET /api/review-today → 今天推给当前用户的复习语法（最多 3 条，轮转队列）
 router.get("/review-today", authRequired, async (ctx) => {
   const [rows] = await pool.query(

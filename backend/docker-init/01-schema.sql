@@ -82,6 +82,17 @@ CREATE TABLE IF NOT EXISTS quiz_results (
 );
 
 
+CREATE TABLE IF NOT EXISTS text_highlights (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  tip_id VARCHAR(100) NOT NULL,
+  text VARCHAR(500) NOT NULL,
+  color VARCHAR(10) NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_tip_text (user_id, tip_id, text),
+  INDEX idx_user_tip (user_id, tip_id)
+);
+
 CREATE TABLE IF NOT EXISTS review_pushed (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,

@@ -3,6 +3,7 @@ import { HiCheck, HiRefresh, HiChatAlt2 } from "react-icons/hi";
 import { Markdown } from "./Markdown";
 import QuizBox from "./QuizBox";
 import NoteCanvas from "./NoteCanvas";
+import HighlightLayer from "./HighlightLayer";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
 import { LEVEL_CN } from "./types";
@@ -216,7 +217,10 @@ export default function Home() {
         </div>
         <h3 className="px-5 pt-2 text-xl font-bold text-slate-800">{tip.title}</h3>
         <div className="relative px-5 py-4">
-          <Markdown>{tip.content}</Markdown>
+          {/* 划词高亮层（选中文字 → 色条上色） */}
+          <HighlightLayer tipId={tip.id}>
+            <Markdown>{tip.content}</Markdown>
+          </HighlightLayer>
           {/* 记号笔涂鸦层 */}
           <NoteCanvas tipId={tip.id} drawing={noteDrawing} setDrawing={setNoteDrawing} />
         </div>
