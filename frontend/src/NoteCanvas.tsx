@@ -24,66 +24,6 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [strokeCount, setStrokeCount] = useState(0); // 触发按钮态刷新
   const twoFingerY = useRef<number | null>(null); // 双指滚动：记录双指中心 Y
-  // 右侧滚动滑块（画笔模式下显示，拖动=滚动页面，避免与画线误触）
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [thumb, setThumb] = useState({ top: 0, height: 40 }); // 滑块位置与高度（px）
-  const draggingRef = useRef(false);
-
-  const getScroller = (): HTMLElement | null =>
-    (wrapRef.current?.closest("main") as HTMLElement) ?? null;
-
-  // 根据滚动位置更新滑块
-  const syncThumb = () => {
-    const main = getScroller();
-    const track = trackRef.current;
-    if (!main || !track) return;
-    const trackH = track.clientHeight;
-    const maxScroll = main.scrollHeight - main.clientHeight;
-    if (maxScroll <= 0) {
-      setThumb({ top: 0, height: trackH });
-      return;
-    }
-    const ratio = main.scrollTop / maxScroll;
-    const h = Math.max(36, (main.clientHeight / main.scrollHeight) * trackH);
-    setThumb({ top: ratio * (trackH - h), height: h });
-  };
-
-  // 画笔模式开启时：同步滑块 + 监听页面滚动
-  useEffect(() => {
-    if (!drawing) return;
-    syncThumb();
-    const main = getScroller();
-    main?.addEventListener("scroll", syncThumb);
-    window.addEventListener("resize", syncThumb);
-    return () => {
-      main?.removeEventListener("scroll", syncThumb);
-      window.removeEventListener("resize", syncThumb);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drawing, loaded]);
-
-  // 拖动滑块 → 反算滚动位置
-  const onThumbDown = (e: React.PointerEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    draggingRef.current = true;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onThumbMove = (e: React.PointerEvent) => {
-    if (!draggingRef.current) return;
-    const main = getScroller();
-    const track = trackRef.current;
-    if (!main || !track) return;
-    const rect = track.getBoundingClientRect();
-    const y = e.clientY - rect.top;
-    const trackH = track.clientHeight;
-    const maxScroll = main.scrollHeight - main.clientHeight;
-    const ratio = Math.min(1, Math.max(0, (y - thumb.height / 2) / (trackH - thumb.height)));
-    main.scrollTop = ratio * maxScroll;
-  };
-  const onThumbUp = () => {
-    draggingRef.current = false;
-  };
 
   const redraw = () => {
     const canvas = canvasRef.current;
@@ -228,25 +168,6 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
 
   return (
     <>
-      {/* 右侧滚动滑块（画笔模式下显示，z 高于画布，拖动只滚动不画线） */}
-      {drawing && (
-        <div
-          ref={trackRef}
-          className="absolute right-0.5 top-1 bottom-1 w-5 z-30 pointer-events-auto flex justify-center touch-none"
-        >
-          <div className="w-1 rounded-full bg-slate-200/60 h-full relative">
-            <div
-              onPointerDown={onThumbDown}
-              onPointerMove={onThumbMove}
-              onPointerUp={onThumbUp}
-              onPointerCancel={onThumbUp}
-              className="absolute left-1/2 -translate-x-1/2 w-2 rounded-full bg-slate-500/80 shadow touch-none"
-              style={{ top: thumb.top, height: thumb.height }}
-            />
-          </div>
-        </div>
-      )}
-
       {/* 涂鸦画布（覆盖内容区） */}
       <div ref={wrapRef} className="absolute inset-0 pointer-events-none">
         <canvas
