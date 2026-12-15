@@ -196,7 +196,8 @@ export default function App() {
           </a>
         </div>
       </nav>
-      {showFab && <AiFab />}
+      {/* 首页的 AI 入口与卡片操作按钮同排（Home.tsx），这里只给「我的」页显示右侧悬浮入口 */}
+      {showFab && isProfile && <AiFab />}
     </div>
   );
 }

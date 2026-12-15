@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { HiCheck, HiRefresh } from "react-icons/hi";
+import { HiCheck, HiRefresh, HiChatAlt2 } from "react-icons/hi";
 import { Markdown } from "./Markdown";
 import QuizBox from "./QuizBox";
 import NoteCanvas from "./NoteCanvas";
@@ -182,7 +182,7 @@ export default function Home() {
       </div>
 
       {/* 悬浮操作按钮：通过 / 复习（两个圆形 icon） */}
-      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex gap-6 items-center z-20">
+      <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex gap-5 items-center z-20">
         <button
           onClick={() => review("fail")}
           className={`flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 ${
@@ -215,6 +215,15 @@ export default function Home() {
         >
           ✏️
         </button>
+        {/* AI 助手入口（与其他操作按钮同排，点击进入对话页） */}
+        <a
+          href="/assistant"
+          title="AI 学习助手"
+          aria-label="AI 学习助手"
+          className="flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 bg-indigo-600 text-white hover:bg-indigo-700"
+        >
+          <HiChatAlt2 className="text-2xl" />
+        </a>
       </div>
     </div>
   );
