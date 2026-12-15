@@ -215,9 +215,9 @@ export default function Home() {
         >
           ✏️
         </button>
-        {/* AI 助手入口（与其他操作按钮同排，点击进入对话页） */}
+        {/* AI 助手入口（与其他操作按钮同排，点击进入对话页；带当前卡片 id 供默认选项定位） */}
         <a
-          href="/assistant"
+          href={`/assistant?tip=${tip.id}`}
           title="AI 学习助手"
           aria-label="AI 学习助手"
           className="flex flex-col items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all active:scale-90 bg-indigo-600 text-white hover:bg-indigo-700"

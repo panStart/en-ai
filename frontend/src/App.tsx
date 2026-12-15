@@ -116,7 +116,7 @@ export default function App() {
             <DayReview date={date} onlyTipId={onlyTip} />
           </div>
         </main>
-        {showFab && <AiFab />}
+        {/* 回顾页的 AI 入口与操作按钮同排（DayReview.tsx），不再显示右侧悬浮入口 */}
       </div>
     );
   }

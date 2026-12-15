@@ -31,8 +31,19 @@ export default function Assistant() {
     loadSessions();
   }, []);
 
-  // 取"进来时"的当前卡片（与首页同口径：进度指向的那张），供默认选项 1 使用
+  // 取"进来时"的当前卡片，供默认选项 1 使用：
+  // - 卡片入口（首页/回顾/统计卡点进来的单卡）带 ?tip=<id> → 用那张卡
+  // - 否则回落到首页同口径（进度指向的那张）
   useEffect(() => {
+    const tipParam = new URLSearchParams(window.location.search).get("tip");
+    if (tipParam) {
+      fetchJSON<Tip>(`/api/tip-by-id?id=${tipParam}`)
+        .then((t) => {
+          if (t) setTip({ id: t.id, title: t.title });
+        })
+        .catch(() => {});
+      return;
+    }
     Promise.all([
       fetchJSON<{ date: string; tips: Tip[] }>("/api/daily"),
       fetchJSON<{ currentIndex: number }>("/api/progress"),
