@@ -2,6 +2,17 @@
 CREATE DATABASE IF NOT EXISTS en_grammar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE en_grammar;
 
+-- chat_sessions：AI 助手对话会话（按用户隔离）
+CREATE TABLE IF NOT EXISTS chat_sessions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  title VARCHAR(100) NOT NULL DEFAULT '新对话',
+  messages TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_user (user_id, updated_at)
+);
+
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(50) NOT NULL,

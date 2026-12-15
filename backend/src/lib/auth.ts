@@ -34,9 +34,12 @@ export async function authRequired(ctx: Context, next: Next) {
     const payload = jwt.verify(token, JWT_SECRET) as { userId: number; username: string };
     ctx.state.userId = payload.userId;
     ctx.state.username = payload.username;
-    await next();
   } catch {
     ctx.status = 401;
     ctx.body = { error: "token 无效或已过期" };
+    return;
   }
+  // next() 放在 try 外面：只有 token 校验失败才返回 401；
+  // 业务 handler 抛错应交给全局错误处理返回 500，而不是误报成"token 无效"把用户踢去登录
+  await next();
 }
