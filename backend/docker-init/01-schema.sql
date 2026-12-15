@@ -88,6 +88,10 @@ CREATE TABLE IF NOT EXISTS text_highlights (
   tip_id VARCHAR(100) NOT NULL,
   text VARCHAR(500) NOT NULL,
   color VARCHAR(10) NOT NULL,
+  start_path VARCHAR(120) NOT NULL DEFAULT '',
+  start_offset INT NOT NULL DEFAULT 0,
+  end_path VARCHAR(120) NOT NULL DEFAULT '',
+  end_offset INT NOT NULL DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uk_user_tip_text (user_id, tip_id, text),
   INDEX idx_user_tip (user_id, tip_id)
