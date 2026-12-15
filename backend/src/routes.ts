@@ -397,9 +397,10 @@ router.get("/quiz-results", authRequired, async (ctx) => {
 // ---------- 卡片笔记（记号笔涂鸦，需登录） ----------
 
 // GET /api/notes/list → 当前用户所有有笔记的语法（笔记独立页用）
+// 过滤空笔记（strokes = '[]'）：早期清除只存了空数组没删行，这类行不该出现在列表里
 router.get("/notes/list", authRequired, async (ctx) => {
   const [rows] = await pool.query(
-    "SELECT tip_id, updated_at FROM note_strokes WHERE user_id = ? ORDER BY updated_at DESC",
+    "SELECT tip_id, updated_at FROM note_strokes WHERE user_id = ? AND strokes <> '[]' AND strokes <> '' ORDER BY updated_at DESC",
     [ctx.state.userId]
   );
   const tips = allTips();
@@ -432,6 +433,7 @@ router.get("/notes", authRequired, async (ctx) => {
 });
 
 // POST /api/notes → 保存涂鸦 { tip_id, strokes }（按用户+语法整体覆盖）
+// strokes 为空数组 = 用户清除了笔记：直接删行，不留空记录（否则卡片会一直出现在笔记列表）
 router.post("/notes", authRequired, async (ctx) => {
   const body = (ctx.request.body ?? {}) as { tip_id?: string; strokes?: unknown };
   if (!body.tip_id || !Array.isArray(body.strokes)) {
@@ -442,6 +444,14 @@ router.post("/notes", authRequired, async (ctx) => {
   if (body.strokes.length > 200) {
     ctx.status = 400;
     ctx.body = { error: "笔画过多（最多 200 笔）" };
+    return;
+  }
+  if (body.strokes.length === 0) {
+    await pool.query("DELETE FROM note_strokes WHERE user_id = ? AND tip_id = ?", [
+      ctx.state.userId,
+      body.tip_id,
+    ]);
+    ctx.body = { ok: true, deleted: true };
     return;
   }
   await pool.query(
