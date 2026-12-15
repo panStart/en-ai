@@ -79,3 +79,6 @@ body {
 .markdown-body tr:nth-child(even) td {
   background: #fafbfc;
 }
+
+/* 消除移动端 300ms 点击延迟（不需要点两下） */
+* { touch-action: manipulation; }

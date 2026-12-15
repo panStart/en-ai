@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { fetchJSON } from "./api";
 import type { Tip } from "./types";
 
@@ -18,6 +18,7 @@ const LETTERS = ["A", "B", "C", "D"];
 export default function QuizBox({ tip, date, initial, onResult }: Props) {
   const [result, setResult] = useState<QuizState | null>(initial ?? null);
   const [submitting, setSubmitting] = useState(false);
+  const touchStartY = useRef<number | null>(null); // 防滚动误触：记录 touch 起点
 
   if (!tip.quiz) return null;
   const { q, options, explain } = tip.quiz;
@@ -63,6 +64,13 @@ export default function QuizBox({ tip, date, initial, onResult }: Props) {
             <button
               key={i}
               onClick={() => choose(i)}
+              onTouchStart={(e) => { touchStartY.current = e.touches[0].clientY; }}
+              onTouchEnd={(e) => {
+                if (touchStartY.current !== null && Math.abs(e.changedTouches[0].clientY - touchStartY.current) > 10) {
+                  e.preventDefault();
+                }
+                touchStartY.current = null;
+              }}
               disabled={!!result || submitting}
               className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${optionClass(
                 i
