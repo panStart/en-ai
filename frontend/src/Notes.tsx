@@ -76,8 +76,16 @@ export default function Notes() {
     </div>
   );
 
+  // 点击任意地方收起左滑删除
+  const cancelOnOutside = (e: React.MouseEvent) => {
+    if (!openId) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("[data-del-btn]")) return;
+    setOpenId(null);
+  };
+
   return (
-    <main className="mx-auto max-w-md p-6">
+    <main className="mx-auto max-w-md p-6" onClickCapture={cancelOnOutside}>
       <div className="flex gap-2 mb-4">
         <button
           onClick={() => { setTab("card"); setOpenId(null); }}
@@ -141,12 +149,8 @@ export default function Notes() {
       )}
 
       {detail && (
-        <div className="fixed inset-0 z-50 bg-slate-50 overflow-y-auto">
-          <div className="mx-auto max-w-md p-6">
-            <div className="flex items-center justify-between mb-4">
-              <button onClick={() => setDetail(null)} className="text-sm text-slate-500">← 返回</button>
-              <button onClick={async () => { await removeChat(detail.id); setDetail(null); }} className="text-sm text-red-400">删除</button>
-            </div>
+        <div className="fixed inset-0 z-50 bg-slate-50 overflow-y-auto" onClick={() => setDetail(null)}>
+          <div className="mx-auto max-w-md p-6" onClick={(e) => e.stopPropagation()}>
             <div className="text-xs text-slate-400 mb-3">{new Date(detail.created_at).toLocaleString("zh-CN")}</div>
             <div className="rounded-xl bg-white p-4 shadow-sm text-sm text-slate-700 leading-relaxed">
               <Markdown>{detail.content}</Markdown>

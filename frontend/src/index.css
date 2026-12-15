@@ -2,7 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+html { -webkit-tap-highlight-color: transparent; }
 body {
+  touch-action: manipulation;
+
   background: #f8fafc;
   color: #1e293b;
 }
@@ -12,7 +15,10 @@ body {
 }
 
 /* Markdown 渲染样式 */
-.markdown-body {
+.markdown-html { -webkit-tap-highlight-color: transparent; }
+body {
+  touch-action: manipulation;
+
   font-size: 0.875rem;
   line-height: 1.7;
   color: #475569;
@@ -81,4 +87,4 @@ body {
 }
 
 /* 消除移动端 300ms 点击延迟（不需要点两下） */
-* { touch-action: manipulation; }
+
