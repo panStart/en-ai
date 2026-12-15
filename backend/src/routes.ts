@@ -212,6 +212,19 @@ router.get("/tip-by-id", (ctx) => {
   ctx.body = tip;
 });
 
+// GET /api/review-today → 今天推给当前用户的复习语法（最多 3 条，轮转队列）
+router.get("/review-today", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    "SELECT tip_id FROM review_pushed WHERE user_id = ? AND pushed_date = ? ORDER BY last_pushed_at",
+    [ctx.state.userId, todayStr()]
+  );
+  const tipIds = (rows as Array<{ tip_id: string }>).map((r) => r.tip_id);
+  const tips = tipIds
+    .map((id) => tipById(id))
+    .filter((t): t is NonNullable<typeof t> => !!t);
+  ctx.body = { date: todayStr(), tips };
+});
+
 // GET /api/daily → 当天 5 条语法
 router.get("/daily", async (ctx) => {
   const date = (ctx.query.date as string) ?? todayStr();

@@ -82,6 +82,16 @@ CREATE TABLE IF NOT EXISTS quiz_results (
 );
 
 
+CREATE TABLE IF NOT EXISTS review_pushed (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  tip_id VARCHAR(100) NOT NULL,
+  pushed_date DATE NOT NULL,
+  last_pushed_at DATETIME NOT NULL,
+  UNIQUE KEY uk_user_tip (user_id, tip_id),
+  INDEX idx_user_date (user_id, pushed_date)
+);
+
 CREATE TABLE IF NOT EXISTS chat_notes (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
