@@ -517,7 +517,7 @@ router.post("/ai/sessions", authRequired, async (ctx) => {
 // GET /api/ai/sessions → 会话列表（侧边栏，最近 50 条）
 router.get("/ai/sessions", authRequired, async (ctx) => {
   const [rows] = await pool.query(
-    "SELECT id, title, updated_at FROM chat_sessions WHERE user_id = ? ORDER BY updated_at DESC LIMIT 50",
+    "SELECT id, title, updated_at FROM chat_sessions WHERE user_id = ? AND messages != '[]' ORDER BY updated_at DESC LIMIT 50",
     [ctx.state.userId]
   );
   ctx.body = { sessions: rows };

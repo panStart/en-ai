@@ -26,11 +26,8 @@ export default function Assistant() {
   const loadSessions = () =>
     fetchJSON<{ sessions: Session[] }>("/api/ai/sessions").then((d) => setSessions(d.sessions));
 
-  // 打开页面 = 一次新对话：创建会话 + 加载历史列表
+  // 打开页面只拉历史列表；会话在发出第一条消息时才创建（空对话不进历史）
   useEffect(() => {
-    fetchJSON<{ id: number }>("/api/ai/sessions", { method: "POST" })
-      .then((d) => setSessionId(d.id))
-      .catch(() => {});
     loadSessions();
   }, []);
 
@@ -58,6 +55,17 @@ export default function Assistant() {
     const content = text.trim();
     if (!content || loading) return;
     setError("");
+    // 懒创建：第一条消息才建会话（空对话不进历史）
+    let sid = sessionId;
+    if (!sid) {
+      try {
+        const d = await fetchJSON<{ id: number }>("/api/ai/sessions", { method: "POST" });
+        sid = d.id;
+        setSessionId(sid);
+      } catch {
+        // 建会话失败仍可聊天（不存档）
+      }
+    }
     const next: Msg[] = [...messages, { role: "user", content }];
     setMessages(next);
     setInput("");
@@ -69,7 +77,7 @@ export default function Assistant() {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sessionId }),
+            body: JSON.stringify({ sessionId: sid }),
           }
         );
         if (r.error || !r.report) throw new Error(r.error ?? "生成报告失败");
@@ -80,7 +88,7 @@ export default function Assistant() {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: next, tipId: tip?.id, sessionId }),
+            body: JSON.stringify({ messages: next, tipId: tip?.id, sessionId: sid }),
           }
         );
         if (r.error || !r.reply) throw new Error(r.error ?? "请求失败");
@@ -112,17 +120,11 @@ export default function Assistant() {
     }
   };
 
-  // 新对话：建新会话 + 清空当前消息
-  const newSession = async () => {
-    try {
-      const d = await fetchJSON<{ id: number }>("/api/ai/sessions", { method: "POST" });
-      setSessionId(d.id);
-      setMessages([]);
-      setShowHistory(false);
-      loadSessions();
-    } catch {
-      // 忽略
-    }
+  // 新对话：清空当前（会话在首条消息时懒创建）
+  const newSession = () => {
+    setSessionId(null);
+    setMessages([]);
+    setShowHistory(false);
   };
 
   const removeSession = async (id: number, e: React.MouseEvent) => {
