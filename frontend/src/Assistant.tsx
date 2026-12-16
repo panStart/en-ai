@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { HiOutlineBookmark, HiBookmark } from "react-icons/hi";
 import { fetchJSON } from "./api";
 import { Markdown } from "./Markdown";
 import type { Tip } from "./types";
@@ -22,7 +21,6 @@ export default function Assistant() {
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [showHistory, setShowHistory] = useState(false); // 历史抽屉
-  const [savedContents, setSavedContents] = useState<Set<string>>(new Set()); // 已收藏的回复内容
   const listRef = useRef<HTMLDivElement>(null);
 
   const loadSessions = () =>
@@ -37,8 +35,7 @@ export default function Assistant() {
         .then((d) => {
           setMessages(d.messages);
           setSessionId(Number(savedSid));
-          restoreSaved(d.messages);
-        })
+            })
         .catch(() => localStorage.removeItem("ai_session_id")); // 会话失效则丢弃
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -140,7 +137,6 @@ export default function Assistant() {
       setMessages(d.messages);
       setSessionId(id);
       localStorage.setItem("ai_session_id", String(id));
-      restoreSaved(d.messages);
       setShowHistory(false);
     } catch {
       // 会话加载失败保持现状
@@ -155,44 +151,7 @@ export default function Assistant() {
     setShowHistory(false);
   };
 
-  // 收藏/取消收藏 AI 回复（toggle，按内容标记，刷新可恢复）
-  const saveNote = async (content: string) => {
-    const saved = savedContents.has(content);
-    try {
-      if (saved) {
-        // 已收藏 → 取消
-        await fetchJSON(`/api/ai/notes/by-content?content=${encodeURIComponent(content)}`, {
-          method: "DELETE",
-        });
-        setSavedContents((prev) => {
-          const next = new Set(prev);
-          next.delete(content);
-          return next;
-        });
-      } else {
-        // 未收藏 → 收藏
-        await fetchJSON("/api/ai/notes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content }),
-        });
-        setSavedContents((prev) => new Set(prev).add(content));
-      }
-    } catch {
-      // 失败静默
-    }
-  };
 
-  // 恢复已收藏状态（按内容匹配 chat_notes）
-  const restoreSaved = async (msgs: Msg[]) => {
-    try {
-      const d = await fetchJSON<{ chatNotes: Array<{ content: string }> }>("/api/notes/list");
-      const saved = new Set(d.chatNotes.map((c) => c.content));
-      setSavedContents(new Set(msgs.filter((m) => m.role === "assistant" && saved.has(m.content)).map((m) => m.content)));
-    } catch {
-      // 忽略
-    }
-  };
 
   const removeSession = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -298,22 +257,7 @@ export default function Assistant() {
               }`}
             >
               {m.role === "assistant" ? (
-                <>
-                  <Markdown>{m.content}</Markdown>
-                  <div className="mt-1.5 flex justify-end">
-                    <button
-                      onClick={() => saveNote(m.content)}
-                      title={savedContents.has(m.content) ? "已存笔记" : "存为笔记"}
-                      className="text-slate-300 hover:text-yellow-500 active:scale-90"
-                    >
-                      {savedContents.has(m.content) ? (
-                        <HiBookmark className="text-base text-yellow-500" />
-                      ) : (
-                        <HiOutlineBookmark className="text-base" />
-                      )}
-                    </button>
-                  </div>
-                </>
+                <Markdown>{m.content}</Markdown>
               ) : (
                 <span className="whitespace-pre-wrap">{m.content}</span>
               )}
