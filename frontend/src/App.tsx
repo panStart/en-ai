@@ -10,6 +10,8 @@ import Reviews from "./Reviews";
 import NavHeader from "./NavHeader";
 import Notes from "./Notes";
 import Assistant from "./Assistant";
+import Workspace from "./Workspace";
+import Diary from "./Diary";
 import AiFab from "./AiFab";
 import { getToken } from "./api";
 
@@ -55,6 +57,41 @@ export default function App() {
     return (
       <div className="fixed inset-0 flex flex-col bg-slate-50">
         <Assistant />
+      </div>
+    );
+  }
+
+  // 日记模块（需要登录）
+  if (path.startsWith("/diary")) {
+    if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
+    if (!loggedIn) {
+      window.location.href = "/login";
+      return null;
+    }
+    return <Diary />;
+  }
+
+  // 工作台（登录落地页）
+  if (path.startsWith("/workspace")) {
+    if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
+    if (!loggedIn) {
+      window.location.href = "/login";
+      return null;
+    }
+    return (
+      <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <main className="flex-1 overflow-y-auto">
+          <Workspace />
+        </main>
+        {/* 底部菜单（工作台/学习/我的） */}
+        <nav className="shrink-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-10">
+          <div className="mx-auto max-w-md flex">
+            <a href="/workspace" className="flex-1 py-3 text-center text-sm text-indigo-600 font-semibold">🏠 工作台</a>
+            <a href="/" className="flex-1 py-3 text-center text-sm text-slate-400">📖 学习</a>
+            <a href="/profile" className="flex-1 py-3 text-center text-sm text-slate-400">👤 我的</a>
+          </div>
+        </nav>
+        <AiFab />
       </div>
     );
   }
@@ -182,11 +219,14 @@ export default function App() {
       {/* 底部菜单（固定不滚动） */}
       <nav className="shrink-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-10">
         <div className="mx-auto max-w-md flex">
+          <a href="/workspace" className="flex-1 py-3 text-center text-sm text-slate-400">
+            🏠 工作台
+          </a>
           <a
             href="/"
             className={`flex-1 py-3 text-center text-sm ${!isProfile ? "text-indigo-600 font-semibold" : "text-slate-400"}`}
           >
-            🏠 首页
+            📖 学习
           </a>
           <a
             href="/profile"

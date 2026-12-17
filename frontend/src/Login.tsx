@@ -25,7 +25,7 @@ export default function Login() {
         }
       );
       setToken(data.token);
-      window.location.href = "/";
+      window.location.href = "/workspace";
     } catch {
       setMsg(mode === "login" ? "用户名或密码错误" : "注册失败，用户名可能已存在");
       setLoading(false);

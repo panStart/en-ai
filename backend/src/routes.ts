@@ -780,6 +780,116 @@ function makeToolExecutor(userId: number) {
   };
 }
 
+// ---------- 日记（需登录） ----------
+
+// GET /api/diaries?month=YYYY-MM → 某月日记列表（日历/列表页用）
+router.get("/diaries", authRequired, async (ctx) => {
+  const month = (ctx.query.month as string) ?? bjDateStr().slice(0, 7);
+  const [rows] = await pool.query(
+    `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, mood,
+            LEFT(content, 80) AS preview,
+            ai_analysis IS NOT NULL AND ai_analysis <> '' AS has_analysis
+     FROM diaries
+     WHERE user_id = ? AND DATE_FORMAT(diary_date, '%Y-%m') = ?
+     ORDER BY diary_date DESC`,
+    [ctx.state.userId, month]
+  );
+  ctx.body = { month, diaries: rows };
+});
+
+// GET /api/diaries/:date → 某天日记详情
+router.get("/diaries/:date", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, content, mood,
+            ai_analysis, created_at, updated_at
+     FROM diaries WHERE user_id = ? AND diary_date = ?`,
+    [ctx.state.userId, ctx.params.date]
+  );
+  const r = (rows as unknown[])[0];
+  if (!r) {
+    ctx.status = 404;
+    ctx.body = { error: "该天没有日记" };
+    return;
+  }
+  ctx.body = { diary: r };
+});
+
+// POST /api/diaries → 保存日记 { date, content, mood }（每天一篇，UPSERT）
+router.post("/diaries", authRequired, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { date?: string; content?: string; mood?: string };
+  const date = body.date ?? bjDateStr();
+  const content = (body.content ?? "").trim();
+  if (!content) {
+    ctx.status = 400;
+    ctx.body = { error: "日记内容不能为空" };
+    return;
+  }
+  await pool.query(
+    `INSERT INTO diaries (user_id, diary_date, content, mood)
+     VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE content = VALUES(content), mood = VALUES(mood), ai_analysis = NULL`,
+    [ctx.state.userId, date, content.slice(0, 8000), (body.mood ?? "").slice(0, 10)]
+  );
+  ctx.body = { ok: true, date };
+});
+
+// POST /api/diaries/:date/analyze → AI 评价 { guidance? }
+// 首次：日记 → 评价；迭代：日记 + 上一版评价 + 用户补充方向 → 重新生成
+router.post("/diaries/:date/analyze", authRequired, aiRateLimit, async (ctx) => {
+  const date = ctx.params.date;
+  const body = (ctx.request.body ?? {}) as { guidance?: string };
+  const [rows] = await pool.query(
+    "SELECT content, ai_analysis FROM diaries WHERE user_id = ? AND diary_date = ?",
+    [ctx.state.userId, date]
+  );
+  const diary = (rows as Array<{ content: string; ai_analysis: string | null }>)[0];
+  if (!diary) {
+    ctx.status = 404;
+    ctx.body = { error: "该天没有日记" };
+    return;
+  }
+  if (!aiConfigured()) {
+    ctx.status = 503;
+    ctx.body = { error: "AI 服务未配置" };
+    return;
+  }
+
+  const system = `你是日记分析助手。对用户当天的日记给出评价，包含两个部分：
+【当前分析】这篇日记记录了什么、用户的情绪和状态如何。
+【对以后的影响】这种状态或事件如果延续下去，可能带来什么影响，以及 1-2 条温和的建议。
+用中文，语气真诚温和（像一个细心的朋友），不要说教，markdown 格式，全文 300 字以内。只依据日记内容，不编造日记里没有的事。`;
+
+  const messages: AgentMsg[] = [
+    { role: "system", content: system },
+    { role: "user", content: `今天（${date}）的日记：
+
+${diary.content}` },
+  ];
+  // 迭代：带上上一版评价和用户的补充调整方向
+  if (body.guidance && diary.ai_analysis) {
+    messages.push(
+      { role: "assistant", content: diary.ai_analysis },
+      {
+        role: "user",
+        content: `我对上面的评价不太满意，请按这个方向调整：${body.guidance.trim().slice(0, 300)}\n\n请重新给出完整评价。`,
+      }
+    );
+  }
+
+  try {
+    const { reply } = await agentLoop(messages, [], async () => ({}));
+    await pool.query(
+      "UPDATE diaries SET ai_analysis = ? WHERE user_id = ? AND diary_date = ?",
+      [reply.slice(0, 4000), ctx.state.userId, date]
+    );
+    ctx.body = { analysis: reply };
+  } catch (e) {
+    console.error("[diary] AI 评价失败:", (e as Error).message);
+    ctx.status = 502;
+    ctx.body = { error: "AI 服务暂时不可用，请稍后再试" };
+  }
+});
+
 // POST /api/ai/chat → 对话 { messages: [{role, content}], tipId?, sessionId? }
 // messages 只收 user/assistant（系统提示词由服务端拼装，不信任前端传入）
 router.post("/ai/chat", authRequired, aiRateLimit, async (ctx) => {

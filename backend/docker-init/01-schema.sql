@@ -92,6 +92,18 @@ CREATE TABLE IF NOT EXISTS review_pushed (
   INDEX idx_user_date (user_id, pushed_date)
 );
 
+CREATE TABLE IF NOT EXISTS diaries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  diary_date DATE NOT NULL,
+  content TEXT NOT NULL,
+  mood VARCHAR(10) NOT NULL DEFAULT '',
+  ai_analysis TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_date (user_id, diary_date)
+);
+
 CREATE TABLE IF NOT EXISTS chat_notes (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
