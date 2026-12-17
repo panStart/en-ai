@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 import { Markdown } from "./Markdown";
 import { fetchJSON } from "./api";
 import NavHeader from "./NavHeader";
@@ -23,6 +25,22 @@ type WeekGroup = {
 };
 
 const MOODS = ["😊", "😌", "😐", "😫", "😤"];
+
+// Quill 工具栏（日记专用：标题/加粗/删除线/列表/引用/颜色）
+const QUILL_MODULES = {
+  toolbar: [
+    [{ header: [1, 2, false] }],
+    ["bold", "strike"],
+    [{ color: ["#e11d48", "#d97706", "#2563eb", "#1e293b"] }],
+    [{ list: "ordered" }, { list: "bullet" }],
+    ["blockquote"],
+    ["clean"],
+  ],
+};
+const QUILL_FORMATS = [
+  "header", "bold", "strike", "color",
+  "list", "blockquote",
+];
 
 // ISO 周数（第 N 周）
 function isoWeek(dateStr: string): number {
@@ -70,41 +88,7 @@ export default function Diary() {
   const [history, setHistory] = useState<Array<{ id: number; content: string; guidance: string; created_at: string }>>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [viewingVersion, setViewingVersion] = useState<number | null>(null); // 查看的历史版本 id
-  // 富文本
-  const [preview, setPreview] = useState(false);
-  const taRef = useRef<HTMLTextAreaElement>(null);
 
-  // 插入格式到光标处（有选中则包裹选中）
-  const insertMd = (before: string, after = "", block = false) => {
-    const ta = taRef.current;
-    if (!ta) return;
-    const start = ta.selectionStart;
-    const end = ta.selectionEnd;
-    const selected = content.slice(start, end);
-    let inserted: string;
-    if (block) {
-      inserted = before + (selected || "内容");
-    } else {
-      inserted = before + (selected || "文本") + after;
-    }
-    const next = content.slice(0, start) + inserted + content.slice(end);
-    setContent(next);
-    requestAnimationFrame(() => {
-      ta.focus();
-      const pos = start + inserted.length;
-      ta.setSelectionRange(pos, pos);
-    });
-  };
-
-  // 三色：重点红 / 高亮黄 / 标记蓝
-  const COLORS = [
-    { name: "重点", hex: "#e11d48", cls: "bg-rose-500" },
-    { name: "高亮", hex: "#d97706", cls: "bg-amber-500" },
-    { name: "标记", hex: "#2563eb", cls: "bg-blue-500" },
-  ];
-  const insertColor = (hex: string) => {
-    insertMd(`<span style="color:${hex}">`, "</span>");
-  };
 
   const today = new Date().toLocaleDateString("sv-SE");
 
@@ -156,7 +140,6 @@ export default function Diary() {
       .catch(() => setHistory([]));
     setShowHistory(false);
     setViewingVersion(null);
-    setPreview(false);
     setView("write");
   };
 
@@ -391,45 +374,17 @@ export default function Diary() {
             ))}
           </div>
 
-          {/* 富文本工具栏（日记专用：标题/加粗/三色/列表/删除线） */}
-          <div className="flex gap-1.5 mb-2 items-center flex-wrap">
-            <button onClick={() => insertMd("## ", "", true)} title="标题" className="w-9 h-9 rounded-xl bg-white shadow-sm text-sm font-bold text-slate-700 active:scale-95">H</button>
-            <button onClick={() => insertMd("**", "**")} title="加粗" className="w-9 h-9 rounded-xl bg-white shadow-sm text-sm font-bold text-slate-700 active:scale-95">B</button>
-            <button onClick={() => insertMd("~~", "~~")} title="删除线" className="w-9 h-9 rounded-xl bg-white shadow-sm text-sm text-slate-700 line-through active:scale-95">S</button>
-            <button onClick={() => insertMd("- ", "", true)} title="列表" className="w-9 h-9 rounded-xl bg-white shadow-sm text-slate-700 active:scale-95">•</button>
-            <div className="w-px h-6 bg-slate-200 mx-0.5" />
-            {COLORS.map((c) => (
-              <button
-                key={c.hex}
-                onClick={() => insertColor(c.hex)}
-                title={`${c.name}色`}
-                className={`w-9 h-9 rounded-xl ${c.cls} shadow-sm text-white text-sm font-bold active:scale-95`}
-              >
-                A
-              </button>
-            ))}
-            <button
-              onClick={() => setPreview(!preview)}
-              className={`ml-auto px-4 h-9 rounded-xl text-xs font-medium active:scale-95 ${preview ? "bg-indigo-500 text-white" : "bg-white text-slate-500 shadow-sm"}`}
-            >
-              {preview ? "编辑" : "预览"}
-            </button>
-          </div>
-
-          {preview ? (
-            <div className="w-full rounded-xl bg-white p-4 shadow-sm text-sm leading-relaxed min-h-[180px]">
-              {content.trim() ? <Markdown>{content}</Markdown> : <p className="text-slate-300">还没有内容</p>}
-            </div>
-          ) : (
-            <textarea
-              ref={taRef}
+          {/* 富文本编辑器（所见即所得） */}
+          <div className="rounded-xl bg-white shadow-sm overflow-hidden">
+            <ReactQuill
+              theme="snow"
               value={content}
-              onChange={(e) => setContent(e.target.value)}
+              onChange={setContent}
+              modules={QUILL_MODULES}
+              formats={QUILL_FORMATS}
               placeholder="今天过得怎么样？写点什么吧…"
-              rows={8}
-              className="w-full rounded-xl bg-white p-4 text-sm leading-relaxed shadow-sm outline-none focus:ring-2 focus:ring-indigo-200 resize-none"
             />
-          )}
+          </div>
 
           <button
             onClick={save}
