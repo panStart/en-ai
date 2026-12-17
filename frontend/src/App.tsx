@@ -84,7 +84,7 @@ export default function App() {
           <Workspace />
         </main>
         {/* 底部菜单（工作台/学习/我的） */}
-        <nav className="shrink-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-10">
+        <nav className="shrink-0 bg-white/80 backdrop-blur-xl border-t border-slate-100 pb-[env(safe-area-inset-bottom)] z-10">
           <div className="mx-auto max-w-md flex">
             <a href="/workspace" className="flex-1 py-3 text-center text-sm text-indigo-600 font-semibold">🏠 工作台</a>
             <a href="/learn" className="flex-1 py-3 text-center text-sm text-slate-400">📖 学习</a>
@@ -219,7 +219,7 @@ export default function App() {
       </main>
 
       {/* 底部菜单（固定不滚动） */}
-      <nav className="shrink-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-10">
+      <nav className="shrink-0 bg-white/80 backdrop-blur-xl border-t border-slate-100 pb-[env(safe-area-inset-bottom)] z-10">
         <div className="mx-auto max-w-md flex">
           <a href="/" className="flex-1 py-3 text-center text-sm text-slate-400">
             🏠 工作台

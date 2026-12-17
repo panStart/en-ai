@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
 
-// 工作台：登录后落地页——两本"书"（语法书 + 日记本）
+// 工作台：登录后落地页——问候语 + 渐变背景 + 玻璃拟态卡片
 export default function Workspace() {
+  const [username, setUsername] = useState("");
   const [learn, setLearn] = useState<{ done: number; total: number; streak: number } | null>(null);
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
-  const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set()); // 本月写日记的日期
+  const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    // 学习状态：进度 + 连续天数
+    fetchJSON<{ username: string }>("/api/me")
+      .then((d) => setUsername(d.username))
+      .catch(() => {});
+
     Promise.all([
       fetchJSON<{ currentIndex: number }>("/api/progress"),
       fetchJSON<{ date: string; tips: unknown[] }>("/api/daily"),
@@ -19,7 +23,6 @@ export default function Workspace() {
       })
       .catch(() => setLearn({ done: 0, total: 5, streak: 0 }));
 
-    // 日记状态：今天是否写了 + 全部写日记日期（热力图用）
     const today = new Date().toLocaleDateString("sv-SE");
     fetchJSON<{ diaries: Array<{ date: string }> }>(`/api/diaries`)
       .then((d) => {
@@ -32,88 +35,137 @@ export default function Workspace() {
       .catch(() => setDiary({ writtenToday: false, streak: 0 }));
   }, []);
 
+  // 问候语（按时间）
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 6 ? "夜深了" : hour < 9 ? "早上好" : hour < 12 ? "上午好" : hour < 14 ? "中午好" : hour < 18 ? "下午好" : "晚上好";
+  const todayLabel = new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" });
+
   return (
-    <div className="mx-auto max-w-md px-4 py-6">
-      <h1 className="text-xl font-bold text-slate-800 mb-5">🏠 我的工作台</h1>
-
-      {/* 语法书 */}
-      <a href="/learn" className="block rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 p-6 text-white shadow-md mb-4 active:scale-[0.98] transition-transform">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-4xl mb-3">📖</div>
-            <h2 className="text-xl font-bold">语法书</h2>
-            <p className="text-indigo-100 text-sm mt-1">
-              {learn ? (learn.done >= learn.total ? "今日已学完 🎉" : `今日 ${learn.total} 条新语法`) : "加载中…"}
-            </p>
-          </div>
-          <span className="text-indigo-200 text-2xl mt-2">→</span>
+    <div className="min-h-full bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
+      <div className="mx-auto max-w-md px-5 pt-8 pb-8">
+        {/* 问候区 */}
+        <div className="ws-fade mb-6" style={{ animationDelay: "0ms" }}>
+          <p className="text-slate-500 text-sm">{todayLabel}</p>
+          <h1 className="text-2xl font-bold text-slate-800 mt-1">
+            {greeting}{username ? `，${username}` : ""} <span className="inline-block ws-wave">👋</span>
+          </h1>
+          <p className="text-slate-400 text-sm mt-1">
+            {learn ? (learn.done >= learn.total ? "今天的学习已完成，去看看日记吧" : "今天的学习在等你") : "加载中…"}
+          </p>
         </div>
-        {learn && (
-          <div className="mt-4">
-            <div className="h-1.5 rounded-full bg-white/20 overflow-hidden">
-              <div
-                className="h-full bg-white rounded-full transition-all"
-                style={{ width: `${(learn.done / Math.max(learn.total, 1)) * 100}%` }}
-              />
-            </div>
-            <div className="flex justify-between text-xs text-indigo-100 mt-1.5">
-              <span>进度 {learn.done}/{learn.total}</span>
-              <span>🔥 连续 {learn.streak} 天</span>
-            </div>
-          </div>
-        )}
-      </a>
 
-      {/* 日记本 */}
-      <a href="/diary" className="block rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-6 text-white shadow-md active:scale-[0.98] transition-transform">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-4xl mb-3">📔</div>
-            <h2 className="text-xl font-bold">日记本</h2>
-            <p className="text-amber-50 text-sm mt-1">
-              {diary ? (diary.writtenToday ? "今天已记录 ✓" : "今天还没写") : "加载中…"}
-            </p>
-          </div>
-          <span className="text-amber-100 text-2xl mt-2">→</span>
-        </div>
-        {/* 本月日记热力图 */}
-        {diary && (
-          <div className="mt-4">
-            <div className="grid grid-cols-7 gap-1">
-              {(() => {
-                const today = new Date().toLocaleDateString("sv-SE");
-                const [y, m] = today.split("-").map(Number);
-                const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-                const firstDow = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // 周一=0
-                const cells: React.ReactNode[] = [];
-                for (let i = 0; i < firstDow; i++) cells.push(<div key={`e${i}`} />);
-                for (let day = 1; day <= daysInMonth; day++) {
-                  const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-                  const written = diaryDates.has(ds);
-                  const isToday = ds === today;
-                  cells.push(
-                    <div
-                      key={ds}
-                      title={ds}
-                      className={`aspect-square rounded-sm text-[8px] flex items-center justify-center ${
-                        written
-                          ? "bg-white text-orange-600 font-bold"
-                          : isToday
-                            ? "bg-white/40 text-white border border-white/70"
-                            : "bg-white/20 text-white/60"
-                      }`}
-                    >
-                      {day}
-                    </div>
-                  );
-                }
-                return cells;
-              })()}
+        {/* 语法书卡 */}
+        <a
+          href="/learn"
+          className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white mb-5 active:scale-[0.98] transition-transform"
+          style={{ animationDelay: "80ms" }}
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl shadow-lg shadow-indigo-200">
+              📖
             </div>
-            <p className="text-xs text-amber-50 mt-2">亮色 = 写了日记 · {diary.streak} 篇</p>
+            <div className="flex-1">
+              <h2 className="text-lg font-bold text-slate-800">语法书</h2>
+              <p className="text-slate-400 text-sm">
+                {learn ? (learn.done >= learn.total ? "今日已学完 🎉" : `今日 ${learn.total} 条新语法`) : "加载中…"}
+              </p>
+            </div>
+            <span className="text-slate-300 text-xl">›</span>
           </div>
-        )}
-      </a>
+          {learn && (
+            <div className="mt-5">
+              <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+                <span>进度 {learn.done}/{learn.total}</span>
+                <span className="text-orange-400 font-medium">🔥 连续 {learn.streak} 天</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500"
+                  style={{ width: `${(learn.done / Math.max(learn.total, 1)) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </a>
+
+        {/* 日记本卡 */}
+        <a
+          href="/diary"
+          className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white active:scale-[0.98] transition-transform"
+          style={{ animationDelay: "160ms" }}
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-lg shadow-orange-200">
+              📔
+            </div>
+            <div className="flex-1">
+              <h2 className="text-lg font-bold text-slate-800">日记本</h2>
+              <p className="text-slate-400 text-sm">
+                {diary ? (diary.writtenToday ? "今天已记录 ✓" : "今天还没写") : "加载中…"}
+              </p>
+            </div>
+            <span className="text-slate-300 text-xl">›</span>
+          </div>
+          {/* 本月日记热力图 */}
+          {diary && (
+            <div className="mt-5">
+              <div className="grid grid-cols-7 gap-1">
+                {(() => {
+                  const today = new Date().toLocaleDateString("sv-SE");
+                  const [y, m] = today.split("-").map(Number);
+                  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+                  const firstDow = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+                  const cells: React.ReactNode[] = [];
+                  for (let i = 0; i < firstDow; i++) cells.push(<div key={`e${i}`} />);
+                  for (let day = 1; day <= daysInMonth; day++) {
+                    const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                    const written = diaryDates.has(ds);
+                    const isToday = ds === today;
+                    cells.push(
+                      <div
+                        key={ds}
+                        title={ds}
+                        className={`aspect-square rounded-md text-[9px] flex items-center justify-center font-medium ${
+                          written
+                            ? "bg-gradient-to-br from-amber-400 to-orange-400 text-white"
+                            : isToday
+                              ? "bg-white text-orange-500 ring-2 ring-orange-300"
+                              : "bg-slate-100 text-slate-300"
+                        }`}
+                      >
+                        {day}
+                      </div>
+                    );
+                  }
+                  return cells;
+                })()}
+              </div>
+              <p className="text-xs text-slate-400 mt-2">本月已记录 {diary.streak} 天 · 亮色格为写日记的日子</p>
+            </div>
+          )}
+        </a>
+
+        {/* 底部提示 */}
+        <p className="ws-fade text-center text-xs text-slate-300 mt-8" style={{ animationDelay: "240ms" }}>
+          每天一点点，坚持下去就是胜利
+        </p>
+      </div>
+
+      {/* 入场动画 + 挥手动画 */}
+      <style>{`
+        @keyframes wsFadeUp {
+          from { opacity: 0; transform: translateY(16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .ws-fade { opacity: 0; animation: wsFadeUp 0.5s ease-out forwards; }
+        @keyframes wsWave {
+          0%, 60%, 100% { transform: rotate(0); }
+          10%, 30% { transform: rotate(14deg); }
+          20%, 40% { transform: rotate(-8deg); }
+        }
+        .ws-wave { animation: wsWave 2s ease-in-out 0.5s; transform-origin: 70% 70%; }
+      `}</style>
     </div>
   );
 }
