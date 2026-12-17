@@ -5,13 +5,13 @@ import { pool } from "./lib/db.js";
 import { signToken, verifyPassword, hashPassword, authRequired } from "./lib/auth.js";
 import { rateLimit } from "./lib/rateLimit.js";
 import { notifyTest } from "./lib/push.js";
+import { agentLoop, type ToolDef, type AgentMsg } from "./lib/ai.js";
 import { healthCheck } from "./lib/health.js";
 import { VERSION, uptimeSeconds } from "./lib/version.js";
 import { bjDateStr, shiftDateStr } from "./lib/time.js";
 import {
   aiConfigured,
   buildSystemPrompt,
-  chatComplete,
   buildReport,
 } from "./lib/ai.js";
 
@@ -617,6 +617,169 @@ router.del("/ai/sessions/:id", authRequired, async (ctx) => {
   ctx.body = { ok: true };
 });
 
+// ---------- AI Agent 工具（function calling：模型自主查学习数据） ----------
+
+const AI_TOOLS: ToolDef[] = [
+  {
+    type: "function",
+    function: {
+      name: "getMyReviews",
+      description: "查询用户最近的学习反馈记录（通过/需复习），可按结果筛选。用于回答「我最近错了什么」「哪些卡片标了需复习」等问题。",
+      parameters: {
+        type: "object",
+        properties: {
+          result: { type: "string", enum: ["pass", "fail", "all"], description: "筛选结果：pass=通过, fail=需复习, all=全部" },
+          limit: { type: "number", description: "返回条数上限，默认 10" },
+        },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "getWeakPoints",
+      description: "聚合统计用户的薄弱语法点：按语法条目统计「需复习」标记的总次数，返回最薄弱的条目排行。用于回答「我哪些语法错得最多」「薄弱点是什么」。",
+      parameters: {
+        type: "object",
+        properties: {
+          limit: { type: "number", description: "返回前 N 个薄弱条目，默认 5" },
+        },
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "getLearningProgress",
+      description: "查询用户的学习总览：连续学习天数、今日进度、今日测验正确率、今日通过/需复习数。用于回答「我学得怎么样」「连续打卡几天」「今天进度」。",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "getTipContent",
+      description: "查询某条语法卡片的完整内容（按 id 或标题关键词）。用于回答「详细讲讲某语法」「某语法怎么用」。",
+      parameters: {
+        type: "object",
+        properties: {
+          keyword: { type: "string", description: "语法标题关键词或 id，如「虚拟语气」「conditionals」" },
+        },
+        required: ["keyword"],
+      },
+    },
+  },
+];
+
+/** 工具执行器：真实查 MySQL（模型只做决策，执行和数据权限在后端） */
+function makeToolExecutor(userId: number) {
+  return async (name: string, args: Record<string, unknown>): Promise<unknown> => {
+    switch (name) {
+      case "getMyReviews": {
+        const result = (args.result as string) ?? "all";
+        const limit = Math.min(Number(args.limit) || 10, 50);
+        const cond = result === "all" ? "" : " AND t.result = ?";
+        const params: unknown[] = result === "all" ? [userId] : [userId, result];
+        const [rows] = await pool.query(
+          `SELECT t.tip_id, t.tip_title, t.push_date, t.result, t.created_at
+           FROM tip_reviews t
+           INNER JOIN (
+             SELECT tip_id, MAX(created_at) AS max_time
+             FROM tip_reviews WHERE user_id = ? GROUP BY tip_id
+           ) latest ON t.tip_id = latest.tip_id AND t.created_at = latest.max_time
+           WHERE t.user_id = ?${cond}
+           ORDER BY t.created_at DESC LIMIT ?`,
+          [...params, limit]
+        );
+        return { reviews: rows };
+      }
+
+      case "getWeakPoints": {
+        const limit = Math.min(Number(args.limit) || 5, 20);
+        // 按 tip 统计全部历史 fail 次数
+        const [rows] = await pool.query(
+          `SELECT tip_id, tip_title, COUNT(*) AS fail_count
+           FROM tip_reviews
+           WHERE user_id = ? AND result = 'fail'
+           GROUP BY tip_id, tip_title
+           ORDER BY fail_count DESC, MAX(created_at) DESC
+           LIMIT ?`,
+          [userId, limit]
+        );
+        return { weak_points: rows };
+      }
+
+      case "getLearningProgress": {
+        const today = bjDateStr();
+        // 今日进度
+        const [progRows] = await pool.query(
+          "SELECT current_index FROM learn_progress WHERE user_id = ? AND learn_date = ?",
+          [userId, today]
+        );
+        const currentIndex =
+          (progRows as Array<{ current_index: number }>)[0]?.current_index ?? 0;
+        // 今日通过/需复习（每 slot 最新）
+        const [reviewRows] = await pool.query(
+          `SELECT t.result FROM tip_reviews t
+           INNER JOIN (
+             SELECT push_slot, MAX(created_at) AS max_time
+             FROM tip_reviews WHERE user_id = ? AND push_date = ? GROUP BY push_slot
+           ) latest ON t.push_slot = latest.push_slot AND t.created_at = latest.max_time
+           WHERE t.user_id = ? AND t.push_date = ?`,
+          [userId, today, userId, today]
+        );
+        const reviews = reviewRows as Array<{ result: string }>;
+        // 今日测验
+        const [quizRows] = await pool.query(
+          `SELECT COUNT(*) AS total, COALESCE(SUM(is_correct), 0) AS correct
+           FROM quiz_results WHERE user_id = ? AND push_date = ?`,
+          [userId, today]
+        );
+        const quiz = (quizRows as Array<{ total: number; correct: number }>)[0] ?? { total: 0, correct: 0 };
+        // 连续天数
+        const [statRows] = await pool.query(
+          "SELECT stat_date FROM daily_stats WHERE user_id = ? ORDER BY stat_date ASC",
+          [userId]
+        );
+        const statDates = new Set((statRows as Array<{ stat_date: string }>).map((r) => r.stat_date));
+        let streak = 0;
+        let check = bjDateStr();
+        if (!statDates.has(check)) check = shiftDateStr(check, -1);
+        while (statDates.has(check)) {
+          streak++;
+          check = shiftDateStr(check, -1);
+        }
+        return {
+          date: today,
+          today_progress: currentIndex,
+          today_passed: reviews.filter((r) => r.result === "pass").length,
+          today_need_review: reviews.filter((r) => r.result === "fail").length,
+          today_quiz: { total: Number(quiz.total), correct: Number(quiz.correct) },
+          streak_days: streak,
+        };
+      }
+
+      case "getTipContent": {
+        const keyword = String(args.keyword ?? "").trim();
+        if (!keyword) return { error: "需要 keyword 参数" };
+        // 先按 id 精确查，再按标题模糊查
+        let tip = tipById(keyword);
+        if (!tip) {
+          const kw = keyword.toLowerCase();
+          tip = allTips().find(
+            (t) => t.title.toLowerCase().includes(kw) || t.id.toLowerCase().includes(kw)
+          ) ?? null;
+        }
+        if (!tip) return { error: `未找到匹配「${keyword}」的语法卡片` };
+        return { id: tip.id, title: tip.title, level: tip.level, content: tip.content.slice(0, 3000) };
+      }
+
+      default:
+        return { error: `未知工具: ${name}` };
+    }
+  };
+}
+
 // POST /api/ai/chat → 对话 { messages: [{role, content}], tipId?, sessionId? }
 // messages 只收 user/assistant（系统提示词由服务端拼装，不信任前端传入）
 router.post("/ai/chat", authRequired, aiRateLimit, async (ctx) => {
@@ -651,12 +814,17 @@ router.post("/ai/chat", authRequired, aiRateLimit, async (ctx) => {
     };
     return;
   }
-  const tip = body.tipId ? tipById(body.tipId) : null;
+  const tip = body.tipId ? tipById(body.tipId) ?? null : null;
   try {
-    const reply = await chatComplete([
-      { role: "system", content: buildSystemPrompt(tip) },
-      ...messages,
-    ]);
+    // Agent 循环：模型自主调用工具查学习数据（多轮，最多 5 轮）
+    const { reply, toolCallsLog } = await agentLoop(
+      [
+        { role: "system", content: buildSystemPrompt(tip) },
+        ...messages,
+      ] as AgentMsg[],
+      AI_TOOLS,
+      makeToolExecutor(ctx.state.userId)
+    );
     // 存会话（侧边栏历史记录）
     if (body.sessionId) {
       await appendSession(
@@ -666,7 +834,8 @@ router.post("/ai/chat", authRequired, aiRateLimit, async (ctx) => {
         reply
       );
     }
-    ctx.body = { reply };
+    // toolCallsLog 返回给前端（可用于展示"AI 查了什么"）
+    ctx.body = { reply, toolCalls: toolCallsLog };
   } catch (e) {
     console.error("[ai] chat 失败:", (e as Error).message);
     ctx.status = 502;
