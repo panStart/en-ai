@@ -1000,9 +1000,10 @@ router.get("/diaries", authRequired, async (ctx) => {
      ORDER BY diary_date DESC`,
     [ctx.state.userId]
   );
-  // 从 AI 评价里提取记录分总分（兼容"RQ总分：53" / v2"总分 67"），供列表显示
+  // 从 AI 评价里提取记录分总分（兼容 JSON"total":53 / 自由文本"总分 67"），供列表显示
   const diaries = (rows as Array<{ ai_analysis: string | null } & Record<string, unknown>>).map((r) => {
-    const m = (r.ai_analysis ?? "").match(/总分[：:]?\s*(\d+)/);
+    const text = r.ai_analysis ?? "";
+    const m = text.match(/(?:总分[：:]?\s*|"total"\s*:\s*)(\d+)/);
     const { ai_analysis, ...rest } = r;
     return { ...rest, rq_score: m ? Number(m[1]) : null };
   });
@@ -1225,7 +1226,19 @@ router.post("/diaries/:date/analyze", authRequired, aiRateLimit, async (ctx) => 
   }
 
   const prompt = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
-  const system = prompt.content;
+  // 追加结构化输出指令：模型按 JSON 字段输出，前端按字段渲染（无需正则猜测）
+  const system = prompt.content + `
+
+【输出格式（必须严格遵守）】
+请只输出一个 JSON 对象，不要输出任何其他文字、markdown 标记或代码块。字段：
+{
+  "score": {"fact": 数字1-5, "emotion": 数字1-5, "reflection": 数字1-5, "total": 数字总分, "grade": "A或B或C或D", "info": "足或一般或少", "suggestion": "一句补记建议"},
+  "encouragement": "一句具体克制有依据的肯定",
+  "body": ["段落1", "段落2"],
+  "suggestions": ["建议1", "建议2"],
+  "question": "一个反思问题"
+}
+body 是自然段落数组（朋友式说话），其他字段各自独立填写。`;
 
   // 昨天的日记作为上下文（今天提到"昨天"时教练能接上）
   const y = new Date(date + "T00:00:00Z");
@@ -1266,18 +1279,31 @@ ${diary.content}`;
   }
 
   try {
-    const { reply } = await agentLoop(messages, [], async () => ({}));
-    const normalized = normalizeAnalysis(reply);
+    const { reply } = await agentLoop(messages, [], async () => ({}), 5, true);
+    // 尝试解析 JSON（结构化输出），失败则降级为自由文本
+    let analysis: string;
+    let structured = false;
+    try {
+      const parsed = JSON.parse(reply);
+      if (parsed && typeof parsed === "object" && parsed.score) {
+        analysis = JSON.stringify(parsed);
+        structured = true;
+      } else {
+        analysis = normalizeAnalysis(reply);
+      }
+    } catch {
+      analysis = normalizeAnalysis(reply);
+    }
     await pool.query(
       "UPDATE diaries SET ai_analysis = ? WHERE user_id = ? AND diary_date = ?",
-      [normalized.slice(0, 4000), ctx.state.userId, date]
+      [analysis.slice(0, 4000), ctx.state.userId, date]
     );
     // 存历史版本（每次生成/重新生成都留档）
     await pool.query(
       "INSERT INTO diary_analyses (user_id, diary_date, content, guidance, prompt_version) VALUES (?, ?, ?, ?, ?)",
-      [ctx.state.userId, date, normalized.slice(0, 4000), (body.guidance ?? "").slice(0, 300), prompt.version]
+      [ctx.state.userId, date, analysis.slice(0, 4000), (body.guidance ?? "").slice(0, 300), prompt.version]
     );
-    ctx.body = { analysis: normalized };
+    ctx.body = { analysis, structured };
   } catch (e) {
     console.error("[diary] AI 评价失败:", (e as Error).message);
     ctx.status = 502;

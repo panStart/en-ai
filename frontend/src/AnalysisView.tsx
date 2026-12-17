@@ -4,7 +4,39 @@ import { Markdown } from "./Markdown";
 type Section = { title: string; body: string };
 type ConvSection = { kind: "rq" | "affirm" | "suggestion" | "para"; text: string };
 
-// 结构化解析：编号段（0. xxx）或 bullet 段（- xxx）
+// 结构化 JSON 输出（模型按字段输出，前端按字段渲染）
+type JsonAnalysis = {
+  score?: {
+    fact?: number;
+    emotion?: number;
+    reflection?: number;
+    total?: number;
+    grade?: string;
+    info?: string;
+    suggestion?: string;
+  };
+  encouragement?: string;
+  body?: string[];
+  suggestions?: string[];
+  question?: string;
+};
+
+// 尝试解析 JSON 结构化输出，失败返回 null
+function parseJsonAnalysis(text: string): JsonAnalysis | null {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{")) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed && typeof parsed === "object" && parsed.score) {
+      return parsed as JsonAnalysis;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// 结构化解析（旧格式）：编号段（0. xxx）或 bullet 段（- xxx）
 function parseAnalysis(text: string): Section[] {
   const lines = text.split("\n").filter((l) => l.trim() !== "");
   const numbered = /^\d+\.\s/.test(lines[0] ?? "");
@@ -30,7 +62,7 @@ function parseAnalysis(text: string): Section[] {
   return sections;
 }
 
-// 自由文本解析：朋友型教练输出（自然段落，无编号/bullet）
+// 自由文本解析（降级模式）：按段落关键词分类
 function parseConversational(text: string): ConvSection[] {
   let paragraphs = text.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
   if (paragraphs.length <= 1) {
@@ -44,7 +76,7 @@ function parseConversational(text: string): ConvSection[] {
   });
 }
 
-// 记录分摘要行：兼容 v0"RQ总分：53" / v2"总分 67" / v3"总分约53，D"
+// 记录分摘要行（自由文本降级用）
 function rqSummary(body: string): string {
   const m = body.match(/(?:RQ)?总分[：:]?\s*约?\s*(\d+)(?:[，,]\s*(?:等级)?([A-D]))?/);
   const info = body.match(/信息量(?:判断)?[：:]?\s*(充足|足|偏少|一般|少)/);
@@ -54,16 +86,90 @@ function rqSummary(body: string): string {
   return parts.join(" · ");
 }
 
-// AI 评价结构化展示：
-// - 记录分/RQ → 折叠小行（分数不重要，点开看详情）
-// - 鼓励/肯定 → 高亮渐变卡
-// - 小行动/建议 → 行动清单卡
-// - 其他 → 普通分节
+// AI 评价渲染：优先 JSON 结构化（按字段渲染），降级自由文本/旧格式
 export default function AnalysisView({ text }: { text: string }) {
   const [rqOpen, setRqOpen] = useState(false);
-  const sections = parseAnalysis(text);
 
-  // ---------- 结构化模式（编号/bullet 段） ----------
+  // ---------- JSON 结构化模式（首选） ----------
+  const json = parseJsonAnalysis(text);
+  if (json) {
+    const s = json.score ?? {};
+    const rqLine = [
+      s.info ?? "",
+      s.total != null ? `RQ ${s.total}${s.grade ? ` · ${s.grade}级` : ""}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    return (
+      <div className="space-y-3">
+        {/* 记录分：折叠行 */}
+        {s.total != null && (
+          <div>
+            <button
+              onClick={() => setRqOpen(!rqOpen)}
+              className="w-full flex items-center gap-2 text-sm text-slate-400 bg-slate-50 rounded-lg px-3 py-2"
+            >
+              <span>{rqLine || "记录分"}</span>
+              <span className="ml-auto">{rqOpen ? "收起 ▲" : "详情 ▼"}</span>
+            </button>
+            {rqOpen && (
+              <div className="mt-1.5 text-sm text-slate-500 leading-relaxed space-y-1">
+                {s.fact != null && <p>事实具体性 {s.fact}/5</p>}
+                {s.emotion != null && <p>情绪和行为 {s.emotion}/5</p>}
+                {s.reflection != null && <p>反思和目标 {s.reflection}/5</p>}
+                {s.total != null && (
+                  <p>
+                    总分 {s.total}（{s.grade ?? ""}级）
+                  </p>
+                )}
+                {s.suggestion && <p>补记建议：{s.suggestion}</p>}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 肯定 → 渐变卡 */}
+        {json.encouragement && (
+          <div className="rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 p-3.5 text-white">
+            <p className="text-xs font-medium text-indigo-100 mb-1">✨ 肯定</p>
+            <div className="text-base leading-relaxed">
+              <Markdown>{json.encouragement}</Markdown>
+            </div>
+          </div>
+        )}
+
+        {/* 自由段落 */}
+        {json.body?.map((p, i) => (
+          <div key={i} className="text-base text-slate-600 leading-relaxed">
+            <Markdown>{p}</Markdown>
+          </div>
+        ))}
+
+        {/* 建议 → 绿卡 */}
+        {json.suggestions && json.suggestions.length > 0 && (
+          <div className="rounded-xl bg-emerald-50 p-3.5">
+            <p className="text-sm font-bold text-emerald-600 mb-1.5">🎯 小建议</p>
+            <div className="text-base text-slate-600 leading-relaxed space-y-1">
+              {json.suggestions.map((sug, i) => (
+                <p key={i}>{sug}</p>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 反思问题 */}
+        {json.question && (
+          <div className="text-base text-slate-600 leading-relaxed">
+            <Markdown>{json.question}</Markdown>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ---------- 降级：旧结构化模式（编号/bullet） ----------
+  const sections = parseAnalysis(text);
   if (sections.length > 0) {
     return (
       <div className="space-y-3">
@@ -86,7 +192,6 @@ export default function AnalysisView({ text }: { text: string }) {
               </div>
             );
           }
-
           if (/鼓励|肯定/.test(sec.title)) {
             return (
               <div
@@ -100,7 +205,6 @@ export default function AnalysisView({ text }: { text: string }) {
               </div>
             );
           }
-
           if (/小行动|微行动|建议/.test(sec.title)) {
             return (
               <div key={i} className="rounded-xl bg-emerald-50 p-3.5">
@@ -111,7 +215,6 @@ export default function AnalysisView({ text }: { text: string }) {
               </div>
             );
           }
-
           return (
             <div key={i}>
               <p className="text-sm font-bold text-slate-500 mb-1">{sec.title}</p>
@@ -125,12 +228,11 @@ export default function AnalysisView({ text }: { text: string }) {
     );
   }
 
-  // ---------- 自由文本模式（朋友型教练：自然段落） ----------
+  // ---------- 降级：自由文本模式（历史数据） ----------
   const conv = parseConversational(text);
   return (
     <div className="space-y-3">
       {conv.map((s, i) => {
-        // 记录分 → 折叠行
         if (s.kind === "rq") {
           return (
             <div key={i}>
@@ -149,8 +251,6 @@ export default function AnalysisView({ text }: { text: string }) {
             </div>
           );
         }
-
-        // 肯定一句 → 渐变卡
         if (s.kind === "affirm") {
           return (
             <div
@@ -159,13 +259,11 @@ export default function AnalysisView({ text }: { text: string }) {
             >
               <p className="text-xs font-medium text-indigo-100 mb-1">✨ 肯定</p>
               <div className="text-base leading-relaxed">
-                <Markdown>{s.text.replace(/^肯定一句[：:]?\s*/, "")}</Markdown>
+                <Markdown>{s.text.replace(/^肯定一句?[：:]?\s*/, "")}</Markdown>
               </div>
             </div>
           );
         }
-
-        // 小建议 → 绿卡
         if (s.kind === "suggestion") {
           return (
             <div key={i} className="rounded-xl bg-emerald-50 p-3.5">
@@ -176,8 +274,6 @@ export default function AnalysisView({ text }: { text: string }) {
             </div>
           );
         }
-
-        // 普通段落
         return (
           <div key={i} className="text-base text-slate-600 leading-relaxed">
             <Markdown>{s.text}</Markdown>

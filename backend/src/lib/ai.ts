@@ -90,7 +90,8 @@ export function buildSystemPrompt(tip?: Tip | null): string {
 async function chatTurn(
   messages: AgentMsg[],
   tools: ToolDef[] | undefined,
-  timeoutMs = 90000
+  timeoutMs = 90000,
+  jsonMode = false
 ): Promise<AssistantMsg> {
   if (!aiConfigured()) throw new Error("AI 未配置");
   const res = await fetch(`${BASE}/chat/completions`, {
@@ -104,6 +105,7 @@ async function chatTurn(
       messages,
       temperature: 0.6,
       ...(tools && tools.length ? { tools } : {}), // 有工具才带 tools 参数
+      ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -135,13 +137,14 @@ export async function agentLoop(
   messages: AgentMsg[],
   tools: ToolDef[],
   executor: (name: string, args: Record<string, unknown>) => Promise<unknown>,
-  maxTurns = 5
+  maxTurns = 5,
+  jsonMode = false
 ): Promise<{ reply: string; toolCallsLog: ToolCallLog[] }> {
   const convo: AgentMsg[] = [...messages];
   const toolCallsLog: ToolCallLog[] = []; // 工具调用过程（可视化展示用）
 
   for (let turn = 0; turn < maxTurns; turn++) {
-    const msg = await chatTurn(convo, tools);
+    const msg = await chatTurn(convo, tools, 90000, jsonMode);
     convo.push(msg);
 
     // 没有工具调用 = 最终回答
