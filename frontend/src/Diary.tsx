@@ -306,10 +306,6 @@ export default function Diary() {
         <NavHeader title={`${week.weekStart.slice(5)} ~ ${week.weekEnd.slice(5)}`} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md p-4 pb-24">
-            <button onClick={() => setView("list")} className="text-sm text-slate-400 mb-3">
-              ← 日记本
-            </button>
-
             {/* AI 周总结 */}
             {week.summary ? (
               <div className="rounded-2xl bg-white p-4 shadow-sm mb-4">
