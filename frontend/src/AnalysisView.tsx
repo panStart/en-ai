@@ -38,7 +38,7 @@ function parseConversational(text: string): ConvSection[] {
   }
   return paragraphs.map((p) => {
     if (/^(?:本周)?记录分/.test(p)) return { kind: "rq" as const, text: p };
-    if (/肯定一句|^肯定[：:]/.test(p)) return { kind: "affirm" as const, text: p };
+    if (/^肯定/.test(p)) return { kind: "affirm" as const, text: p };
     if (/小建议|^建议[：:]/.test(p)) return { kind: "suggestion" as const, text: p };
     return { kind: "para" as const, text: p };
   });
