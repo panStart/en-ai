@@ -1,18 +1,30 @@
 import { useState } from "react";
 import { Markdown } from "./Markdown";
 
-type Section = { num: number; title: string; body: string };
+type Section = { title: string; body: string };
 
-// 解析 AI 评价文本为编号段落（0. 信息量与RQ评分 / 1. 鼓励锚点 / 2. ...）
+// 解析 AI 评价为段落，兼容两种提示词版本的输出：
+// - 编号多行段（v0/v1）："0. RQ：信息量少；..."（首行编号标题，后续行是正文）
+// - bullet 单行段（v2）："- 记录分：事实具体性 4、..."（整行 - 标题：正文）
+// 编号式文档里的子 bullet 归入正文，不拆成新段落。
 function parseAnalysis(text: string): Section[] {
-  const lines = text.split("\n");
+  const lines = text.split("\n").filter((l) => l.trim() !== "");
+  const numbered = /^\d+\.\s/.test(lines[0] ?? "");
   const sections: Section[] = [];
   let current: Section | null = null;
   for (const line of lines) {
-    const m = line.match(/^(\d+)\.\s*(.+)$/);
+    const m = numbered
+      ? line.match(/^(\d+)\.\s*(.+)$/)
+      : line.match(/^-\s+(.+)$/);
     if (m) {
       if (current) sections.push(current);
-      current = { num: Number(m[1]), title: m[2], body: "" };
+      const raw = (numbered ? m[2] : m[1]).trim();
+      // 单行段落：标题在第一个"："前，其余归正文；无"："则整行作标题
+      const sep = raw.search(/[：:]/);
+      current =
+        sep >= 0
+          ? { title: raw.slice(0, sep).trim(), body: raw.slice(sep + 1).trim() }
+          : { title: raw, body: "" };
     } else if (current) {
       current.body += (current.body ? "\n" : "") + line;
     }
@@ -21,37 +33,37 @@ function parseAnalysis(text: string): Section[] {
   return sections;
 }
 
-// RQ 摘要（分数行）：从 body 提取"RQ总分：53，等级D"等
+// 记录分摘要行：兼容 v0"RQ总分：53，等级D" / v1"总分53（D）" / v2"总分 67，C"
 function rqSummary(body: string): string {
-  const m = body.match(/RQ总分[：:]\s*(\d+)[，,]?\s*等级([A-D])?/);
-  const info = body.match(/信息量判断[：:]\s*(\S+)/);
+  const m = body.match(/(?:RQ)?总分[：:]?\s*(\d+)(?:[，,]\s*(?:等级)?([A-D]))?/);
+  const info = body.match(/信息量(?:判断)?[：:]?\s*(充足|足|偏少|一般|少)/);
   const parts: string[] = [];
   if (info) parts.push(info[1]);
   if (m) parts.push(`RQ ${m[1]}${m[2] ? ` · ${m[2]}级` : ""}`);
   return parts.join(" · ");
 }
 
-// AI 评价结构化展示：
-// - 0.RQ评分 → 折叠小行（分数不重要，点开看详情）
-// - 1.鼓励锚点 → 高亮渐变卡
-// - 6/11.明日微行动 → 行动清单卡
+// AI 评价结构化展示（按标题关键词识别，兼容各版提示词）：
+// - 记录分/RQ → 折叠小行（分数不重要，点开看详情）
+// - 鼓励 → 高亮渐变卡
+// - 小行动/微行动 → 行动清单卡
 // - 其他 → 普通分节
 export default function AnalysisView({ text }: { text: string }) {
   const [rqOpen, setRqOpen] = useState(false);
   const sections = parseAnalysis(text);
 
-  // 解析失败（无编号结构）→ 原样 Markdown
+  // 解析失败（无任何段落结构）→ 原样 Markdown
   if (sections.length === 0) {
     return <Markdown>{text}</Markdown>;
   }
 
   return (
     <div className="space-y-3">
-      {sections.map((sec) => {
-        // 0. RQ 评分：折叠小行
-        if (sec.num === 0) {
+      {sections.map((sec, i) => {
+        // 记录分 / RQ：折叠小行
+        if (/记录分|RQ/.test(sec.title)) {
           return (
-            <div key={sec.num}>
+            <div key={i}>
               <button
                 onClick={() => setRqOpen(!rqOpen)}
                 className="w-full flex items-center gap-2 text-xs text-slate-400 bg-slate-50 rounded-lg px-3 py-2"
@@ -68,14 +80,14 @@ export default function AnalysisView({ text }: { text: string }) {
           );
         }
 
-        // 1. 鼓励锚点：高亮渐变卡
-        if (sec.num === 1) {
+        // 鼓励：高亮渐变卡
+        if (/鼓励/.test(sec.title)) {
           return (
             <div
-              key={sec.num}
+              key={i}
               className="rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 p-3.5 text-white"
             >
-              <p className="text-xs font-medium text-indigo-100 mb-1">✨ 鼓励锚点</p>
+              <p className="text-xs font-medium text-indigo-100 mb-1">✨ {sec.title}</p>
               <div className="text-sm leading-relaxed">
                 <Markdown>{sec.body.trim()}</Markdown>
               </div>
@@ -83,10 +95,10 @@ export default function AnalysisView({ text }: { text: string }) {
           );
         }
 
-        // 6 / 11. 明日微行动：行动清单卡
-        if (sec.num === 6 || sec.num === 11) {
+        // 小行动 / 微行动：行动清单卡
+        if (/小行动|微行动/.test(sec.title)) {
           return (
-            <div key={sec.num} className="rounded-xl bg-emerald-50 p-3.5">
+            <div key={i} className="rounded-xl bg-emerald-50 p-3.5">
               <p className="text-xs font-bold text-emerald-600 mb-1.5">🎯 {sec.title}</p>
               <div className="text-sm text-slate-600 leading-relaxed">
                 <Markdown>{sec.body.trim()}</Markdown>
@@ -95,9 +107,9 @@ export default function AnalysisView({ text }: { text: string }) {
           );
         }
 
-        // 其他分节：普通样式（编号标题加粗）
+        // 其他分节：普通样式
         return (
-          <div key={sec.num}>
+          <div key={i}>
             <p className="text-xs font-bold text-slate-500 mb-1">{sec.title}</p>
             <div className="text-sm text-slate-600 leading-relaxed">
               <Markdown>{sec.body.trim()}</Markdown>

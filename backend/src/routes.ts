@@ -920,9 +920,9 @@ router.get("/diaries", authRequired, async (ctx) => {
      ORDER BY diary_date DESC`,
     [ctx.state.userId]
   );
-  // 从 AI 评价里提取 RQ 总分（正则"RQ总分：53"），供列表显示
+  // 从 AI 评价里提取记录分总分（兼容"RQ总分：53" / v2"总分 67"），供列表显示
   const diaries = (rows as Array<{ ai_analysis: string | null } & Record<string, unknown>>).map((r) => {
-    const m = (r.ai_analysis ?? "").match(/RQ总分[：:]\s*(\d+)/);
+    const m = (r.ai_analysis ?? "").match(/总分[：:]?\s*(\d+)/);
     const { ai_analysis, ...rest } = r;
     return { ...rest, rq_score: m ? Number(m[1]) : null };
   });
