@@ -74,7 +74,7 @@ export default function Diary() {
   const [preview, setPreview] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
 
-  // 插入 markdown 格式到光标处（有选中则包裹选中）
+  // 插入格式到光标处（有选中则包裹选中）
   const insertMd = (before: string, after = "", block = false) => {
     const ta = taRef.current;
     if (!ta) return;
@@ -89,12 +89,21 @@ export default function Diary() {
     }
     const next = content.slice(0, start) + inserted + content.slice(end);
     setContent(next);
-    // 光标移到插入内容后
     requestAnimationFrame(() => {
       ta.focus();
       const pos = start + inserted.length;
       ta.setSelectionRange(pos, pos);
     });
+  };
+
+  // 三色：重点红 / 高亮黄 / 标记蓝
+  const COLORS = [
+    { name: "重点", hex: "#e11d48", cls: "bg-rose-500" },
+    { name: "高亮", hex: "#d97706", cls: "bg-amber-500" },
+    { name: "标记", hex: "#2563eb", cls: "bg-blue-500" },
+  ];
+  const insertColor = (hex: string) => {
+    insertMd(`<span style="color:${hex}">`, "</span>");
   };
 
   const today = new Date().toLocaleDateString("sv-SE");
@@ -382,17 +391,26 @@ export default function Diary() {
             ))}
           </div>
 
-          {/* 富文本工具栏 */}
-          <div className="flex gap-1 mb-2 items-center">
-            <button onClick={() => insertMd("**", "**")} className="w-8 h-8 rounded-lg bg-white shadow-sm text-sm font-bold text-slate-700">B</button>
-            <button onClick={() => insertMd("*", "*")} className="w-8 h-8 rounded-lg bg-white shadow-sm text-sm italic text-slate-700">I</button>
-            <button onClick={() => insertMd("## ", "", true)} className="w-8 h-8 rounded-lg bg-white shadow-sm text-xs font-bold text-slate-700">H</button>
-            <button onClick={() => insertMd("- ", "", true)} className="w-8 h-8 rounded-lg bg-white shadow-sm text-slate-700">•</button>
-            <button onClick={() => insertMd("> ", "", true)} className="w-8 h-8 rounded-lg bg-white shadow-sm text-sm text-slate-700">❝</button>
-            <button onClick={() => insertMd("`", "`")} className="w-8 h-8 rounded-lg bg-white shadow-sm text-sm font-mono text-slate-700">&lt;/&gt;</button>
+          {/* 富文本工具栏（日记专用：标题/加粗/三色/列表/删除线） */}
+          <div className="flex gap-1.5 mb-2 items-center flex-wrap">
+            <button onClick={() => insertMd("## ", "", true)} title="标题" className="w-9 h-9 rounded-xl bg-white shadow-sm text-sm font-bold text-slate-700 active:scale-95">H</button>
+            <button onClick={() => insertMd("**", "**")} title="加粗" className="w-9 h-9 rounded-xl bg-white shadow-sm text-sm font-bold text-slate-700 active:scale-95">B</button>
+            <button onClick={() => insertMd("~~", "~~")} title="删除线" className="w-9 h-9 rounded-xl bg-white shadow-sm text-sm text-slate-700 line-through active:scale-95">S</button>
+            <button onClick={() => insertMd("- ", "", true)} title="列表" className="w-9 h-9 rounded-xl bg-white shadow-sm text-slate-700 active:scale-95">•</button>
+            <div className="w-px h-6 bg-slate-200 mx-0.5" />
+            {COLORS.map((c) => (
+              <button
+                key={c.hex}
+                onClick={() => insertColor(c.hex)}
+                title={`${c.name}色`}
+                className={`w-9 h-9 rounded-xl ${c.cls} shadow-sm text-white text-sm font-bold active:scale-95`}
+              >
+                A
+              </button>
+            ))}
             <button
               onClick={() => setPreview(!preview)}
-              className={`ml-auto px-3 h-8 rounded-lg text-xs font-medium ${preview ? "bg-indigo-500 text-white" : "bg-white text-slate-500 shadow-sm"}`}
+              className={`ml-auto px-4 h-9 rounded-xl text-xs font-medium active:scale-95 ${preview ? "bg-indigo-500 text-white" : "bg-white text-slate-500 shadow-sm"}`}
             >
               {preview ? "编辑" : "预览"}
             </button>
