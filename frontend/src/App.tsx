@@ -72,7 +72,7 @@ export default function App() {
   }
 
   // 工作台（登录落地页）
-  if (path.startsWith("/workspace")) {
+  if (path === "/" || path.startsWith("/workspace")) {
     if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
     if (!loggedIn) {
       window.location.href = "/login";
@@ -87,7 +87,7 @@ export default function App() {
         <nav className="shrink-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-10">
           <div className="mx-auto max-w-md flex">
             <a href="/workspace" className="flex-1 py-3 text-center text-sm text-indigo-600 font-semibold">🏠 工作台</a>
-            <a href="/" className="flex-1 py-3 text-center text-sm text-slate-400">📖 学习</a>
+            <a href="/learn" className="flex-1 py-3 text-center text-sm text-slate-400">📖 学习</a>
             <a href="/profile" className="flex-1 py-3 text-center text-sm text-slate-400">👤 我的</a>
           </div>
         </nav>
@@ -206,20 +206,22 @@ export default function App() {
   }
 
   const isProfile = path.startsWith("/profile");
+  // /learn = 学习首页（原 / 的学习内容挪到此）
+  const isLearn = path.startsWith("/learn") || path === "/";
 
   return (
     <div className="fixed inset-0 flex flex-col bg-slate-50">
       {/* 中间内容区（独立滚动） */}
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-md">
-          {isProfile ? <Profile /> : <Home />}
+          {isProfile ? <Profile /> : isLearn ? <Home /> : <Home />}
         </div>
       </main>
 
       {/* 底部菜单（固定不滚动） */}
       <nav className="shrink-0 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)] z-10">
         <div className="mx-auto max-w-md flex">
-          <a href="/workspace" className="flex-1 py-3 text-center text-sm text-slate-400">
+          <a href="/" className="flex-1 py-3 text-center text-sm text-slate-400">
             🏠 工作台
           </a>
           <a

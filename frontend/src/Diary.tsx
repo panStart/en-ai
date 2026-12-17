@@ -24,6 +24,17 @@ type WeekGroup = {
 
 const MOODS = ["😊", "😌", "😐", "😫", "😤"];
 
+// ISO 周数（第 N 周）
+function isoWeek(dateStr: string): number {
+  const d = new Date(dateStr + "T00:00:00Z");
+  const day = (d.getUTCDay() + 6) % 7; // 周一=0
+  d.setUTCDate(d.getUTCDate() - day + 3); // 移到本周四（ISO 周定义锚点）
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const firstDay = (firstThursday.getUTCDay() + 6) % 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDay + 3);
+  return 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * 24 * 3600 * 1000));
+}
+
 // 计算某日期所在周的周一（周一为一周起点）
 function mondayOf(dateStr: string): string {
   const d = new Date(dateStr + "T00:00:00Z");
@@ -216,15 +227,26 @@ export default function Diary() {
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-slate-700">
-                        🗓 {w.weekStart.slice(5)} ~ {w.weekEnd.slice(5)}
+                        🗓 第{isoWeek(w.weekStart)}W（{w.weekStart.slice(5)}~{w.weekEnd.slice(5)}）
                       </span>
                       <span className="text-xs text-slate-400">{w.diaries.length} 篇 →</span>
                     </div>
-                    {w.summary && (
-                      <p className="text-xs text-slate-400 mt-2 line-clamp-2">
-                        🤖 {w.summary.replace(/[#*`>\\n]/g, " ").slice(0, 60)}…
-                      </p>
-                    )}
+                    <div className="flex items-center gap-2 mt-2">
+                      {w.summary ? (
+                        <span className="text-xs bg-emerald-50 text-emerald-600 rounded-full px-2 py-0.5">
+                          🤖 AI 已总结
+                        </span>
+                      ) : (
+                        <span className="text-xs bg-slate-100 text-slate-400 rounded-full px-2 py-0.5">
+                          待 AI 总结
+                        </span>
+                      )}
+                      {w.summary && (
+                        <span className="text-xs text-slate-400 truncate flex-1">
+                          {w.summary.replace(/[#*`>\n]/g, " ").slice(0, 30)}…
+                        </span>
+                      )}
+                    </div>
                   </button>
                 ))}
               </div>

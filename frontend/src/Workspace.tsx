@@ -5,6 +5,7 @@ import { fetchJSON } from "./api";
 export default function Workspace() {
   const [learn, setLearn] = useState<{ done: number; total: number; streak: number } | null>(null);
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
+  const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set()); // 本月写日记的日期
 
   useEffect(() => {
     // 学习状态：进度 + 连续天数
@@ -18,13 +19,14 @@ export default function Workspace() {
       })
       .catch(() => setLearn({ done: 0, total: 5, streak: 0 }));
 
-    // 日记状态：今天是否写了 + 本月记录数
+    // 日记状态：今天是否写了 + 全部写日记日期（热力图用）
     const today = new Date().toLocaleDateString("sv-SE");
-    fetchJSON<{ diaries: Array<{ date: string }> }>(`/api/diaries?month=${today.slice(0, 7)}`)
+    fetchJSON<{ diaries: Array<{ date: string }> }>(`/api/diaries`)
       .then((d) => {
+        setDiaryDates(new Set(d.diaries.map((x) => x.date)));
         setDiary({
           writtenToday: d.diaries.some((x) => x.date === today),
-          streak: d.diaries.length, // 本月记录数（连续天数需另算，先用记录数）
+          streak: d.diaries.length,
         });
       })
       .catch(() => setDiary({ writtenToday: false, streak: 0 }));
@@ -35,7 +37,7 @@ export default function Workspace() {
       <h1 className="text-xl font-bold text-slate-800 mb-5">🏠 我的工作台</h1>
 
       {/* 语法书 */}
-      <a href="/" className="block rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 p-6 text-white shadow-md mb-4 active:scale-[0.98] transition-transform">
+      <a href="/learn" className="block rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 p-6 text-white shadow-md mb-4 active:scale-[0.98] transition-transform">
         <div className="flex items-start justify-between">
           <div>
             <div className="text-4xl mb-3">📖</div>
@@ -74,11 +76,42 @@ export default function Workspace() {
           </div>
           <span className="text-amber-100 text-2xl mt-2">→</span>
         </div>
+        {/* 本月日记热力图 */}
         {diary && (
-          <p className="text-xs text-amber-50 mt-4">
-            {diary.streak > 0 ? `本月已记录 ${diary.streak} 篇` : "写下第一篇日记吧"}
-            {" · "}AI 评价帮你看见影响
-          </p>
+          <div className="mt-4">
+            <div className="grid grid-cols-7 gap-1">
+              {(() => {
+                const today = new Date().toLocaleDateString("sv-SE");
+                const [y, m] = today.split("-").map(Number);
+                const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+                const firstDow = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // 周一=0
+                const cells: React.ReactNode[] = [];
+                for (let i = 0; i < firstDow; i++) cells.push(<div key={`e${i}`} />);
+                for (let day = 1; day <= daysInMonth; day++) {
+                  const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                  const written = diaryDates.has(ds);
+                  const isToday = ds === today;
+                  cells.push(
+                    <div
+                      key={ds}
+                      title={ds}
+                      className={`aspect-square rounded-sm text-[8px] flex items-center justify-center ${
+                        written
+                          ? "bg-white text-orange-600 font-bold"
+                          : isToday
+                            ? "bg-white/40 text-white border border-white/70"
+                            : "bg-white/20 text-white/60"
+                      }`}
+                    >
+                      {day}
+                    </div>
+                  );
+                }
+                return cells;
+              })()}
+            </div>
+            <p className="text-xs text-amber-50 mt-2">亮色 = 写了日记 · {diary.streak} 篇</p>
+          </div>
         )}
       </a>
     </div>
