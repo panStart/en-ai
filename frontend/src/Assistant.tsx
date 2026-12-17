@@ -3,7 +3,8 @@ import { fetchJSON } from "./api";
 import { Markdown } from "./Markdown";
 import type { Tip } from "./types";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type ToolCallLog = { name: string; args: Record<string, unknown>; result: string };
+type Msg = { role: "user" | "assistant"; content: string; toolCalls?: ToolCallLog[] };
 type Session = { id: number; title: string; updated_at: string };
 
 /**
@@ -105,7 +106,7 @@ export default function Assistant() {
         if (r.error || !r.report) throw new Error(r.error ?? "生成报告失败");
         setMessages((m) => [...m, { role: "assistant", content: r.report ?? "" }]);
       } else {
-        const r = await fetchJSON<{ reply?: string; error?: string }>(
+        const r = await fetchJSON<{ reply?: string; error?: string; toolCalls?: ToolCallLog[] }>(
           "/api/ai/chat",
           {
             method: "POST",
@@ -114,7 +115,10 @@ export default function Assistant() {
           }
         );
         if (r.error || !r.reply) throw new Error(r.error ?? "请求失败");
-        setMessages((m) => [...m, { role: "assistant", content: r.reply ?? "" }]);
+        setMessages((m) => [
+          ...m,
+          { role: "assistant", content: r.reply ?? "", toolCalls: r.toolCalls },
+        ]);
       }
     } catch (e) {
       // 撤回未得到回复的用户消息，文案回填输入框，便于直接重试
@@ -257,7 +261,22 @@ export default function Assistant() {
               }`}
             >
               {m.role === "assistant" ? (
-                <Markdown>{m.content}</Markdown>
+                <>
+                  {m.toolCalls && m.toolCalls.length > 0 && (
+                    <div className="mb-2 pb-2 border-b border-slate-100 space-y-1">
+                      {m.toolCalls.map((tc, j) => (
+                        <div key={j} className="text-xs text-slate-400 leading-relaxed">
+                          <span className="text-indigo-400">🔧</span>{" "}
+                          <span className="font-mono">{tc.name}</span>
+                          <span className="text-slate-300">({JSON.stringify(tc.args)})</span>
+                          <span className="text-slate-300"> → </span>
+                          <span className="text-slate-300">{tc.result.slice(0, 60)}…</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <Markdown>{m.content}</Markdown>
+                </>
               ) : (
                 <span className="whitespace-pre-wrap">{m.content}</span>
               )}

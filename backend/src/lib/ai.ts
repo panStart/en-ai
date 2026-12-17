@@ -120,14 +120,20 @@ async function chatTurn(
  *   直到模型给出纯文本回复（不调工具）或达到 maxTurns 上限
  * executor 由调用方注入（routes.ts 传入带 userId 的实现，工具执行不碰 LLM）
  */
+export type ToolCallLog = {
+  name: string;
+  args: Record<string, unknown>;
+  result: string; // 结果摘要（截断）
+};
+
 export async function agentLoop(
   messages: AgentMsg[],
   tools: ToolDef[],
   executor: (name: string, args: Record<string, unknown>) => Promise<unknown>,
   maxTurns = 5
-): Promise<{ reply: string; toolCallsLog: string[] }> {
+): Promise<{ reply: string; toolCallsLog: ToolCallLog[] }> {
   const convo: AgentMsg[] = [...messages];
-  const toolCallsLog: string[] = []; // 记录调用过哪些工具（可观测）
+  const toolCallsLog: ToolCallLog[] = []; // 工具调用过程（可视化展示用）
 
   for (let turn = 0; turn < maxTurns; turn++) {
     const msg = await chatTurn(convo, tools);
@@ -147,13 +153,15 @@ export async function agentLoop(
       } catch {
         // 参数解析失败按空参数执行（工具侧兜底）
       }
-      toolCallsLog.push(`${name}(${JSON.stringify(args)})`);
       let result: unknown;
       try {
         result = await executor(name, args);
       } catch (e) {
         result = { error: `工具执行失败: ${(e as Error).message}` };
       }
+      // 结果摘要（截断，避免超长）
+      const resultStr = JSON.stringify(result).slice(0, 300);
+      toolCallsLog.push({ name, args, result: resultStr });
       convo.push({
         role: "tool",
         tool_call_id: call.id,
