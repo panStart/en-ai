@@ -31,6 +31,9 @@ export default function Profile() {
         <a href="/notify" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
           🔔 消息推送设置
         </a>
+        <a href="/prompts" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
+          ✨ 提示词维护
+        </a>
         <a href="/admin" className="block rounded-xl bg-white p-4 shadow-sm text-sm text-slate-600 text-center hover:bg-slate-50">
           ⚙ 推送时间设置
         </a>

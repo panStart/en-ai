@@ -12,6 +12,7 @@ import Notes from "./Notes";
 import Assistant from "./Assistant";
 import Workspace from "./Workspace";
 import Diary from "./Diary";
+import PromptSettings from "./PromptSettings";
 import AiFab from "./AiFab";
 import { getToken } from "./api";
 
@@ -83,6 +84,23 @@ export default function App() {
           <Workspace />
         </main>
         {showFab && <AiFab />}
+      </div>
+    );
+  }
+
+  // 提示词维护页（需要登录）
+  if (path.startsWith("/prompts")) {
+    if (loggedIn === null) return <div className="min-h-screen bg-slate-50" />;
+    if (!loggedIn) {
+      window.location.href = "/login";
+      return null;
+    }
+    return (
+      <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
+        <NavHeader title="提示词维护" />
+        <main className="flex-1 overflow-y-auto">
+          <PromptSettings />
+        </main>
       </div>
     );
   }

@@ -101,6 +101,24 @@ CREATE TABLE IF NOT EXISTS weekly_summaries (
   UNIQUE KEY uk_user_week (user_id, week_start)
 );
 
+CREATE TABLE IF NOT EXISTS prompts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(50) NOT NULL,
+  content TEXT NOT NULL,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_name (user_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS prompt_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(50) NOT NULL,
+  content TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user_name (user_id, name, created_at)
+);
+
 CREATE TABLE IF NOT EXISTS daily_quotes (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
