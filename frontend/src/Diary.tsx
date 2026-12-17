@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import ReactQuill from "react-quill-new";
-import "react-quill-new/dist/quill.snow.css";
 import { Markdown } from "./Markdown";
+import RichEditor from "./RichEditor";
 import { fetchJSON } from "./api";
 import NavHeader from "./NavHeader";
 
@@ -26,14 +25,11 @@ type WeekGroup = {
 
 const MOODS = ["😊", "😌", "😐", "😫", "😤"];
 
-// Quill 工具栏：自定义 DOM（全展开不折叠），绑定到 #diary-toolbar
-const QUILL_MODULES = {
-  toolbar: "#diary-toolbar",
-};
-const QUILL_FORMATS = [
-  "header", "bold", "strike", "color",
-  "list", "blockquote",
-];
+// 列表预览去 HTML 标签
+function stripHtml(html: string | undefined): string {
+  if (!html) return "";
+  return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
 
 // ISO 周数（第 N 周）
 function isoWeek(dateStr: string): number {
@@ -236,7 +232,7 @@ export default function Diary() {
                 <span className="text-2xl">{todayItem?.mood || "📔"}</span>
               </div>
               <p className="text-indigo-100 text-sm mt-1 text-left">
-                {todayItem?.preview ?? "记录今天，让 AI 给你一份评价"}
+                {stripHtml(todayItem?.preview) ?? "记录今天，让 AI 给你一份评价"}
               </p>
             </button>
 
@@ -337,7 +333,7 @@ export default function Diary() {
                     </span>
                     {!!d.has_analysis && <span className="text-xs text-indigo-400">🤖 已评价</span>}
                   </div>
-                  <p className="text-xs text-slate-400 mt-1 truncate">{d.preview}</p>
+                  <p className="text-xs text-slate-400 mt-1 truncate">{stripHtml(d.preview)}</p>
                 </button>
               ))}
             </div>
@@ -368,39 +364,8 @@ export default function Diary() {
             ))}
           </div>
 
-          {/* 富文本编辑器（所见即所得，工具栏全展开不折叠） */}
-          <div className="rounded-xl bg-white shadow-sm overflow-hidden">
-            <div id="diary-toolbar" className="diary-toolbar">
-              <select className="ql-header" title="标题">
-                <option value="1">H1</option>
-                <option value="2">H2</option>
-                <option selected>正文</option>
-              </select>
-              <span className="tb-sep" />
-              <button className="ql-bold" title="加粗" />
-              <button className="ql-strike" title="删除线" />
-              <span className="tb-sep" />
-              <select className="ql-color" title="颜色">
-                <option value="#e11d48">重点红</option>
-                <option value="#d97706">高亮黄</option>
-                <option value="#2563eb">标记蓝</option>
-                <option value="#1e293b" selected>正文黑</option>
-              </select>
-              <span className="tb-sep" />
-              <button className="ql-list" value="ordered" title="有序列表" />
-              <button className="ql-list" value="bullet" title="无序列表" />
-              <button className="ql-blockquote" title="引用" />
-              <button className="ql-clean" title="清除格式" />
-            </div>
-            <ReactQuill
-              theme="snow"
-              value={content}
-              onChange={(v) => { setContent(v); setSaved(false); }}
-              modules={QUILL_MODULES}
-              formats={QUILL_FORMATS}
-              placeholder="今天过得怎么样？写点什么吧…"
-            />
-          </div>
+          {/* 富文本编辑器（自定义，样式统一） */}
+          <RichEditor value={content} onChange={(v) => { setContent(v); setSaved(false); }} />
 
           <div className="flex gap-2 mt-3">
             <button

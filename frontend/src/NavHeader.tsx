@@ -5,10 +5,12 @@ export default function NavHeader({
   title,
   back = true,
   right = "home", // "home" 工作台icon | "settings" 设置icon | "none"
+  onBack, // 自定义返回（页内视图切换时用；默认 history.back）
 }: {
   title: string;
   back?: boolean;
   right?: "home" | "settings" | "none";
+  onBack?: () => void;
 }) {
   return (
     <header className="shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/50 z-10">
@@ -17,7 +19,7 @@ export default function NavHeader({
         <div className="w-9">
           {back && (
             <button
-              onClick={() => window.history.back()}
+              onClick={() => (onBack ? onBack() : window.history.back())}
               aria-label="返回"
               className="w-9 h-9 -ml-2 flex items-center justify-center text-xl text-slate-600 active:opacity-50"
             >

@@ -1,0 +1,99 @@
+import { useEffect, useRef } from "react";
+
+// 自定义富文本编辑器：contenteditable + execCommand，样式完全自控
+// 输出 HTML（与旧 Quill 数据兼容）
+export default function RichEditor({
+  value,
+  onChange,
+  placeholder = "写点什么吧…",
+}: {
+  value: string;
+  onChange: (html: string) => void;
+  placeholder?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // 外部加载内容（切换日记时）同步到编辑区（非聚焦时，避免打断输入）
+  useEffect(() => {
+    const el = ref.current;
+    if (el && document.activeElement !== el && el.innerHTML !== value) {
+      el.innerHTML = value || "";
+    }
+  }, [value]);
+
+  const exec = (cmd: string, val?: string) => {
+    ref.current?.focus();
+    document.execCommand(cmd, false, val);
+    if (ref.current) onChange(ref.current.innerHTML);
+  };
+
+  // 工具栏按钮：onMouseDown 阻止默认（保持编辑区焦点/选区）
+  const ToolBtn = ({
+    cmd,
+    val,
+    title,
+    children,
+    cls = "",
+  }: {
+    cmd: string;
+    val?: string;
+    title: string;
+    children: React.ReactNode;
+    cls?: string;
+  }) => (
+    <button
+      title={title}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        exec(cmd, val);
+      }}
+      className={`re-btn ${cls}`}
+    >
+      {children}
+    </button>
+  );
+
+  return (
+    <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
+      {/* 工具栏 */}
+      <div className="re-toolbar">
+        <select
+          title="标题"
+          className="re-select"
+          onMouseDown={(e) => e.stopPropagation()}
+          onChange={(e) => {
+            exec("formatBlock", e.target.value);
+            e.target.selectedIndex = 0; // 回到默认
+          }}
+          defaultValue=""
+        >
+          <option value="" disabled>H</option>
+          <option value="h2">大标题</option>
+          <option value="h3">小标题</option>
+          <option value="p">正文</option>
+        </select>
+        <span className="re-sep" />
+        <ToolBtn cmd="bold" title="加粗" cls="font-bold">B</ToolBtn>
+        <ToolBtn cmd="strikethrough" title="删除线" cls="line-through">S</ToolBtn>
+        <span className="re-sep" />
+        <ToolBtn cmd="foreColor" val="#e11d48" title="重点红"><span className="w-3.5 h-3.5 rounded-full bg-rose-500 inline-block" /></ToolBtn>
+        <ToolBtn cmd="foreColor" val="#d97706" title="高亮黄"><span className="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block" /></ToolBtn>
+        <ToolBtn cmd="foreColor" val="#2563eb" title="标记蓝"><span className="w-3.5 h-3.5 rounded-full bg-blue-500 inline-block" /></ToolBtn>
+        <ToolBtn cmd="foreColor" val="#1e293b" title="正文黑"><span className="w-3.5 h-3.5 rounded-full bg-slate-700 inline-block" /></ToolBtn>
+        <span className="re-sep" />
+        <ToolBtn cmd="insertUnorderedList" title="无序列表">•≡</ToolBtn>
+        <ToolBtn cmd="insertOrderedList" title="有序列表">1≡</ToolBtn>
+        <ToolBtn cmd="removeFormat" title="清除格式">⌫</ToolBtn>
+      </div>
+      {/* 编辑区 */}
+      <div
+        ref={ref}
+        contentEditable
+        suppressContentEditableWarning
+        onInput={() => ref.current && onChange(ref.current.innerHTML)}
+        data-placeholder={placeholder}
+        className="re-editor"
+      />
+    </div>
+  );
+}
