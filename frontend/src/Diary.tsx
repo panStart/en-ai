@@ -10,6 +10,7 @@ type DiaryListItem = {
   mood: string;
   preview: string;
   has_analysis: number;
+  rq_score: number | null;
 };
 type DiaryDetail = {
   date: string;
@@ -340,7 +341,9 @@ export default function Diary() {
                     <span className="text-sm font-medium text-slate-700">
                       {d.date} {d.mood}
                     </span>
-                    {!!d.has_analysis && <span className="text-xs text-indigo-400">🤖 已评价</span>}
+                    {d.rq_score !== null && (
+                      <span className="text-xs text-indigo-500 font-medium">RQ {d.rq_score}</span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-400 mt-1 truncate">{stripHtml(d.preview)}</p>
                 </button>

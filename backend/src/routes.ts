@@ -913,13 +913,20 @@ router.get("/diaries", authRequired, async (ctx) => {
   const [rows] = await pool.query(
     `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, mood,
             LEFT(content, 80) AS preview,
-            ai_analysis IS NOT NULL AND ai_analysis <> '' AS has_analysis
+            ai_analysis IS NOT NULL AND ai_analysis <> '' AS has_analysis,
+            ai_analysis
      FROM diaries
      WHERE user_id = ?
      ORDER BY diary_date DESC`,
     [ctx.state.userId]
   );
-  ctx.body = { diaries: rows };
+  // 从 AI 评价里提取 RQ 总分（正则"RQ总分：53"），供列表显示
+  const diaries = (rows as Array<{ ai_analysis: string | null } & Record<string, unknown>>).map((r) => {
+    const m = (r.ai_analysis ?? "").match(/RQ总分[：:]\s*(\d+)/);
+    const { ai_analysis, ...rest } = r;
+    return { ...rest, rq_score: m ? Number(m[1]) : null };
+  });
+  ctx.body = { diaries };
 });
 
 // GET /api/diaries/:date → 某天日记详情
