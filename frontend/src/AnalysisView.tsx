@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Markdown } from "./Markdown";
 
 type Section = { title: string; body: string };
-type ConvSection = { kind: "rq" | "affirm" | "suggestion" | "para"; text: string };
+type ConvSection = { kind: "rq" | "affirm" | "suggestion" | "question" | "para"; text: string };
 
 // 结构化 JSON 输出（模型按字段输出，前端按字段渲染）
 type JsonAnalysis = {
@@ -72,6 +72,7 @@ function parseConversational(text: string): ConvSection[] {
     if (/^(?:本周)?记录分/.test(p)) return { kind: "rq" as const, text: p };
     if (/^肯定/.test(p)) return { kind: "affirm" as const, text: p };
     if (/小建议|^建议[：:]/.test(p)) return { kind: "suggestion" as const, text: p };
+    if (/^问[你一]/.test(p)) return { kind: "question" as const, text: p };
     return { kind: "para" as const, text: p };
   });
 }
@@ -158,10 +159,13 @@ export default function AnalysisView({ text }: { text: string }) {
           </div>
         )}
 
-        {/* 反思问题 */}
+        {/* 反思问题 → 蓝卡（与建议绿卡区分） */}
         {json.question && (
-          <div className="text-base text-slate-600 leading-relaxed">
-            <Markdown>{json.question}</Markdown>
+          <div className="rounded-xl bg-blue-50 p-3.5">
+            <p className="text-sm font-bold text-blue-600 mb-1.5">💭 反思一下</p>
+            <div className="text-base text-slate-600 leading-relaxed">
+              <Markdown>{json.question}</Markdown>
+            </div>
           </div>
         )}
       </div>
@@ -270,6 +274,16 @@ export default function AnalysisView({ text }: { text: string }) {
               <p className="text-sm font-bold text-emerald-600 mb-1.5">🎯 小建议</p>
               <div className="text-base text-slate-600 leading-relaxed">
                 <Markdown>{s.text.replace(/^两个?小?建议[：:]?\s*/, "")}</Markdown>
+              </div>
+            </div>
+          );
+        }
+        if (s.kind === "question") {
+          return (
+            <div key={i} className="rounded-xl bg-blue-50 p-3.5">
+              <p className="text-sm font-bold text-blue-600 mb-1.5">💭 反思一下</p>
+              <div className="text-base text-slate-600 leading-relaxed">
+                <Markdown>{s.text.replace(/^问[你一]句?[：:]?\s*/, "")}</Markdown>
               </div>
             </div>
           );
