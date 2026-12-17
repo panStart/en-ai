@@ -26,16 +26,9 @@ type WeekGroup = {
 
 const MOODS = ["😊", "😌", "😐", "😫", "😤"];
 
-// Quill 工具栏（日记专用：标题/加粗/删除线/列表/引用/颜色）
+// Quill 工具栏：自定义 DOM（全展开不折叠），绑定到 #diary-toolbar
 const QUILL_MODULES = {
-  toolbar: [
-    [{ header: [1, 2, false] }],
-    ["bold", "strike"],
-    [{ color: ["#e11d48", "#d97706", "#2563eb", "#1e293b"] }],
-    [{ list: "ordered" }, { list: "bullet" }],
-    ["blockquote"],
-    ["clean"],
-  ],
+  toolbar: "#diary-toolbar",
 };
 const QUILL_FORMATS = [
   "header", "bold", "strike", "color",
@@ -374,8 +367,30 @@ export default function Diary() {
             ))}
           </div>
 
-          {/* 富文本编辑器（所见即所得） */}
+          {/* 富文本编辑器（所见即所得，工具栏全展开不折叠） */}
           <div className="rounded-xl bg-white shadow-sm overflow-hidden">
+            <div id="diary-toolbar" className="diary-toolbar">
+              <select className="ql-header" title="标题">
+                <option value="1">H1</option>
+                <option value="2">H2</option>
+                <option selected>正文</option>
+              </select>
+              <span className="tb-sep" />
+              <button className="ql-bold" title="加粗" />
+              <button className="ql-strike" title="删除线" />
+              <span className="tb-sep" />
+              <select className="ql-color" title="颜色">
+                <option value="#e11d48">重点红</option>
+                <option value="#d97706">高亮黄</option>
+                <option value="#2563eb">标记蓝</option>
+                <option value="#1e293b" selected>正文黑</option>
+              </select>
+              <span className="tb-sep" />
+              <button className="ql-list" value="ordered" title="有序列表" />
+              <button className="ql-list" value="bullet" title="无序列表" />
+              <button className="ql-blockquote" title="引用" />
+              <button className="ql-clean" title="清除格式" />
+            </div>
             <ReactQuill
               theme="snow"
               value={content}

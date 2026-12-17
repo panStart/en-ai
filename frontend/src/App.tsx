@@ -25,11 +25,10 @@ export default function App() {
   }, [path]);
 
   // AI 助手悬浮入口：登录后的业务页都显示（对话页自身不显示，避免重复入口）
+  // AI 助手悬浮入口：只在语法书内（学习/回顾/反馈）显示
   const showFab =
     loggedIn === true &&
-    !path.startsWith("/login") &&
-    !path.startsWith("/admin") &&
-    !path.startsWith("/assistant");
+    (path.startsWith("/learn") || path.startsWith("/review"));
 
   // 登录页
   if (path.startsWith("/login")) return <Login />;
@@ -83,7 +82,7 @@ export default function App() {
         <main className="flex-1 overflow-y-auto">
           <Workspace />
         </main>
-        <AiFab />
+        {showFab && <AiFab />}
       </div>
     );
   }

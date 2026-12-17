@@ -88,3 +88,59 @@ body {
 
 /* 消除移动端 300ms 点击延迟（不需要点两下） */
 
+
+/* 日记编辑器工具栏：全展开不折叠 + 美化 */
+.diary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fafbfc;
+}
+.diary-toolbar .tb-sep {
+  width: 1px;
+  height: 18px;
+  background: #e2e8f0;
+  margin: 0 2px;
+}
+.diary-toolbar button,
+.diary-toolbar .ql-header {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.diary-toolbar .ql-header {
+  width: 58px;
+}
+.diary-toolbar button:hover,
+.diary-toolbar .ql-header:hover {
+  background: #eef2ff;
+}
+.diary-toolbar button.ql-active {
+  background: #e0e7ff;
+  color: #4f46e5;
+}
+.diary-toolbar .ql-color {
+  width: 68px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+/* 编辑器内容区样式微调 */
+.diary-toolbar ~ .ql-container {
+  border: none !important;
+}
+.diary-toolbar ~ .ql-container .ql-editor {
+  min-height: 180px;
+  font-size: 14px;
+  line-height: 1.7;
+  padding: 14px 16px;
+}
