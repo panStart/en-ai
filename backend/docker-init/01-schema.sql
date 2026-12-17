@@ -92,6 +92,15 @@ CREATE TABLE IF NOT EXISTS review_pushed (
   INDEX idx_user_date (user_id, pushed_date)
 );
 
+CREATE TABLE IF NOT EXISTS weekly_summaries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  week_start DATE NOT NULL,
+  summary TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_week (user_id, week_start)
+);
+
 CREATE TABLE IF NOT EXISTS diaries (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,

@@ -15,14 +15,37 @@ type DiaryDetail = {
   mood: string;
   ai_analysis: string | null;
 };
+type WeekGroup = {
+  weekStart: string; // 周一
+  weekEnd: string; // 周日
+  diaries: DiaryListItem[];
+  summary: string | null; // 缓存的周总结
+};
 
 const MOODS = ["😊", "😌", "😐", "😫", "😤"];
 
-// 日记模块：列表 + 写作 + AI 评价（当前分析 + 对以后的影响，支持补充方向迭代）
+// 计算某日期所在周的周一（周一为一周起点）
+function mondayOf(dateStr: string): string {
+  const d = new Date(dateStr + "T00:00:00Z");
+  const day = d.getUTCDay(); // 0=周日
+  const diff = day === 0 ? 6 : day - 1;
+  const monday = new Date(d.getTime() - diff * 24 * 3600 * 1000);
+  return `${monday.getUTCFullYear()}-${String(monday.getUTCMonth() + 1).padStart(2, "0")}-${String(monday.getUTCDate()).padStart(2, "0")}`;
+}
+function addDays(dateStr: string, n: number): string {
+  const d = new Date(dateStr + "T00:00:00Z");
+  const t = new Date(d.getTime() + n * 24 * 3600 * 1000);
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(t.getUTCDate()).padStart(2, "0")}`;
+}
+
 export default function Diary() {
-  const [view, setView] = useState<"list" | "write">("list");
+  const [view, setView] = useState<"list" | "week" | "write">("list");
   const [list, setList] = useState<DiaryListItem[]>([]);
   const [detail, setDetail] = useState<DiaryDetail | null>(null);
+  const [weeks, setWeeks] = useState<WeekGroup[]>([]);
+  // 周详情态
+  const [week, setWeek] = useState<WeekGroup | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
   // 写作态
   const [writeDate, setWriteDate] = useState("");
   const [content, setContent] = useState("");
@@ -35,21 +58,38 @@ export default function Diary() {
 
   const today = new Date().toLocaleDateString("sv-SE");
 
+  // 加载全部日记 → 按周分组
   const loadList = () => {
-    const month = today.slice(0, 7);
-    fetchJSON<{ diaries: DiaryListItem[] }>(`/api/diaries?month=${month}`)
-      .then((d) => setList(d.diaries))
+    fetchJSON<{ diaries: DiaryListItem[] }>("/api/diaries")
+      .then((d) => {
+        setList(d.diaries);
+        // 按周一分组
+        const map = new Map<string, DiaryListItem[]>();
+        d.diaries.forEach((item) => {
+          const ws = mondayOf(item.date);
+          if (!map.has(ws)) map.set(ws, []);
+          map.get(ws)!.push(item);
+        });
+        const groups: WeekGroup[] = [...map.entries()]
+          .map(([weekStart, diaries]) => ({
+            weekStart,
+            weekEnd: addDays(weekStart, 6),
+            diaries,
+            summary: null,
+          }))
+          .sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1)); // 新周在前
+        setWeeks(groups);
+      })
       .catch(() => {});
   };
   useEffect(loadList, []);
 
-  // 打开某天（有日记 → 详情；没有 → 写作）
+  // 打开某天详情
   const openDate = async (date: string) => {
     setMsg("");
     try {
       const d = await fetchJSON<{ diary: DiaryDetail }>(`/api/diaries/${date}`);
       setDetail(d.diary);
-      setView("write");
       setContent(d.diary.content);
       setMood(d.diary.mood);
       setWriteDate(date);
@@ -59,11 +99,41 @@ export default function Diary() {
       setContent("");
       setMood("");
       setWriteDate(date);
-      setView("write");
+    }
+    setView("write");
+  };
+
+  // 打开周详情（带出周总结缓存）
+  const openWeek = async (w: WeekGroup) => {
+    try {
+      const r = await fetchJSON<{ summary: string | null }>(
+        `/api/diaries/week-summary?week_start=${w.weekStart}`
+      );
+      setWeek({ ...w, summary: r.summary });
+    } catch {
+      setWeek(w);
+    }
+    setView("week");
+  };
+
+  // 生成/重新生成周总结（真实调用 LLM）
+  const summarizeWeek = async () => {
+    if (!week) return;
+    setSummarizing(true);
+    try {
+      const r = await fetchJSON<{ summary: string }>("/api/diaries/week-summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ week_start: week.weekStart }),
+      });
+      setWeek((w) => (w ? { ...w, summary: r.summary } : w));
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "生成失败");
+    } finally {
+      setSummarizing(false);
     }
   };
 
-  // 保存（UPSERT，覆盖时清空旧评价）
   const save = async () => {
     if (!content.trim()) {
       setMsg("写点什么再保存吧");
@@ -77,7 +147,6 @@ export default function Diary() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date: writeDate, content, mood }),
       });
-      // 保存后立刻重新打开详情（拿到新的 updated 状态）
       const d = await fetchJSON<{ diary: DiaryDetail }>(`/api/diaries/${writeDate}`);
       setDetail(d.diary);
       loadList();
@@ -89,7 +158,6 @@ export default function Diary() {
     }
   };
 
-  // AI 评价（首次 / 带方向迭代）
   const analyze = async () => {
     setAnalyzing(true);
     setMsg("");
@@ -109,8 +177,9 @@ export default function Diary() {
     }
   };
 
-  // ---------- 列表视图 ----------
+  // ---------- 列表视图（今天入口 + 周归档卡） ----------
   if (view === "list") {
+    const todayItem = list.find((d) => d.date === today);
     return (
       <div className="fixed inset-0 flex flex-col bg-slate-50">
         <NavHeader title="日记本" />
@@ -123,42 +192,41 @@ export default function Diary() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-lg font-bold">
-                  {list.some((d) => d.date === today) ? "📖 今天的日记" : "✏️ 写今天的日记"}
+                  {todayItem ? "📖 今天的日记" : "✏️ 写今天的日记"}
                 </span>
-                <span className="text-2xl">{list.find((d) => d.date === today)?.mood || "📔"}</span>
+                <span className="text-2xl">{todayItem?.mood || "📔"}</span>
               </div>
               <p className="text-indigo-100 text-sm mt-1 text-left">
-                {list.find((d) => d.date === today)?.preview ?? "记录今天，让 AI 给你一份评价"}
+                {todayItem?.preview ?? "记录今天，让 AI 给你一份评价"}
               </p>
             </button>
 
-            {/* 本月日记列表 */}
-            <p className="text-xs font-medium text-slate-400 mb-2">{today.slice(0, 7)} 的日记</p>
-            {list.length === 0 ? (
+            {/* 周归档卡 */}
+            {weeks.length === 0 ? (
               <div className="rounded-xl bg-white p-6 text-sm text-slate-400 text-center shadow-sm">
-                本月还没有日记
+                还没有日记，写下第一篇吧
               </div>
             ) : (
-              <div className="space-y-2">
-                {list
-                  .filter((d) => d.date !== today)
-                  .map((d) => (
-                    <button
-                      key={d.date}
-                      onClick={() => openDate(d.date)}
-                      className="w-full rounded-xl bg-white p-3 shadow-sm text-left active:bg-slate-50"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-slate-700">
-                          {d.date} {d.mood}
-                        </span>
-                        {!!d.has_analysis && (
-                          <span className="text-xs text-indigo-400">🤖 已评价</span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-400 mt-1 truncate">{d.preview}</p>
-                    </button>
-                  ))}
+              <div className="space-y-3">
+                {weeks.map((w) => (
+                  <button
+                    key={w.weekStart}
+                    onClick={() => openWeek(w)}
+                    className="w-full rounded-2xl bg-white p-4 shadow-sm text-left active:bg-slate-50"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-slate-700">
+                        🗓 {w.weekStart.slice(5)} ~ {w.weekEnd.slice(5)}
+                      </span>
+                      <span className="text-xs text-slate-400">{w.diaries.length} 篇 →</span>
+                    </div>
+                    {w.summary && (
+                      <p className="text-xs text-slate-400 mt-2 line-clamp-2">
+                        🤖 {w.summary.replace(/[#*`>\\n]/g, " ").slice(0, 60)}…
+                      </p>
+                    )}
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -167,19 +235,78 @@ export default function Diary() {
     );
   }
 
-  // ---------- 写作/详情视图 ----------
+  // ---------- 周详情视图（AI 总结 + 一周归档） ----------
+  if (view === "week" && week) {
+    return (
+      <div className="fixed inset-0 flex flex-col bg-slate-50">
+        <NavHeader title={`${week.weekStart.slice(5)} ~ ${week.weekEnd.slice(5)}`} />
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-md p-4 pb-24">
+            <button onClick={() => setView("list")} className="text-sm text-slate-400 mb-3">
+              ← 日记本
+            </button>
+
+            {/* AI 周总结 */}
+            {week.summary ? (
+              <div className="rounded-2xl bg-white p-4 shadow-sm mb-4">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm font-bold text-slate-700">🤖 本周总结</p>
+                  <button
+                    onClick={summarizeWeek}
+                    disabled={summarizing}
+                    className="text-xs text-indigo-400"
+                  >
+                    {summarizing ? "生成中…" : "🔄 重新生成"}
+                  </button>
+                </div>
+                <div className="text-sm text-slate-600 leading-relaxed">
+                  <Markdown>{week.summary}</Markdown>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-white p-6 shadow-sm text-center mb-4">
+                <p className="text-slate-400 text-sm mb-3">本周还没有 AI 总结</p>
+                <button
+                  onClick={summarizeWeek}
+                  disabled={summarizing}
+                  className="rounded-lg bg-indigo-500 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-600 disabled:opacity-50"
+                >
+                  {summarizing ? "🤖 生成中…" : "🤖 生成本周总结"}
+                </button>
+              </div>
+            )}
+
+            {/* 一周归档 */}
+            <p className="text-xs font-medium text-slate-400 mb-2">本周归档（{week.diaries.length} 篇）</p>
+            <div className="space-y-2">
+              {week.diaries.map((d) => (
+                <button
+                  key={d.date}
+                  onClick={() => openDate(d.date)}
+                  className="w-full rounded-xl bg-white p-3 shadow-sm text-left active:bg-slate-50"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-slate-700">
+                      {d.date} {d.mood}
+                    </span>
+                    {!!d.has_analysis && <span className="text-xs text-indigo-400">🤖 已评价</span>}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1 truncate">{d.preview}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // ---------- 写作/详情视图（无返回按钮） ----------
   return (
     <div className="fixed inset-0 flex flex-col bg-slate-50">
       <NavHeader title={writeDate === today ? "今天的日记" : `${writeDate} 的日记`} />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-md p-4 pb-24">
-          <button
-            onClick={() => { setView("list"); loadList(); }}
-            className="text-sm text-slate-400 mb-3"
-          >
-            ← 日记列表
-          </button>
-
           {/* 心情选择 */}
           <div className="flex gap-2 mb-3">
             {MOODS.map((m) => (
@@ -195,7 +322,6 @@ export default function Diary() {
             ))}
           </div>
 
-          {/* 正文编辑 */}
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -204,7 +330,6 @@ export default function Diary() {
             className="w-full rounded-xl bg-white p-4 text-sm leading-relaxed shadow-sm outline-none focus:ring-2 focus:ring-indigo-200 resize-none"
           />
 
-          {/* 保存 */}
           <button
             onClick={save}
             disabled={saving}
@@ -237,7 +362,6 @@ export default function Diary() {
                 </div>
               )}
 
-              {/* 迭代：补充调整方向重新生成（已有评价时显示） */}
               {detail.ai_analysis && (
                 <div className="mt-3 rounded-2xl bg-indigo-50/60 p-4">
                   <p className="text-xs font-medium text-indigo-500 mb-2">

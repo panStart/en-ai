@@ -782,19 +782,18 @@ function makeToolExecutor(userId: number) {
 
 // ---------- 日记（需登录） ----------
 
-// GET /api/diaries?month=YYYY-MM → 某月日记列表（日历/列表页用）
+// GET /api/diaries → 日记列表（全量，前端按周分组归档）
 router.get("/diaries", authRequired, async (ctx) => {
-  const month = (ctx.query.month as string) ?? bjDateStr().slice(0, 7);
   const [rows] = await pool.query(
     `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, mood,
             LEFT(content, 80) AS preview,
             ai_analysis IS NOT NULL AND ai_analysis <> '' AS has_analysis
      FROM diaries
-     WHERE user_id = ? AND DATE_FORMAT(diary_date, '%Y-%m') = ?
+     WHERE user_id = ?
      ORDER BY diary_date DESC`,
-    [ctx.state.userId, month]
+    [ctx.state.userId]
   );
-  ctx.body = { month, diaries: rows };
+  ctx.body = { diaries: rows };
 });
 
 // GET /api/diaries/:date → 某天日记详情
@@ -812,6 +811,87 @@ router.get("/diaries/:date", authRequired, async (ctx) => {
     return;
   }
   ctx.body = { diary: r };
+});
+
+// GET /api/diaries/week-summary?week_start= → 某周的 AI 总结（缓存读取）
+router.get("/diaries/week-summary", authRequired, async (ctx) => {
+  const weekStart = ctx.query.week_start as string;
+  if (!weekStart) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 week_start" };
+    return;
+  }
+  const [rows] = await pool.query(
+    "SELECT summary FROM weekly_summaries WHERE user_id = ? AND week_start = ?",
+    [ctx.state.userId, weekStart]
+  );
+  const r = (rows as Array<{ summary: string }>)[0];
+  ctx.body = { week_start: weekStart, summary: r?.summary ?? null };
+});
+
+// POST /api/diaries/week-summary → 生成某周 AI 总结 { week_start }
+// 聚合该周所有日记喂 LLM，生成后存 weekly_summaries 缓存
+router.post("/diaries/week-summary", authRequired, aiRateLimit, async (ctx) => {
+  const body = (ctx.request.body ?? {}) as { week_start?: string };
+  const weekStart = body.week_start;
+  if (!weekStart) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 week_start" };
+    return;
+  }
+  if (!aiConfigured()) {
+    ctx.status = 503;
+    ctx.body = { error: "AI 服务未配置" };
+    return;
+  }
+  // 拉该周日记（week_start ~ +6 天）
+  const start = new Date(weekStart + "T00:00:00Z");
+  const end = new Date(start.getTime() + 6 * 24 * 3600 * 1000);
+  const fmt = (d: Date) =>
+    `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  const [rows] = await pool.query(
+    `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, mood, content
+     FROM diaries WHERE user_id = ? AND diary_date BETWEEN ? AND ?
+     ORDER BY diary_date`,
+    [ctx.state.userId, fmt(start), fmt(end)]
+  );
+  const diaries = rows as Array<{ date: string; mood: string; content: string }>;
+  if (diaries.length === 0) {
+    ctx.status = 400;
+    ctx.body = { error: "该周没有日记" };
+    return;
+  }
+
+  const diaryText = diaries
+    .map((d) => `【${d.date} ${d.mood}】
+${d.content.slice(0, 800)}`)
+    .join("\n\n");
+  const system = `你是日记分析助手。基于用户一周（${weekStart} 起）的全部日记，写一份周总结：
+1. 这一周的状态主线（情绪起伏、关键事件）
+2. 学习/成长方面的收获
+3. 1-2 条温和的建议
+用中文，markdown，400 字以内，语气真诚温和。只依据日记内容，不编造。`;
+
+  try {
+    const { reply } = await agentLoop(
+      [
+        { role: "system", content: system },
+        { role: "user", content: diaryText },
+      ] as AgentMsg[],
+      [],
+      async () => ({})
+    );
+    await pool.query(
+      `INSERT INTO weekly_summaries (user_id, week_start, summary) VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE summary = VALUES(summary)`,
+      [ctx.state.userId, weekStart, reply.slice(0, 4000)]
+    );
+    ctx.body = { week_start: weekStart, summary: reply };
+  } catch (e) {
+    console.error("[diary] 周总结失败:", (e as Error).message);
+    ctx.status = 502;
+    ctx.body = { error: "AI 服务暂时不可用，请稍后再试" };
+  }
 });
 
 // POST /api/diaries → 保存日记 { date, content, mood }（每天一篇，UPSERT）
