@@ -31,10 +31,10 @@ const SCHEMES = {
   orange: ["bg-slate-100", "bg-amber-200", "bg-orange-400", "bg-orange-500", "bg-orange-600"],
   indigo: ["bg-slate-100", "bg-indigo-200", "bg-indigo-400", "bg-indigo-600", "bg-indigo-700"],
 } as const;
-const TODAY_RING = {
-  green: "ring-emerald-400",
-  orange: "ring-orange-500",
-  indigo: "ring-indigo-400",
+const TODAY_BG = {
+  green: "bg-indigo-500",
+  orange: "bg-indigo-500",
+  indigo: "bg-rose-400",
 } as const;
 
 export default function MiniHeatmap({
@@ -93,8 +93,8 @@ export default function MiniHeatmap({
                     onCellClick(c.date);
                   }}
                   className={`w-full aspect-square rounded-[2px] ${
-                    colors[Math.min(c.level, 4)]
-                  } ${c.today ? `ring-2 ring-offset-1 ${TODAY_RING[scheme]}` : ""} ${onCellClick ? "cursor-pointer" : ""}`}
+                    c.today ? TODAY_BG[scheme] : colors[Math.min(c.level, 4)]
+                  } ${onCellClick ? "cursor-pointer" : ""}`}
                 />
               ))}
             </div>
