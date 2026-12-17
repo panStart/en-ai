@@ -320,7 +320,7 @@ export default function Diary() {
         <NavHeader title={`第${isoWeek(week.weekStart)}W`} onBack={() => setView("list")} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md p-4 pb-24">
-            {/* AI 周总结 */}
+            {/* AI 周总结：一周写满（7天）才显示生成入口 */}
             {week.summary ? (
               <div className="rounded-2xl bg-white p-4 shadow-sm mb-4">
                 <div className="flex items-center justify-between mb-2">
@@ -344,7 +344,7 @@ export default function Diary() {
                   <Markdown>{week.summary}</Markdown>
                 </div>
               </div>
-            ) : (
+            ) : week.diaries.length >= 7 ? (
               <div className="rounded-2xl bg-white p-6 shadow-sm text-center mb-4">
                 <p className="text-slate-400 text-sm mb-3">本周还没有 AI 总结</p>
                 <button
@@ -354,6 +354,12 @@ export default function Diary() {
                 >
                   {summarizing ? "🤖 生成中…" : "🤖 生成本周总结"}
                 </button>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-white p-5 shadow-sm text-center mb-4">
+                <p className="text-slate-400 text-sm">
+                  📝 本周已写 <span className="text-indigo-500 font-medium">{week.diaries.length}</span>/7 天，写满一周后可生成 AI 周总结
+                </p>
               </div>
             )}
 
@@ -425,7 +431,7 @@ export default function Diary() {
             </button>
             <button
               onClick={detail?.ai_analysis ? analyze : analyze}
-              disabled={analyzing}
+              disabled={analyzing || !content.trim()}
               className="flex-1 rounded-lg py-3 text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 active:scale-[0.98] disabled:opacity-50"
             >
               {analyzing ? "生成中…" : "✨ AI 评价"}
