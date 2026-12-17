@@ -3,20 +3,10 @@ import { fetchJSON, clearToken } from "./api";
 
 export default function Profile() {
   const [username, setUsername] = useState("");
-  const [reviews, setReviews] = useState<Review[] | null>(null);
-  const [noteCount, setNoteCount] = useState(0); // 卡片涂鸦笔记数
 
   useEffect(() => {
     fetchJSON<{ username: string }>("/api/me").then((d) => setUsername(d.username));
-    fetchJSON<{ records: Review[] }>("/api/reviews?limit=100").then((d) => setReviews(d.records));
-    // 笔记总数 = 卡片涂鸦 + AI对话
-    fetchJSON<{ notes: unknown[] }>("/api/notes/list")
-      .then((d) => setNoteCount(d.notes.length))
-      .catch(() => {});
   }, []);
-
-  const passList = reviews?.filter((r) => r.result === "pass") ?? [];
-  const failList = reviews?.filter((r) => r.result === "fail") ?? [];
 
   return (
     <div className="mx-auto max-w-md px-4 py-6">
