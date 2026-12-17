@@ -295,7 +295,7 @@ export default function Diary() {
   if (view === "week" && week) {
     return (
       <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
-        <NavHeader title={`${week.weekStart.slice(5)} ~ ${week.weekEnd.slice(5)}`} />
+        <NavHeader title={`第${isoWeek(week.weekStart)}W`} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md p-4 pb-24">
             {/* AI 周总结 */}
