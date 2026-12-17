@@ -54,7 +54,11 @@ export default function AnalysisView({ text }: { text: string }) {
 
   // 解析失败（无任何段落结构）→ 原样 Markdown
   if (sections.length === 0) {
-    return <Markdown>{text}</Markdown>;
+    return (
+      <div className="text-base">
+        <Markdown>{text}</Markdown>
+      </div>
+    );
   }
 
   return (
@@ -66,13 +70,13 @@ export default function AnalysisView({ text }: { text: string }) {
             <div key={i}>
               <button
                 onClick={() => setRqOpen(!rqOpen)}
-                className="w-full flex items-center gap-2 text-xs text-slate-400 bg-slate-50 rounded-lg px-3 py-2"
+                className="w-full flex items-center gap-2 text-sm text-slate-400 bg-slate-50 rounded-lg px-3 py-2"
               >
                 <span>{rqSummary(sec.body) || "记录质量"}</span>
                 <span className="ml-auto">{rqOpen ? "收起 ▲" : "详情 ▼"}</span>
               </button>
               {rqOpen && (
-                <div className="mt-1.5 text-xs text-slate-500 leading-relaxed">
+                <div className="mt-1.5 text-sm text-slate-500 leading-relaxed">
                   <Markdown>{sec.body}</Markdown>
                 </div>
               )}
@@ -88,7 +92,7 @@ export default function AnalysisView({ text }: { text: string }) {
               className="rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 p-3.5 text-white"
             >
               <p className="text-xs font-medium text-indigo-100 mb-1">✨ {sec.title}</p>
-              <div className="text-sm leading-relaxed">
+              <div className="text-base leading-relaxed">
                 <Markdown>{sec.body.trim()}</Markdown>
               </div>
             </div>
@@ -99,8 +103,8 @@ export default function AnalysisView({ text }: { text: string }) {
         if (/小行动|微行动/.test(sec.title)) {
           return (
             <div key={i} className="rounded-xl bg-emerald-50 p-3.5">
-              <p className="text-xs font-bold text-emerald-600 mb-1.5">🎯 {sec.title}</p>
-              <div className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm font-bold text-emerald-600 mb-1.5">🎯 {sec.title}</p>
+              <div className="text-base text-slate-600 leading-relaxed">
                 <Markdown>{sec.body.trim()}</Markdown>
               </div>
             </div>
@@ -110,8 +114,8 @@ export default function AnalysisView({ text }: { text: string }) {
         // 其他分节：普通样式
         return (
           <div key={i}>
-            <p className="text-xs font-bold text-slate-500 mb-1">{sec.title}</p>
-            <div className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm font-bold text-slate-500 mb-1">{sec.title}</p>
+            <div className="text-base text-slate-600 leading-relaxed">
               <Markdown>{sec.body.trim()}</Markdown>
             </div>
           </div>

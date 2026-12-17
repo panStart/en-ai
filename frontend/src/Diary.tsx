@@ -6,6 +6,17 @@ import { ListSkeleton } from "./Skeleton";
 import { fetchJSON } from "./api";
 import NavHeader from "./NavHeader";
 
+// 日记写作模板占位（暗纹）：引导记录事实/情绪/想法/行为/观察
+const DIARY_PLACEHOLDER = `1. 事实：今天发生了什么（1-3件，具体到人/事/行为）
+2. 情绪/能量：情绪词 + 强度0-10 + 能量高/中/低
+3. 想法/反应：我当时怎么想的（尽量写原话）
+4. 行为/结果：我做了什么、没做什么、结果如何
+5. 自我观察：我注意到自己什么（一个模式/矛盾/选择）
+可选：
+6. 关系/边界：和伴侣/同事/家人互动中的需求或边界
+7. 目标进展：职业成长/心情/生活推进或卡点
+8. 明日一件事：只写1件最小行动`;
+
 type DiaryListItem = {
   date: string;
   mood: string;
@@ -312,7 +323,7 @@ export default function Diary() {
                     {summarizing ? "生成中…" : "🔄 重新生成"}
                   </button>
                 </div>
-                <div className="text-sm text-slate-600 leading-relaxed">
+                <div className="text-base text-slate-600 leading-relaxed">
                   <Markdown>{week.summary}</Markdown>
                 </div>
               </div>
@@ -381,7 +392,7 @@ export default function Diary() {
           </div>
 
           {/* 富文本编辑器（自定义，样式统一） */}
-          <RichEditor value={content} onChange={(v) => { setContent(v); setSaved(false); }} />
+          <RichEditor value={content} onChange={(v) => { setContent(v); setSaved(false); }} placeholder={DIARY_PLACEHOLDER} />
 
           <div className="flex gap-2 mt-3">
             <button

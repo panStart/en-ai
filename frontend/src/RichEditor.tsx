@@ -1,5 +1,10 @@
 import { useEffect, useRef } from "react";
 
+// 判断编辑区内容是否"视觉为空"（清空后浏览器常残留 <br>/空块，:empty 选择器不认）
+function isVisuallyEmpty(html: string): boolean {
+  return html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim() === "";
+}
+
 // 自定义富文本编辑器：contenteditable + execCommand，样式完全自控
 // 输出 HTML（与旧 Quill 数据兼容）
 export default function RichEditor({
@@ -16,9 +21,10 @@ export default function RichEditor({
   // 外部加载内容（切换日记时）同步到编辑区（非聚焦时，避免打断输入）
   useEffect(() => {
     const el = ref.current;
-    if (el && document.activeElement !== el && el.innerHTML !== value) {
-      el.innerHTML = value || "";
-    }
+    if (!el || document.activeElement === el) return;
+    // 残留 <br>/空块归一化为真正空，确保 :empty 占位暗纹生效
+    const normalized = value && !isVisuallyEmpty(value) ? value : "";
+    if (el.innerHTML !== normalized) el.innerHTML = normalized;
   }, [value]);
 
   const exec = (cmd: string, val?: string) => {
@@ -90,7 +96,13 @@ export default function RichEditor({
         ref={ref}
         contentEditable
         suppressContentEditableWarning
-        onInput={() => ref.current && onChange(ref.current.innerHTML)}
+        onInput={() => {
+          const el = ref.current;
+          if (!el) return;
+          // 清空后浏览器常残留 <br>，归一化为真正空以触发 :empty 占位暗纹
+          if (isVisuallyEmpty(el.innerHTML)) el.innerHTML = "";
+          onChange(el.innerHTML);
+        }}
         data-placeholder={placeholder}
         className="re-editor"
       />
