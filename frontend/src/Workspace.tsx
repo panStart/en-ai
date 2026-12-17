@@ -107,6 +107,7 @@ export default function Workspace() {
               <MiniHeatmap
                 scheme="orange"
                 cells={buildHeatmapData((d) => (diaryDates.has(d) ? 3 : 0), 12)}
+                onCellClick={(d) => (window.location.href = `/diary?date=${d}`)}
               />
               <p className="text-xs text-slate-400 mt-2">本月已记录 {diary.streak} 天</p>
             </div>
@@ -149,7 +150,11 @@ export default function Workspace() {
               </div>
               {/* 学习热力图（GitHub 风格矩阵，绿色分级） */}
               <div className="mt-4">
-                <MiniHeatmap scheme="green" cells={buildHeatmapData(learn.levelOf, 12)} />
+                <MiniHeatmap
+                  scheme="green"
+                  cells={buildHeatmapData(learn.levelOf, 12)}
+                  onCellClick={(d) => (window.location.href = `/review?date=${d}`)}
+                />
               </div>
             </>
           )}

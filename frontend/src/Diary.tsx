@@ -107,6 +107,12 @@ export default function Diary() {
       .catch(() => {});
   };
   useEffect(loadList, []);
+  // URL ?date= 直达某天（工作台热力图点进来）
+  useEffect(() => {
+    const d = new URLSearchParams(window.location.search).get("date");
+    if (d) openDate(d);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 打开某天详情
   const openDate = async (date: string) => {

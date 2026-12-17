@@ -35,9 +35,11 @@ const SCHEMES = {
 export default function MiniHeatmap({
   cells,
   scheme = "green",
+  onCellClick,
 }: {
   cells: HeatmapCell[];
   scheme?: keyof typeof SCHEMES;
+  onCellClick?: (date: string) => void;
 }) {
   const colors = SCHEMES[scheme];
   const weeks = Math.ceil(cells.length / 7);
@@ -83,9 +85,15 @@ export default function MiniHeatmap({
                 <div
                   key={c.date}
                   title={c.date}
+                  onClick={(e) => {
+                    if (!onCellClick) return;
+                    e.preventDefault();
+                    e.stopPropagation(); // 阻止冒泡到卡片链接
+                    onCellClick(c.date);
+                  }}
                   className={`w-full aspect-square rounded-[2px] ${
                     colors[Math.min(c.level, 4)]
-                  } ${c.today ? "ring-1 ring-slate-400" : ""}`}
+                  } ${c.today ? "ring-1 ring-slate-400" : ""} ${onCellClick ? "cursor-pointer" : ""}`}
                 />
               ))}
             </div>
