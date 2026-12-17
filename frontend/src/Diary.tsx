@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
 import RichEditor from "./RichEditor";
+import { ListSkeleton } from "./Skeleton";
 import { fetchJSON } from "./api";
 import NavHeader from "./NavHeader";
 
@@ -242,8 +243,10 @@ export default function Diary() {
               </p>
             </button>
 
-            {/* 周归档卡 */}
-            {weeks.length === 0 ? (
+            {/* 周归档卡（加载骨架） */}
+            {!list.length && weeks.length === 0 ? (
+              <ListSkeleton rows={3} />
+            ) : weeks.length === 0 ? (
               <div className="rounded-xl bg-white p-6 text-sm text-slate-400 text-center shadow-sm">
                 还没有日记，写下第一篇吧
               </div>

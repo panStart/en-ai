@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
 import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
+import { CardSkeleton } from "./Skeleton";
 
 // 工作台：登录后落地页——问候语 + 渐变背景 + 玻璃拟态卡片
 export default function Workspace() {
@@ -83,7 +84,9 @@ export default function Workspace() {
           </p>
         </div>
 
-        {/* 日记本卡 */}
+        {/* 日记本卡（加载骨架） */}
+        {!diary && <CardSkeleton />}
+        {diary && (
         <a
           href="/diary"
           className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white mb-5 active:scale-[0.98] transition-transform"
@@ -113,8 +116,11 @@ export default function Workspace() {
             </div>
           )}
         </a>
+        )}
 
-        {/* 语法书卡 */}
+        {/* 语法书卡（加载骨架） */}
+        {!learn && <CardSkeleton />}
+        {learn && (
         <a
           href="/learn"
           className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white mb-5 active:scale-[0.98] transition-transform"
@@ -159,6 +165,7 @@ export default function Workspace() {
             </>
           )}
         </a>
+        )}
 
         {/* 底部设置入口（浅色文字） */}
         <div className="ws-fade text-center mt-8" style={{ animationDelay: "240ms" }}>
