@@ -3,8 +3,15 @@ import { fetchJSON } from "./api";
 
 type HistoryItem = { id: number; content: string; version: number; created_at: string };
 
-// 提示词维护：日记自我分析教练（修改 + 历史版本）
+// 可维护的提示词列表（与后端 PROMPT_DEFAULTS 对应）
+const PROMPT_TABS = [
+  { name: "diary_coach", label: "每日日记教练" },
+  { name: "weekly_coach", label: "每周总结教练" },
+];
+
+// 提示词维护：每日/每周教练（修改 + 历史版本，版本控制）
 export default function PromptSettings() {
+  const [active, setActive] = useState("diary_coach");
   const [content, setContent] = useState("");
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [isDefault, setIsDefault] = useState(true);
@@ -14,24 +21,24 @@ export default function PromptSettings() {
   const [viewVersion, setViewVersion] = useState<HistoryItem | null>(null);
 
   const load = () => {
-    fetchJSON<{ content: string; version: number; is_default: boolean }>("/api/prompts/diary_coach")
+    fetchJSON<{ content: string; version: number; is_default: boolean }>(`/api/prompts/${active}`)
       .then((d) => {
         setContent(d.content);
         setIsDefault(d.is_default);
         setVersion(d.version);
       })
       .catch(() => {});
-    fetchJSON<{ history: HistoryItem[] }>("/api/prompts/diary_coach/history")
+    fetchJSON<{ history: HistoryItem[] }>(`/api/prompts/${active}/history`)
       .then((d) => setHistory(d.history))
       .catch(() => {});
   };
-  useEffect(load, []);
+  useEffect(load, [active]);
 
   const save = async () => {
     if (!content.trim()) return;
     setSaving(true);
     try {
-      await fetchJSON("/api/prompts/diary_coach", {
+      await fetchJSON(`/api/prompts/${active}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
@@ -54,7 +61,27 @@ export default function PromptSettings() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-5 pb-10">
-      <p className="text-sm text-slate-500 mb-3">日记自我分析教练</p>
+      {/* 每日/每周切换 */}
+      <div className="flex gap-2 mb-3">
+        {PROMPT_TABS.map((t) => (
+          <button
+            key={t.name}
+            onClick={() => {
+              if (t.name === active) return;
+              setActive(t.name);
+              setViewVersion(null);
+              setSaved(false);
+            }}
+            className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
+              active === t.name
+                ? "bg-indigo-500 text-white shadow-sm"
+                : "bg-white text-slate-500 shadow-sm"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
       {/* 编辑器 */}
       <textarea

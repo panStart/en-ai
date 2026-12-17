@@ -35,6 +35,7 @@ type WeekGroup = {
   weekEnd: string; // 周日
   diaries: DiaryListItem[];
   summary: string | null; // 缓存的周总结
+  summaryVersion: number | null; // 周总结所用提示词版本（0=默认）
 };
 
 const MOODS = ["😊", "😌", "😐", "😫", "😤"];
@@ -114,6 +115,7 @@ export default function Diary() {
             weekEnd: addDays(weekStart, 6),
             diaries,
             summary: null,
+            summaryVersion: null,
           }))
           .sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1)); // 新周在前
         setWeeks(groups);
@@ -156,10 +158,10 @@ export default function Diary() {
   // 打开周详情（带出周总结缓存）
   const openWeek = async (w: WeekGroup) => {
     try {
-      const r = await fetchJSON<{ summary: string | null }>(
+      const r = await fetchJSON<{ summary: string | null; prompt_version: number | null }>(
         `/api/diaries/week-summary?week_start=${w.weekStart}`
       );
-      setWeek({ ...w, summary: r.summary });
+      setWeek({ ...w, summary: r.summary, summaryVersion: r.prompt_version });
     } catch {
       setWeek(w);
     }
@@ -171,12 +173,12 @@ export default function Diary() {
     if (!week) return;
     setSummarizing(true);
     try {
-      const r = await fetchJSON<{ summary: string }>("/api/diaries/week-summary", {
+      const r = await fetchJSON<{ summary: string; prompt_version: number }>("/api/diaries/week-summary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ week_start: week.weekStart }),
       });
-      setWeek((w) => (w ? { ...w, summary: r.summary } : w));
+      setWeek((w) => (w ? { ...w, summary: r.summary, summaryVersion: r.prompt_version } : w));
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "生成失败");
     } finally {
@@ -314,7 +316,14 @@ export default function Diary() {
             {week.summary ? (
               <div className="rounded-2xl bg-white p-4 shadow-sm mb-4">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm font-bold text-slate-700">✨ 本周总结</p>
+                  <p className="text-sm font-bold text-slate-700">
+                    ✨ 本周总结
+                    {week.summaryVersion !== null && (
+                      <span className="ml-1.5 text-xs font-normal text-indigo-400">
+                        v{week.summaryVersion}
+                      </span>
+                    )}
+                  </p>
                   <button
                     onClick={summarizeWeek}
                     disabled={summarizing}

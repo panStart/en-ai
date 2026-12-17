@@ -689,6 +689,19 @@ async function getPrompt(
   return r ? { content: r.content, version: r.version } : { content: fallback, version: 0 };
 }
 
+// 周总结教练默认提示词（v0，与每日教练同在 prompts 表可维护）
+const DEFAULT_WEEKLY_PROMPT = `你是日记分析助手。基于用户一周的全部日记，写一份周总结：
+1. 这一周的状态主线（情绪起伏、关键事件）
+2. 学习/成长方面的收获
+3. 1-2 条温和的建议
+用中文，markdown，400 字以内，语气真诚温和。只依据日记内容，不编造。`;
+
+// 提示词注册表：name → 默认提示词（:name 路由用，未知 name 404）
+const PROMPT_DEFAULTS: Record<string, string> = {
+  diary_coach: DEFAULT_DIARY_COACH_PROMPT,
+  weekly_coach: DEFAULT_WEEKLY_PROMPT,
+};
+
 // ---------- AI Agent 工具（function calling：模型自主查学习数据） ----------
 
 const AI_TOOLS: ToolDef[] = [
@@ -955,11 +968,11 @@ router.get("/diaries/week-summary", authRequired, async (ctx) => {
     return;
   }
   const [rows] = await pool.query(
-    "SELECT summary FROM weekly_summaries WHERE user_id = ? AND week_start = ?",
+    "SELECT summary, prompt_version FROM weekly_summaries WHERE user_id = ? AND week_start = ?",
     [ctx.state.userId, weekStart]
   );
-  const r = (rows as Array<{ summary: string }>)[0];
-  ctx.body = { week_start: weekStart, summary: r?.summary ?? null };
+  const r = (rows as Array<{ summary: string; prompt_version: number }>)[0];
+  ctx.body = { week_start: weekStart, summary: r?.summary ?? null, prompt_version: r?.prompt_version ?? null };
 });
 
 // POST /api/diaries/week-summary → 生成某周 AI 总结 { week_start }
@@ -999,27 +1012,28 @@ router.post("/diaries/week-summary", authRequired, aiRateLimit, async (ctx) => {
     .map((d) => `【${d.date} ${d.mood}】
 ${d.content.slice(0, 800)}`)
     .join("\n\n");
-  const system = `你是日记分析助手。基于用户一周（${weekStart} 起）的全部日记，写一份周总结：
-1. 这一周的状态主线（情绪起伏、关键事件）
-2. 学习/成长方面的收获
-3. 1-2 条温和的建议
-用中文，markdown，400 字以内，语气真诚温和。只依据日记内容，不编造。`;
+  // 周总结提示词可维护（prompts 表，weekly_coach），周期+日记作为用户输入喂给模板
+  const prompt = await getPrompt(ctx.state.userId, "weekly_coach", DEFAULT_WEEKLY_PROMPT);
+  const userMessage = `周期：${weekStart} ~ ${fmt(end)}
+
+本周日记：
+${diaryText}`;
 
   try {
     const { reply } = await agentLoop(
       [
-        { role: "system", content: system },
-        { role: "user", content: diaryText },
+        { role: "system", content: prompt.content },
+        { role: "user", content: userMessage },
       ] as AgentMsg[],
       [],
       async () => ({})
     );
     await pool.query(
-      `INSERT INTO weekly_summaries (user_id, week_start, summary) VALUES (?, ?, ?)
-       ON DUPLICATE KEY UPDATE summary = VALUES(summary)`,
-      [ctx.state.userId, weekStart, reply.slice(0, 4000)]
+      `INSERT INTO weekly_summaries (user_id, week_start, summary, prompt_version) VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE summary = VALUES(summary), prompt_version = VALUES(prompt_version)`,
+      [ctx.state.userId, weekStart, reply.slice(0, 4000), prompt.version]
     );
-    ctx.body = { week_start: weekStart, summary: reply };
+    ctx.body = { week_start: weekStart, summary: reply, prompt_version: prompt.version };
   } catch (e) {
     console.error("[diary] 周总结失败:", (e as Error).message);
     ctx.status = 502;
@@ -1027,16 +1041,47 @@ ${d.content.slice(0, 800)}`)
   }
 });
 
-// ---------- 提示词维护（需登录） ----------
+// ---------- 提示词维护（需登录）：/api/prompts/:name（diary_coach / weekly_coach） ----------
 
-// GET /api/prompts/diary_coach → 当前提示词（自定义优先，否则默认）
-router.get("/prompts/diary_coach", authRequired, async (ctx) => {
-  const p = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
-  ctx.body = { name: "diary_coach", content: p.content, version: p.version, is_default: p.version === 0 };
+// GET /api/prompts/:name/history → 修改历史（最近 20 版）
+router.get("/prompts/:name/history", authRequired, async (ctx) => {
+  const name = ctx.params.name;
+  if (PROMPT_DEFAULTS[name] === undefined) {
+    ctx.status = 404;
+    ctx.body = { error: "未知提示词" };
+    return;
+  }
+  const [rows] = await pool.query(
+    `SELECT id, content, version, created_at FROM prompt_history
+     WHERE user_id = ? AND name = ?
+     ORDER BY created_at DESC LIMIT 20`,
+    [ctx.state.userId, name]
+  );
+  ctx.body = { history: rows };
 });
 
-// PUT /api/prompts/diary_coach → 保存修改（存表 + 插历史）
-router.put("/prompts/diary_coach", authRequired, async (ctx) => {
+// GET /api/prompts/:name → 当前提示词（自定义优先，否则默认）
+router.get("/prompts/:name", authRequired, async (ctx) => {
+  const name = ctx.params.name;
+  const def = PROMPT_DEFAULTS[name];
+  if (def === undefined) {
+    ctx.status = 404;
+    ctx.body = { error: "未知提示词" };
+    return;
+  }
+  const p = await getPrompt(ctx.state.userId, name, def);
+  ctx.body = { name, content: p.content, version: p.version, is_default: p.version === 0 };
+});
+
+// PUT /api/prompts/:name → 保存修改（存表 + 插历史）
+router.put("/prompts/:name", authRequired, async (ctx) => {
+  const name = ctx.params.name;
+  const def = PROMPT_DEFAULTS[name];
+  if (def === undefined) {
+    ctx.status = 404;
+    ctx.body = { error: "未知提示词" };
+    return;
+  }
   const body = (ctx.request.body ?? {}) as { content?: string };
   const content = (body.content ?? "").trim();
   if (!content || content.length > 8000) {
@@ -1045,29 +1090,18 @@ router.put("/prompts/diary_coach", authRequired, async (ctx) => {
     return;
   }
   // 版本号 = 当前版本 + 1（首次自定义从 1 开始）
-  const cur = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
+  const cur = await getPrompt(ctx.state.userId, name, def);
   const nextVersion = cur.version + 1;
   await pool.query(
-    `INSERT INTO prompts (user_id, name, content, version) VALUES (?, 'diary_coach', ?, ?)
+    `INSERT INTO prompts (user_id, name, content, version) VALUES (?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE content = VALUES(content), version = VALUES(version)`,
-    [ctx.state.userId, content, nextVersion]
+    [ctx.state.userId, name, content, nextVersion]
   );
   await pool.query(
-    "INSERT INTO prompt_history (user_id, name, content, version) VALUES (?, 'diary_coach', ?, ?)",
-    [ctx.state.userId, content, nextVersion]
+    "INSERT INTO prompt_history (user_id, name, content, version) VALUES (?, ?, ?, ?)",
+    [ctx.state.userId, name, content, nextVersion]
   );
   ctx.body = { ok: true, version: nextVersion };
-});
-
-// GET /api/prompts/diary_coach/history → 修改历史（最近 20 版）
-router.get("/prompts/diary_coach/history", authRequired, async (ctx) => {
-  const [rows] = await pool.query(
-    `SELECT id, content, version, created_at FROM prompt_history
-     WHERE user_id = ? AND name = 'diary_coach'
-     ORDER BY created_at DESC LIMIT 20`,
-    [ctx.state.userId]
-  );
-  ctx.body = { history: rows };
 });
 
 // GET /api/diaries/:date/analyses → 该天 AI 评价历史版本
