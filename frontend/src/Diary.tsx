@@ -285,7 +285,7 @@ export default function Diary() {
   if (view === "week" && week) {
     return (
       <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
-        <NavHeader title={`第${isoWeek(week.weekStart)}W`} />
+        <NavHeader title={`第${isoWeek(week.weekStart)}W`} onBack={() => setView("list")} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md p-4 pb-24">
             {/* AI 周总结 */}
@@ -346,7 +346,10 @@ export default function Diary() {
   // ---------- 写作/详情视图（无返回按钮） ----------
   return (
     <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
-      <NavHeader title={writeDate === today ? "今天的日记" : `${writeDate} 的日记`} />
+      <NavHeader
+        title={writeDate === today ? "今天的日记" : `${writeDate} 的日记`}
+        onBack={() => setView(week && week.diaries.some((d) => d.date === writeDate) ? "week" : "list")}
+      />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-md p-4 pb-24">
           {/* 心情选择 */}
