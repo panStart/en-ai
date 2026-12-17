@@ -38,6 +38,21 @@ router.get("/health", async (ctx) => {
 
 const todayStr = () => bjDateStr(); // 北京时间"今天"（容器是 UTC，见 time.ts）
 
+// 归一化 AI 评价输出：去掉 bullet/number 前缀，统一为段落格式
+// 让前端始终走自由文本渲染模式，避免格式不稳定（有时带-有时不带）
+function normalizeAnalysis(text: string): string {
+  return text
+    .split("\n")
+    .map((line) =>
+      line
+        .replace(/^\s*[-*•]\s+/, "") // 去 bullet 前缀
+        .replace(/^\s*\d+[.、)]\s+/, "") // 去编号前缀
+    )
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n") // 合并多余空行
+    .trim();
+}
+
 // 登录/注册专用严格限流：每 IP 每 10 分钟最多 10 次
 // 防密码暴力破解（爆破需要上千次尝试，10 次直接封死）
 const authRateLimit = rateLimit({
@@ -1080,12 +1095,13 @@ ${diaryText}`;
       [],
       async () => ({})
     );
+    const normalized = normalizeAnalysis(reply);
     await pool.query(
       `INSERT INTO weekly_summaries (user_id, week_start, summary, prompt_version) VALUES (?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE summary = VALUES(summary), prompt_version = VALUES(prompt_version)`,
-      [ctx.state.userId, weekStart, reply.slice(0, 4000), prompt.version]
+      [ctx.state.userId, weekStart, normalized.slice(0, 4000), prompt.version]
     );
-    ctx.body = { week_start: weekStart, summary: reply, prompt_version: prompt.version };
+    ctx.body = { week_start: weekStart, summary: normalized, prompt_version: prompt.version };
   } catch (e) {
     console.error("[diary] 周总结失败:", (e as Error).message);
     ctx.status = 502;
@@ -1250,16 +1266,17 @@ ${diary.content}`;
 
   try {
     const { reply } = await agentLoop(messages, [], async () => ({}));
+    const normalized = normalizeAnalysis(reply);
     await pool.query(
       "UPDATE diaries SET ai_analysis = ? WHERE user_id = ? AND diary_date = ?",
-      [reply.slice(0, 4000), ctx.state.userId, date]
+      [normalized.slice(0, 4000), ctx.state.userId, date]
     );
     // 存历史版本（每次生成/重新生成都留档）
     await pool.query(
       "INSERT INTO diary_analyses (user_id, diary_date, content, guidance, prompt_version) VALUES (?, ?, ?, ?, ?)",
-      [ctx.state.userId, date, reply.slice(0, 4000), (body.guidance ?? "").slice(0, 300), prompt.version]
+      [ctx.state.userId, date, normalized.slice(0, 4000), (body.guidance ?? "").slice(0, 300), prompt.version]
     );
-    ctx.body = { analysis: reply };
+    ctx.body = { analysis: normalized };
   } catch (e) {
     console.error("[diary] AI 评价失败:", (e as Error).message);
     ctx.status = 502;
