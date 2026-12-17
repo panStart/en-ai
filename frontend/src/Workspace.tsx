@@ -4,7 +4,10 @@ import { fetchJSON } from "./api";
 // 工作台：登录后落地页——问候语 + 渐变背景 + 玻璃拟态卡片
 export default function Workspace() {
   const [username, setUsername] = useState("");
-  const [learn, setLearn] = useState<{ done: number; total: number; streak: number } | null>(null);
+  const [learn, setLearn] = useState<{
+    done: number; total: number; streak: number;
+    passed: number; reviewed: number; learnedDates: Set<string>;
+  } | null>(null);
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
   const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set());
 
@@ -16,12 +19,21 @@ export default function Workspace() {
     Promise.all([
       fetchJSON<{ currentIndex: number }>("/api/progress"),
       fetchJSON<{ date: string; tips: unknown[] }>("/api/daily"),
-      fetchJSON<{ streak: number }>("/api/calendar"),
+      fetchJSON<{ stats: Array<{ stat_date: string; passed_count: number; reviewed_count: number }>; streak: number }>("/api/calendar"),
     ])
       .then(([p, d, c]) => {
-        setLearn({ done: Math.min(p.currentIndex, d.tips.length), total: d.tips.length, streak: c.streak });
+        const passed = c.stats.reduce((sum, x) => sum + x.passed_count, 0);
+        const reviewed = c.stats.reduce((sum, x) => sum + x.reviewed_count, 0);
+        setLearn({
+          done: Math.min(p.currentIndex, d.tips.length),
+          total: d.tips.length,
+          streak: c.streak,
+          passed,
+          reviewed,
+          learnedDates: new Set(c.stats.map((x) => x.stat_date)),
+        });
       })
-      .catch(() => setLearn({ done: 0, total: 5, streak: 0 }));
+      .catch(() => setLearn({ done: 0, total: 5, streak: 0, passed: 0, reviewed: 0, learnedDates: new Set() }));
 
     const today = new Date().toLocaleDateString("sv-SE");
     fetchJSON<{ diaries: Array<{ date: string }> }>(`/api/diaries`)
@@ -74,18 +86,54 @@ export default function Workspace() {
             <span className="text-slate-300 text-xl">›</span>
           </div>
           {learn && (
-            <div className="mt-5">
-              <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-                <span>进度 {learn.done}/{learn.total}</span>
-                <span className="text-orange-400 font-medium">🔥 连续 {learn.streak} 天</span>
+            <>
+              {/* 统计行（嵌入卡内） */}
+              <div className="mt-5 flex items-center gap-3">
+                <span className="text-xs text-slate-500"><b className="text-emerald-500 text-sm">{learn.passed}</b> 通过</span>
+                <span className="text-xs text-slate-500"><b className="text-amber-500 text-sm">{learn.reviewed}</b> 需复习</span>
+                <span className="text-xs text-orange-400 font-medium">🔥 {learn.streak} 天</span>
+                <span className="text-xs text-slate-400 ml-auto">{learn.done}/{learn.total}</span>
               </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+              {/* 进度条（嵌入卡内） */}
+              <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden mt-2">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500"
                   style={{ width: `${(learn.done / Math.max(learn.total, 1)) * 100}%` }}
                 />
               </div>
-            </div>
+              {/* 学习热力图（本月，嵌入卡内） */}
+              <div className="mt-4 grid grid-cols-7 gap-1">
+                {(() => {
+                  const today = new Date().toLocaleDateString("sv-SE");
+                  const [y, m] = today.split("-").map(Number);
+                  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+                  const firstDow = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+                  const cells: React.ReactNode[] = [];
+                  for (let i = 0; i < firstDow; i++) cells.push(<div key={`e${i}`} />);
+                  for (let day = 1; day <= daysInMonth; day++) {
+                    const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                    const learned = learn.learnedDates.has(ds);
+                    const isToday = ds === today;
+                    cells.push(
+                      <div
+                        key={ds}
+                        title={ds}
+                        className={`aspect-square rounded-md text-[9px] flex items-center justify-center font-medium ${
+                          learned
+                            ? "bg-gradient-to-br from-indigo-400 to-purple-400 text-white"
+                            : isToday
+                              ? "bg-white text-indigo-500 ring-2 ring-indigo-200"
+                              : "bg-slate-100 text-slate-300"
+                        }`}
+                      >
+                        {day}
+                      </div>
+                    );
+                  }
+                  return cells;
+                })()}
+              </div>
+            </>
           )}
         </a>
 
