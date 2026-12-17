@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
 import RichEditor from "./RichEditor";
+import AnalysisView from "./AnalysisView";
 import { ListSkeleton } from "./Skeleton";
 import { fetchJSON } from "./api";
 import NavHeader from "./NavHeader";
@@ -445,13 +446,13 @@ export default function Diary() {
                     </div>
                   )}
 
-                  <div className="text-sm text-slate-600 leading-relaxed">
-                    <Markdown>
-                      {viewingVersion
+                  <AnalysisView
+                    text={
+                      viewingVersion
                         ? history.find((h) => h.id === viewingVersion)?.content ?? detail.ai_analysis
-                        : detail.ai_analysis}
-                    </Markdown>
-                  </div>
+                        : detail.ai_analysis
+                    }
+                  />
                 </div>
               ) : (
                 <div className="rounded-2xl bg-white p-6 shadow-sm text-center">
