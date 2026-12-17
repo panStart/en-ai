@@ -675,14 +675,18 @@ RQ总分 = 六维平均分 × 20，保留整数；等级：A≥85，B≥70，C�
 12. 一个反思问题。
 13. 信息缺口：哪些判断证据不足，以后建议多记录什么。`;;
 
-// 获取提示词：用户自定义优先，否则默认
-async function getPrompt(userId: number, name: string, fallback: string): Promise<string> {
+// 获取提示词（含版本号）：用户自定义优先，否则默认（version=0）
+async function getPrompt(
+  userId: number,
+  name: string,
+  fallback: string
+): Promise<{ content: string; version: number }> {
   const [rows] = await pool.query(
-    "SELECT content FROM prompts WHERE user_id = ? AND name = ?",
+    "SELECT content, version FROM prompts WHERE user_id = ? AND name = ?",
     [userId, name]
   );
-  const r = (rows as Array<{ content: string }>)[0];
-  return r?.content ?? fallback;
+  const r = (rows as Array<{ content: string; version: number }>)[0];
+  return r ? { content: r.content, version: r.version } : { content: fallback, version: 0 };
 }
 
 // ---------- AI Agent 工具（function calling：模型自主查学习数据） ----------
@@ -1020,8 +1024,8 @@ ${d.content.slice(0, 800)}`)
 
 // GET /api/prompts/diary_coach → 当前提示词（自定义优先，否则默认）
 router.get("/prompts/diary_coach", authRequired, async (ctx) => {
-  const content = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
-  ctx.body = { name: "diary_coach", content, is_default: content === DEFAULT_DIARY_COACH_PROMPT };
+  const p = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
+  ctx.body = { name: "diary_coach", content: p.content, version: p.version, is_default: p.version === 0 };
 });
 
 // PUT /api/prompts/diary_coach → 保存修改（存表 + 插历史）
@@ -1033,22 +1037,25 @@ router.put("/prompts/diary_coach", authRequired, async (ctx) => {
     ctx.body = { error: "内容不能为空且不超过 8000 字" };
     return;
   }
+  // 版本号 = 当前版本 + 1（首次自定义从 1 开始）
+  const cur = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
+  const nextVersion = cur.version + 1;
   await pool.query(
-    `INSERT INTO prompts (user_id, name, content) VALUES (?, 'diary_coach', ?)
-     ON DUPLICATE KEY UPDATE content = VALUES(content)`,
-    [ctx.state.userId, content]
+    `INSERT INTO prompts (user_id, name, content, version) VALUES (?, 'diary_coach', ?, ?)
+     ON DUPLICATE KEY UPDATE content = VALUES(content), version = VALUES(version)`,
+    [ctx.state.userId, content, nextVersion]
   );
   await pool.query(
-    "INSERT INTO prompt_history (user_id, name, content) VALUES (?, 'diary_coach', ?)",
-    [ctx.state.userId, content]
+    "INSERT INTO prompt_history (user_id, name, content, version) VALUES (?, 'diary_coach', ?, ?)",
+    [ctx.state.userId, content, nextVersion]
   );
-  ctx.body = { ok: true };
+  ctx.body = { ok: true, version: nextVersion };
 });
 
 // GET /api/prompts/diary_coach/history → 修改历史（最近 20 版）
 router.get("/prompts/diary_coach/history", authRequired, async (ctx) => {
   const [rows] = await pool.query(
-    `SELECT id, content, created_at FROM prompt_history
+    `SELECT id, content, version, created_at FROM prompt_history
      WHERE user_id = ? AND name = 'diary_coach'
      ORDER BY created_at DESC LIMIT 20`,
     [ctx.state.userId]
@@ -1059,7 +1066,7 @@ router.get("/prompts/diary_coach/history", authRequired, async (ctx) => {
 // GET /api/diaries/:date/analyses → 该天 AI 评价历史版本
 router.get("/diaries/:date/analyses", authRequired, async (ctx) => {
   const [rows] = await pool.query(
-    `SELECT id, content, guidance, created_at FROM diary_analyses
+    `SELECT id, content, guidance, prompt_version, created_at FROM diary_analyses
      WHERE user_id = ? AND diary_date = ?
      ORDER BY created_at DESC LIMIT 20`,
     [ctx.state.userId, ctx.params.date]
@@ -1107,7 +1114,8 @@ router.post("/diaries/:date/analyze", authRequired, aiRateLimit, async (ctx) => 
     return;
   }
 
-  const system = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
+  const prompt = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
+  const system = prompt.content;
 
   const messages: AgentMsg[] = [
     { role: "system", content: system },
@@ -1135,8 +1143,8 @@ ${diary.content}` },
     );
     // 存历史版本（每次生成/重新生成都留档）
     await pool.query(
-      "INSERT INTO diary_analyses (user_id, diary_date, content, guidance) VALUES (?, ?, ?, ?)",
-      [ctx.state.userId, date, reply.slice(0, 4000), (body.guidance ?? "").slice(0, 300)]
+      "INSERT INTO diary_analyses (user_id, diary_date, content, guidance, prompt_version) VALUES (?, ?, ?, ?, ?)",
+      [ctx.state.userId, date, reply.slice(0, 4000), (body.guidance ?? "").slice(0, 300), prompt.version]
     );
     ctx.body = { analysis: reply };
   } catch (e) {

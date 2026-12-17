@@ -1,22 +1,24 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
 
-type HistoryItem = { id: number; content: string; created_at: string };
+type HistoryItem = { id: number; content: string; version: number; created_at: string };
 
 // 提示词维护：日记自我分析教练（修改 + 历史版本）
 export default function PromptSettings() {
   const [content, setContent] = useState("");
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [isDefault, setIsDefault] = useState(true);
+  const [version, setVersion] = useState(0); // 当前版本号（0=默认版）
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [viewVersion, setViewVersion] = useState<HistoryItem | null>(null);
 
   const load = () => {
-    fetchJSON<{ content: string; is_default: boolean }>("/api/prompts/diary_coach")
+    fetchJSON<{ content: string; version: number; is_default: boolean }>("/api/prompts/diary_coach")
       .then((d) => {
         setContent(d.content);
         setIsDefault(d.is_default);
+        setVersion(d.version);
       })
       .catch(() => {});
     fetchJSON<{ history: HistoryItem[] }>("/api/prompts/diary_coach/history")
@@ -92,7 +94,9 @@ export default function PromptSettings() {
       </div>
 
       {!isDefault && !viewVersion && (
-        <p className="text-xs text-slate-400 mt-2 text-center">已自定义（使用你的修改版）</p>
+        <p className="text-xs text-slate-400 mt-2 text-center">
+          当前版本 <span className="text-indigo-500 font-medium">v{version}</span>（已自定义）
+        </p>
       )}
 
       {/* 修改历史 */}
@@ -110,7 +114,8 @@ export default function PromptSettings() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-slate-700">
-                    {i === 0 ? "最新" : `第 ${history.length - i} 版`}
+                    <span className="text-indigo-500 mr-1.5">v{h.version}</span>
+                    {i === 0 ? "最新" : ""}
                   </span>
                   <span className="text-xs text-slate-400">
                     {new Date(h.created_at).toLocaleString("zh-CN")}

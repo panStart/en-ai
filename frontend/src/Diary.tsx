@@ -76,7 +76,7 @@ export default function Diary() {
   const [guidance, setGuidance] = useState("");
   const [msg, setMsg] = useState("");
   // 评价历史版本
-  const [history, setHistory] = useState<Array<{ id: number; content: string; guidance: string; created_at: string }>>([]);
+  const [history, setHistory] = useState<Array<{ id: number; content: string; guidance: string; prompt_version: number; created_at: string }>>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [viewingVersion, setViewingVersion] = useState<number | null>(null); // 查看的历史版本 id
 
@@ -431,7 +431,10 @@ export default function Diary() {
                               : "bg-slate-50 text-slate-500"
                           }`}
                         >
-                          <span className="font-medium">{i === 0 ? "最新" : `第 ${history.length - i} 版`}</span>
+                          <span className="font-medium">
+                            <span className="text-indigo-500 mr-1">v{h.prompt_version}</span>
+                            {i === 0 ? "最新" : ""}
+                          </span>
                           <span className="text-slate-400 ml-2">{new Date(h.created_at).toLocaleString("zh-CN")}</span>
                           {h.guidance && <span className="text-slate-400 ml-2 truncate">· 方向：{h.guidance.slice(0, 20)}</span>}
                         </button>
