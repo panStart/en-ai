@@ -754,6 +754,21 @@ const AI_TOOLS: ToolDef[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "getDiary",
+      description: "查询用户自己的日记记录。可按日期查某一天，或查最近几天的日记，或按关键词搜索。用于回答「我昨天写了什么」「我上周怎么样」「我有没有记过某事」等涉及日记内容的问题。仅在用户主动提到日记内容时使用，不要主动查询。",
+      parameters: {
+        type: "object",
+        properties: {
+          date: { type: "string", description: "具体日期 YYYY-MM-DD，如 2026-12-16" },
+          days: { type: "number", description: "查最近 N 天（默认 7，最大 30），与 date 二选一" },
+          keyword: { type: "string", description: "按关键词搜索日记内容，如「偷懒」「视频」" },
+        },
+      },
+    },
+  },
 ];
 
 /** 工具执行器：真实查 MySQL（模型只做决策，执行和数据权限在后端） */
@@ -857,6 +872,42 @@ function makeToolExecutor(userId: number) {
         }
         if (!tip) return { error: `未找到匹配「${keyword}」的语法卡片` };
         return { id: tip.id, title: tip.title, level: tip.level, content: tip.content.slice(0, 3000) };
+      }
+
+      case "getDiary": {
+        const date = (args.date as string | undefined)?.trim();
+        const days = Math.min(Number(args.days) || 7, 30);
+        const keyword = (args.keyword as string | undefined)?.trim();
+        // 关键词搜索
+        if (keyword) {
+          const [rows] = await pool.query(
+            `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, mood, content
+             FROM diaries WHERE user_id = ? AND content LIKE ?
+             ORDER BY diary_date DESC LIMIT 10`,
+            [userId, `%${keyword}%`]
+          );
+          const list = rows as Array<Record<string, unknown>>;
+          return { diaries: list, note: list.length === 0 ? "没有匹配的日记" : undefined };
+        }
+        // 指定日期
+        if (date) {
+          const [rows] = await pool.query(
+            `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, mood, content
+             FROM diaries WHERE user_id = ? AND diary_date = ?`,
+            [userId, date]
+          );
+          const list = rows as Array<Record<string, unknown>>;
+          return { diaries: list, note: list.length === 0 ? "该天没有日记" : undefined };
+        }
+        // 默认最近 N 天
+        const [rows] = await pool.query(
+          `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, mood, content
+           FROM diaries WHERE user_id = ?
+           ORDER BY diary_date DESC LIMIT ?`,
+          [userId, days]
+        );
+        const list = rows as Array<Record<string, unknown>>;
+        return { diaries: list, note: list.length === 0 ? "还没有日记" : undefined };
       }
 
       default:
@@ -1159,12 +1210,32 @@ router.post("/diaries/:date/analyze", authRequired, aiRateLimit, async (ctx) => 
   const prompt = await getPrompt(ctx.state.userId, "diary_coach", DEFAULT_DIARY_COACH_PROMPT);
   const system = prompt.content;
 
-  const messages: AgentMsg[] = [
-    { role: "system", content: system },
-    { role: "user", content: `日期：${date}
+  // 昨天的日记作为上下文（今天提到"昨天"时教练能接上）
+  const y = new Date(date + "T00:00:00Z");
+  y.setUTCDate(y.getUTCDate() - 1);
+  const yesterday = `${y.getUTCFullYear()}-${String(y.getUTCMonth() + 1).padStart(2, "0")}-${String(y.getUTCDate()).padStart(2, "0")}`;
+  const [yRows] = await pool.query(
+    "SELECT content FROM diaries WHERE user_id = ? AND diary_date = ?",
+    [ctx.state.userId, yesterday]
+  );
+  const yesterdayContent = ((yRows as Array<{ content: string }>)[0]?.content ?? "").slice(0, 600);
+
+  const userMessage = yesterdayContent
+    ? `日期：${date}
+
+今天的日记：
+${diary.content}
+
+昨天（${yesterday}）的日记（供参考，今天的日记提到"昨天"时可结合上下文）：
+${yesterdayContent}`
+    : `日期：${date}
 
 日记原文：
-${diary.content}` },
+${diary.content}`;
+
+  const messages: AgentMsg[] = [
+    { role: "system", content: system },
+    { role: "user", content: userMessage },
   ];
   // 迭代：带上上一版评价和用户的补充调整方向
   if (body.guidance && diary.ai_analysis) {
