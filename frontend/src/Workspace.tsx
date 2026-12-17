@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
+import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
 
 // 工作台：登录后落地页——问候语 + 渐变背景 + 玻璃拟态卡片
 export default function Workspace() {
@@ -7,6 +8,7 @@ export default function Workspace() {
   const [learn, setLearn] = useState<{
     done: number; total: number; streak: number;
     passed: number; reviewed: number; learnedDates: Set<string>;
+    levelOf: (d: string) => number;
   } | null>(null);
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
   const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set());
@@ -37,9 +39,17 @@ export default function Workspace() {
           passed,
           reviewed,
           learnedDates: new Set(c.stats.map((x) => x.stat_date)),
+          // 学习热力图分级：无=0，有学习但有复习=1(浅绿)，全通过=4(深绿)
+          levelOf: (d: string) => {
+            const st = c.stats.find((x) => x.stat_date === d);
+            if (!st) return 0;
+            const learned = st.passed_count + st.reviewed_count;
+            if (learned === 0) return 0;
+            return st.reviewed_count > 0 ? 1 : 4;
+          },
         });
       })
-      .catch(() => setLearn({ done: 0, total: 5, streak: 0, passed: 0, reviewed: 0, learnedDates: new Set() }));
+      .catch(() => setLearn({ done: 0, total: 5, streak: 0, passed: 0, reviewed: 0, learnedDates: new Set(), levelOf: () => 0 }));
 
     const today = new Date().toLocaleDateString("sv-SE");
     fetchJSON<{ diaries: Array<{ date: string }> }>(`/api/diaries`)
@@ -91,40 +101,13 @@ export default function Workspace() {
             </div>
             <span className="text-slate-300 text-xl">›</span>
           </div>
-          {/* 本月日记热力图 */}
+          {/* 日记热力图（GitHub 风格矩阵） */}
           {diary && (
             <div className="mt-5">
-              <div className="grid grid-cols-7 gap-1">
-                {(() => {
-                  const today = new Date().toLocaleDateString("sv-SE");
-                  const [y, m] = today.split("-").map(Number);
-                  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-                  const firstDow = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-                  const cells: React.ReactNode[] = [];
-                  for (let i = 0; i < firstDow; i++) cells.push(<div key={`e${i}`} />);
-                  for (let day = 1; day <= daysInMonth; day++) {
-                    const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-                    const written = diaryDates.has(ds);
-                    const isToday = ds === today;
-                    cells.push(
-                      <div
-                        key={ds}
-                        title={ds}
-                        className={`aspect-square rounded-md text-[9px] flex items-center justify-center font-medium ${
-                          written
-                            ? "bg-gradient-to-br from-amber-400 to-orange-400 text-white"
-                            : isToday
-                              ? "bg-white text-orange-500 ring-2 ring-orange-300"
-                              : "bg-slate-100 text-slate-300"
-                        }`}
-                      >
-                        {day}
-                      </div>
-                    );
-                  }
-                  return cells;
-                })()}
-              </div>
+              <MiniHeatmap
+                scheme="orange"
+                cells={buildHeatmapData((d) => (diaryDates.has(d) ? 3 : 0), 12)}
+              />
               <p className="text-xs text-slate-400 mt-2">本月已记录 {diary.streak} 天</p>
             </div>
           )}
@@ -164,37 +147,9 @@ export default function Workspace() {
                   style={{ width: `${(learn.done / Math.max(learn.total, 1)) * 100}%` }}
                 />
               </div>
-              {/* 学习热力图（本月，嵌入卡内） */}
-              <div className="mt-4 grid grid-cols-7 gap-1">
-                {(() => {
-                  const today = new Date().toLocaleDateString("sv-SE");
-                  const [y, m] = today.split("-").map(Number);
-                  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-                  const firstDow = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-                  const cells: React.ReactNode[] = [];
-                  for (let i = 0; i < firstDow; i++) cells.push(<div key={`e${i}`} />);
-                  for (let day = 1; day <= daysInMonth; day++) {
-                    const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-                    const learned = learn.learnedDates.has(ds);
-                    const isToday = ds === today;
-                    cells.push(
-                      <div
-                        key={ds}
-                        title={ds}
-                        className={`aspect-square rounded-md text-[9px] flex items-center justify-center font-medium ${
-                          learned
-                            ? "bg-gradient-to-br from-indigo-400 to-purple-400 text-white"
-                            : isToday
-                              ? "bg-white text-indigo-500 ring-2 ring-indigo-200"
-                              : "bg-slate-100 text-slate-300"
-                        }`}
-                      >
-                        {day}
-                      </div>
-                    );
-                  }
-                  return cells;
-                })()}
+              {/* 学习热力图（GitHub 风格矩阵，绿色分级） */}
+              <div className="mt-4">
+                <MiniHeatmap scheme="green" cells={buildHeatmapData(learn.levelOf, 12)} />
               </div>
             </>
           )}
