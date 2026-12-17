@@ -894,6 +894,17 @@ ${d.content.slice(0, 800)}`)
   }
 });
 
+// GET /api/diaries/:date/analyses → 该天 AI 评价历史版本
+router.get("/diaries/:date/analyses", authRequired, async (ctx) => {
+  const [rows] = await pool.query(
+    `SELECT id, content, guidance, created_at FROM diary_analyses
+     WHERE user_id = ? AND diary_date = ?
+     ORDER BY created_at DESC LIMIT 20`,
+    [ctx.state.userId, ctx.params.date]
+  );
+  ctx.body = { analyses: rows };
+});
+
 // POST /api/diaries → 保存日记 { date, content, mood }（每天一篇，UPSERT）
 router.post("/diaries", authRequired, async (ctx) => {
   const body = (ctx.request.body ?? {}) as { date?: string; content?: string; mood?: string };
@@ -961,6 +972,11 @@ ${diary.content}` },
     await pool.query(
       "UPDATE diaries SET ai_analysis = ? WHERE user_id = ? AND diary_date = ?",
       [reply.slice(0, 4000), ctx.state.userId, date]
+    );
+    // 存历史版本（每次生成/重新生成都留档）
+    await pool.query(
+      "INSERT INTO diary_analyses (user_id, diary_date, content, guidance) VALUES (?, ?, ?, ?)",
+      [ctx.state.userId, date, reply.slice(0, 4000), (body.guidance ?? "").slice(0, 300)]
     );
     ctx.body = { analysis: reply };
   } catch (e) {

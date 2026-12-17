@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Markdown } from "./Markdown";
 import { fetchJSON } from "./api";
 import NavHeader from "./NavHeader";
@@ -66,6 +66,36 @@ export default function Diary() {
   const [analyzing, setAnalyzing] = useState(false);
   const [guidance, setGuidance] = useState("");
   const [msg, setMsg] = useState("");
+  // 评价历史版本
+  const [history, setHistory] = useState<Array<{ id: number; content: string; guidance: string; created_at: string }>>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [viewingVersion, setViewingVersion] = useState<number | null>(null); // 查看的历史版本 id
+  // 富文本
+  const [preview, setPreview] = useState(false);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+
+  // 插入 markdown 格式到光标处（有选中则包裹选中）
+  const insertMd = (before: string, after = "", block = false) => {
+    const ta = taRef.current;
+    if (!ta) return;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const selected = content.slice(start, end);
+    let inserted: string;
+    if (block) {
+      inserted = before + (selected || "内容");
+    } else {
+      inserted = before + (selected || "文本") + after;
+    }
+    const next = content.slice(0, start) + inserted + content.slice(end);
+    setContent(next);
+    // 光标移到插入内容后
+    requestAnimationFrame(() => {
+      ta.focus();
+      const pos = start + inserted.length;
+      ta.setSelectionRange(pos, pos);
+    });
+  };
 
   const today = new Date().toLocaleDateString("sv-SE");
 
@@ -111,6 +141,13 @@ export default function Diary() {
       setMood("");
       setWriteDate(date);
     }
+    // 拉该天的 AI 评价历史
+    fetchJSON<{ analyses: typeof history }>(`/api/diaries/${date}/analyses`)
+      .then((r) => setHistory(r.analyses))
+      .catch(() => setHistory([]));
+    setShowHistory(false);
+    setViewingVersion(null);
+    setPreview(false);
     setView("write");
   };
 
@@ -180,7 +217,12 @@ export default function Diary() {
       });
       setDetail((d) => (d ? { ...d, ai_analysis: r.analysis } : d));
       setGuidance("");
+      setViewingVersion(null);
       loadList();
+      // 刷新历史版本
+      fetchJSON<{ analyses: typeof history }>(`/api/diaries/${writeDate}/analyses`)
+        .then((r) => setHistory(r.analyses))
+        .catch(() => {});
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "AI 评价失败");
     } finally {
@@ -344,13 +386,36 @@ export default function Diary() {
             ))}
           </div>
 
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="今天过得怎么样？写点什么吧…"
-            rows={8}
-            className="w-full rounded-xl bg-white p-4 text-sm leading-relaxed shadow-sm outline-none focus:ring-2 focus:ring-indigo-200 resize-none"
-          />
+          {/* 富文本工具栏 */}
+          <div className="flex gap-1 mb-2 items-center">
+            <button onClick={() => insertMd("**", "**")} className="w-8 h-8 rounded-lg bg-white shadow-sm text-sm font-bold text-slate-700">B</button>
+            <button onClick={() => insertMd("*", "*")} className="w-8 h-8 rounded-lg bg-white shadow-sm text-sm italic text-slate-700">I</button>
+            <button onClick={() => insertMd("## ", "", true)} className="w-8 h-8 rounded-lg bg-white shadow-sm text-xs font-bold text-slate-700">H</button>
+            <button onClick={() => insertMd("- ", "", true)} className="w-8 h-8 rounded-lg bg-white shadow-sm text-slate-700">•</button>
+            <button onClick={() => insertMd("> ", "", true)} className="w-8 h-8 rounded-lg bg-white shadow-sm text-sm text-slate-700">❝</button>
+            <button onClick={() => insertMd("`", "`")} className="w-8 h-8 rounded-lg bg-white shadow-sm text-sm font-mono text-slate-700">&lt;/&gt;</button>
+            <button
+              onClick={() => setPreview(!preview)}
+              className={`ml-auto px-3 h-8 rounded-lg text-xs font-medium ${preview ? "bg-indigo-500 text-white" : "bg-white text-slate-500 shadow-sm"}`}
+            >
+              {preview ? "编辑" : "预览"}
+            </button>
+          </div>
+
+          {preview ? (
+            <div className="w-full rounded-xl bg-white p-4 shadow-sm text-sm leading-relaxed min-h-[180px]">
+              {content.trim() ? <Markdown>{content}</Markdown> : <p className="text-slate-300">还没有内容</p>}
+            </div>
+          ) : (
+            <textarea
+              ref={taRef}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="今天过得怎么样？写点什么吧…"
+              rows={8}
+              className="w-full rounded-xl bg-white p-4 text-sm leading-relaxed shadow-sm outline-none focus:ring-2 focus:ring-indigo-200 resize-none"
+            />
+          )}
 
           <button
             onClick={save}
@@ -366,9 +431,45 @@ export default function Diary() {
             <div className="mt-5">
               {detail.ai_analysis ? (
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-sm font-bold text-slate-700 mb-2">🤖 AI 评价</p>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm font-bold text-slate-700">🤖 AI 评价</p>
+                    {history.length > 1 && (
+                      <button
+                        onClick={() => setShowHistory(!showHistory)}
+                        className="text-xs text-indigo-400"
+                      >
+                        🕘 历史版本 ({history.length}) {showHistory ? "▲" : "▼"}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 历史版本列表 */}
+                  {showHistory && (
+                    <div className="mb-3 space-y-1">
+                      {history.map((h, i) => (
+                        <button
+                          key={h.id}
+                          onClick={() => setViewingVersion(viewingVersion === h.id ? null : h.id)}
+                          className={`w-full text-left rounded-lg px-3 py-2 text-xs ${
+                            viewingVersion === h.id
+                              ? "bg-indigo-50 text-indigo-600"
+                              : "bg-slate-50 text-slate-500"
+                          }`}
+                        >
+                          <span className="font-medium">{i === 0 ? "最新" : `第 ${history.length - i} 版`}</span>
+                          <span className="text-slate-400 ml-2">{new Date(h.created_at).toLocaleString("zh-CN")}</span>
+                          {h.guidance && <span className="text-slate-400 ml-2 truncate">· 方向：{h.guidance.slice(0, 20)}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="text-sm text-slate-600 leading-relaxed">
-                    <Markdown>{detail.ai_analysis}</Markdown>
+                    <Markdown>
+                      {viewingVersion
+                        ? history.find((h) => h.id === viewingVersion)?.content ?? detail.ai_analysis
+                        : detail.ai_analysis}
+                    </Markdown>
                   </div>
                 </div>
               ) : (

@@ -101,6 +101,16 @@ CREATE TABLE IF NOT EXISTS weekly_summaries (
   UNIQUE KEY uk_user_week (user_id, week_start)
 );
 
+CREATE TABLE IF NOT EXISTS diary_analyses (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  diary_date DATE NOT NULL,
+  content TEXT NOT NULL,
+  guidance VARCHAR(300) NOT NULL DEFAULT '',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user_date (user_id, diary_date)
+);
+
 CREATE TABLE IF NOT EXISTS diaries (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
