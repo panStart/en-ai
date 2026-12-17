@@ -84,7 +84,7 @@ export default function Workspace() {
           </p>
         </div>
 
-        {/* 日记本卡（加载骨架） */}
+        {/* 梦游记卡（加载骨架） */}
         {!diary && <CardSkeleton />}
         {diary && (
         <a
@@ -97,14 +97,14 @@ export default function Workspace() {
               📔
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-bold text-slate-800">日记本</h2>
+              <h2 className="text-lg font-bold text-slate-800">梦游记</h2>
               <p className="text-slate-400 text-sm">
                 {diary ? (diary.writtenToday ? "今天已记录 ✓" : "今天还没写") : "加载中…"}
               </p>
             </div>
             <span className="text-slate-300 text-xl">›</span>
           </div>
-          {/* 日记热力图（GitHub 风格矩阵） */}
+          {/* 梦游热力图（GitHub 风格矩阵） */}
           {diary && (
             <div className="mt-5">
               <MiniHeatmap

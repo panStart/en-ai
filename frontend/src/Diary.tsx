@@ -6,7 +6,7 @@ import { ListSkeleton } from "./Skeleton";
 import { fetchJSON } from "./api";
 import NavHeader from "./NavHeader";
 
-// 日记写作模板占位（暗纹）：引导记录事实/情绪/想法/行为/观察
+// 梦游写作模板占位（暗纹）：引导记录事实/情绪/想法/行为/观察
 const DIARY_PLACEHOLDER = `1. 事实：今天发生了什么（1-3件，具体到人/事/行为）
 2. 情绪/能量：情绪词 + 强度0-10 + 能量高/中/低
 3. 想法/反应：我当时怎么想的（尽量写原话）
@@ -97,7 +97,7 @@ export default function Diary() {
 
   const today = new Date().toLocaleDateString("sv-SE");
 
-  // 加载全部日记 → 按周分组
+  // 加载全部梦游 → 按周分组
   const loadList = () => {
     fetchJSON<{ diaries: DiaryListItem[] }>("/api/diaries")
       .then((d) => {
@@ -247,7 +247,7 @@ export default function Diary() {
     const todayItem = list.find((d) => d.date === today);
     return (
       <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
-        <NavHeader title="日记本" />
+        <NavHeader title="梦游记" />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md p-4 pb-24">
             {/* 今天入口 */}
@@ -257,7 +257,7 @@ export default function Diary() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-lg font-bold">
-                  {todayItem ? "📖 今天的日记" : "✏️ 写今天的日记"}
+                  {todayItem ? "📖 今天的梦游" : "✏️ 写今天的梦游"}
                 </span>
                 <span className="text-2xl">{todayItem?.mood || "📔"}</span>
               </div>
@@ -271,7 +271,7 @@ export default function Diary() {
               <ListSkeleton rows={3} />
             ) : weeks.length === 0 ? (
               <div className="rounded-xl bg-white p-6 text-sm text-slate-400 text-center shadow-sm">
-                还没有日记，写下第一篇吧
+                还没有梦游，写下第一篇吧
               </div>
             ) : (
               <div className="space-y-3">
@@ -394,7 +394,7 @@ export default function Diary() {
   return (
     <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
       <NavHeader
-        title={writeDate === today ? "今天的日记" : `${writeDate} 的日记`}
+        title={writeDate === today ? "今天的梦游" : `${writeDate} 的梦游`}
         onBack={() => setView(week && week.diaries.some((d) => d.date === writeDate) ? "week" : "list")}
       />
       <main className="flex-1 overflow-y-auto">
@@ -496,7 +496,7 @@ export default function Diary() {
                     disabled={analyzing}
                     className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-2.5 text-sm font-medium text-white active:scale-[0.98] disabled:opacity-50"
                   >
-                    {analyzing ? "分析中…" : "让 AI 评价这篇日记"}
+                    {analyzing ? "分析中…" : "让 AI 评价这篇梦游"}
                   </button>
                 </div>
               )}

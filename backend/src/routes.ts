@@ -897,7 +897,7 @@ function makeToolExecutor(userId: number) {
             [userId, date]
           );
           const list = rows as Array<Record<string, unknown>>;
-          return { diaries: list, note: list.length === 0 ? "该天没有日记" : undefined };
+          return { diaries: list, note: list.length === 0 ? "该天没有梦游" : undefined };
         }
         // 默认最近 N 天
         const [rows] = await pool.query(
@@ -1021,7 +1021,7 @@ router.get("/diaries/:date", authRequired, async (ctx) => {
   const r = (rows as unknown[])[0];
   if (!r) {
     ctx.status = 404;
-    ctx.body = { error: "该天没有日记" };
+    ctx.body = { error: "该天没有梦游" };
     return;
   }
   ctx.body = { diary: r };
@@ -1056,7 +1056,7 @@ router.post("/diaries/week-summary", authRequired, aiRateLimit, async (ctx) => {
   const diaries = rows as Array<{ date: string; mood: string; content: string }>;
   if (diaries.length === 0) {
     ctx.status = 400;
-    ctx.body = { error: "该周没有日记" };
+    ctx.body = { error: "该周没有梦游" };
     return;
   }
 
@@ -1174,7 +1174,7 @@ router.post("/diaries", authRequired, async (ctx) => {
   const content = (body.content ?? "").trim();
   if (!content) {
     ctx.status = 400;
-    ctx.body = { error: "日记内容不能为空" };
+    ctx.body = { error: "梦游内容不能为空" };
     return;
   }
   await pool.query(
@@ -1198,7 +1198,7 @@ router.post("/diaries/:date/analyze", authRequired, aiRateLimit, async (ctx) => 
   const diary = (rows as Array<{ content: string; ai_analysis: string | null }>)[0];
   if (!diary) {
     ctx.status = 404;
-    ctx.body = { error: "该天没有日记" };
+    ctx.body = { error: "该天没有梦游" };
     return;
   }
   if (!aiConfigured()) {

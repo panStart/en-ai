@@ -5,7 +5,7 @@ type HistoryItem = { id: number; content: string; version: number; created_at: s
 
 // 可维护的提示词列表（与后端 PROMPT_DEFAULTS 对应）
 const PROMPT_TABS = [
-  { name: "diary_coach", label: "每日日记教练" },
+  { name: "diary_coach", label: "每日梦游教练" },
   { name: "weekly_coach", label: "每周总结教练" },
 ];
 
