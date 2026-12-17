@@ -31,6 +31,11 @@ const SCHEMES = {
   orange: ["bg-slate-100", "bg-amber-200", "bg-orange-400", "bg-orange-500", "bg-orange-600"],
   indigo: ["bg-slate-100", "bg-indigo-200", "bg-indigo-400", "bg-indigo-600", "bg-indigo-700"],
 } as const;
+const TODAY_RING = {
+  green: "ring-emerald-400",
+  orange: "ring-orange-500",
+  indigo: "ring-indigo-400",
+} as const;
 
 export default function MiniHeatmap({
   cells,
@@ -67,15 +72,11 @@ export default function MiniHeatmap({
         ))}
       </div>
       <div className="flex gap-1.5">
-        {/* 星期标签 */}
-        <div className="flex flex-col gap-[3px] text-[8px] text-slate-300 leading-[10px] w-4 shrink-0">
-          <div className="h-[10px]">一</div>
-          <div className="h-[10px]" />
-          <div className="h-[10px]" />
-          <div className="h-[10px]" />
-          <div className="h-[10px]" />
-          <div className="h-[10px]" />
-          <div className="h-[10px]">日</div>
+        {/* 星期标签（行高与格子同步） */}
+        <div className="flex flex-col gap-[3px] text-[8px] text-slate-300 w-4 shrink-0">
+          {["一", "", "", "", "", "", "日"].map((l, i) => (
+            <div key={i} className="flex-1 flex items-center justify-center min-h-[10px]">{l}</div>
+          ))}
         </div>
         {/* 格子矩阵：列 flex-1 自适应宽度 */}
         <div className="flex-1 flex gap-[3px]">
@@ -93,7 +94,7 @@ export default function MiniHeatmap({
                   }}
                   className={`w-full aspect-square rounded-[2px] ${
                     colors[Math.min(c.level, 4)]
-                  } ${c.today ? "ring-1 ring-slate-400" : ""} ${onCellClick ? "cursor-pointer" : ""}`}
+                  } ${c.today ? `ring-2 ring-offset-1 ${TODAY_RING[scheme]}` : ""} ${onCellClick ? "cursor-pointer" : ""}`}
                 />
               ))}
             </div>
