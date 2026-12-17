@@ -73,6 +73,7 @@ export default function Diary() {
   const [content, setContent] = useState("");
   const [mood, setMood] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false); // 已保存态（按钮显示"已保存"）
   // AI 评价态
   const [analyzing, setAnalyzing] = useState(false);
   const [guidance, setGuidance] = useState("");
@@ -183,9 +184,9 @@ export default function Diary() {
       const d = await fetchJSON<{ diary: DiaryDetail }>(`/api/diaries/${writeDate}`);
       setDetail(d.diary);
       loadList();
-      setMsg("已保存 ✓");
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "保存失败");
+      setSaved(true);
+    } catch {
+      // 失败静默（按钮可重点）
     } finally {
       setSaving(false);
     }
@@ -261,7 +262,7 @@ export default function Diary() {
                     <div className="flex items-center gap-2 mt-2">
                       {w.summary ? (
                         <span className="text-xs bg-emerald-50 text-emerald-600 rounded-full px-2 py-0.5">
-                          🤖 AI 已总结
+                          ✨ AI 已总结
                         </span>
                       ) : (
                         <span className="text-xs bg-slate-100 text-slate-400 rounded-full px-2 py-0.5">
@@ -295,7 +296,7 @@ export default function Diary() {
             {week.summary ? (
               <div className="rounded-2xl bg-white p-4 shadow-sm mb-4">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm font-bold text-slate-700">🤖 本周总结</p>
+                  <p className="text-sm font-bold text-slate-700">✨ 本周总结</p>
                   <button
                     onClick={summarizeWeek}
                     disabled={summarizing}
@@ -314,7 +315,7 @@ export default function Diary() {
                 <button
                   onClick={summarizeWeek}
                   disabled={summarizing}
-                  className="rounded-lg bg-indigo-500 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-600 disabled:opacity-50"
+                  className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-2.5 text-sm font-medium text-white active:scale-[0.98] disabled:opacity-50"
                 >
                   {summarizing ? "🤖 生成中…" : "🤖 生成本周总结"}
                 </button>
@@ -394,21 +395,34 @@ export default function Diary() {
             <ReactQuill
               theme="snow"
               value={content}
-              onChange={setContent}
+              onChange={(v) => { setContent(v); setSaved(false); }}
               modules={QUILL_MODULES}
               formats={QUILL_FORMATS}
               placeholder="今天过得怎么样？写点什么吧…"
             />
           </div>
 
-          <button
-            onClick={save}
-            disabled={saving}
-            className="w-full rounded-lg bg-indigo-500 py-3 mt-3 text-sm font-medium text-white hover:bg-indigo-600 disabled:opacity-50"
-          >
-            {saving ? "保存中…" : "保存"}
-          </button>
-          {msg && <p className="mt-2 text-xs text-center text-slate-500">{msg}</p>}
+          <div className="flex gap-2 mt-3">
+            <button
+              onClick={save}
+              disabled={saving}
+              className={`flex-1 rounded-lg py-3 text-sm font-medium active:scale-[0.98] ${
+                saved
+                  ? "bg-slate-100 text-slate-400"
+                  : "bg-indigo-500 text-white hover:bg-indigo-600"
+              } disabled:opacity-50`}
+            >
+              {saving ? "保存中…" : saved ? "✓ 已保存" : "保存"}
+            </button>
+            <button
+              onClick={detail?.ai_analysis ? analyze : analyze}
+              disabled={analyzing}
+              className="flex-1 rounded-lg py-3 text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 active:scale-[0.98] disabled:opacity-50"
+            >
+              {analyzing ? "生成中…" : "✨ AI 评价"}
+            </button>
+          </div>
+          {msg && <p className="mt-2 text-xs text-center text-red-400">{msg}</p>}
 
           {/* AI 评价区 */}
           {detail && (
@@ -462,9 +476,9 @@ export default function Diary() {
                   <button
                     onClick={analyze}
                     disabled={analyzing}
-                    className="rounded-lg bg-indigo-500 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-600 disabled:opacity-50"
+                    className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-2.5 text-sm font-medium text-white active:scale-[0.98] disabled:opacity-50"
                   >
-                    {analyzing ? "🤖 分析中…" : "🤖 让 AI 评价这篇日记"}
+                    {analyzing ? "分析中…" : "让 AI 评价这篇日记"}
                   </button>
                 </div>
               )}
@@ -486,7 +500,7 @@ export default function Diary() {
                     disabled={analyzing || !guidance.trim()}
                     className="w-full rounded-lg bg-indigo-500 py-2.5 mt-2 text-sm font-medium text-white hover:bg-indigo-600 disabled:opacity-40"
                   >
-                    {analyzing ? "🤖 重新生成中…" : "🔄 按新方向重新生成"}
+                    {analyzing ? "重新生成中…" : "按新方向重新生成"}
                   </button>
                 </div>
               )}

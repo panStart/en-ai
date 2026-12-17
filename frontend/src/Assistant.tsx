@@ -230,7 +230,7 @@ export default function Assistant() {
       >
         {messages.length === 0 && !loading && (
           <div className="rounded-2xl bg-white p-6 text-center shadow-sm mt-6">
-            <div className="text-4xl mb-3">🤖</div>
+            <div className="text-4xl mb-3">✨</div>
             <p className="text-slate-700 font-semibold">我是你的英语学习助手</p>
             <p className="text-slate-400 text-sm mt-2 leading-relaxed">
               可以问我语法、单词、翻译和学习建议

@@ -972,7 +972,7 @@ router.post("/diaries", authRequired, async (ctx) => {
   await pool.query(
     `INSERT INTO diaries (user_id, diary_date, content, mood)
      VALUES (?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE content = VALUES(content), mood = VALUES(mood), ai_analysis = NULL`,
+     ON DUPLICATE KEY UPDATE content = VALUES(content), mood = VALUES(mood)`,
     [ctx.state.userId, date, content.slice(0, 8000), (body.mood ?? "").slice(0, 10)]
   );
   ctx.body = { ok: true, date };

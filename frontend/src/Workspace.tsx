@@ -76,7 +76,7 @@ export default function Workspace() {
         {/* 日记本卡 */}
         <a
           href="/diary"
-          className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white active:scale-[0.98] transition-transform"
+          className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white mb-5 active:scale-[0.98] transition-transform"
           style={{ animationDelay: "160ms" }}
         >
           <div className="flex items-center gap-4">
@@ -200,14 +200,12 @@ export default function Workspace() {
           )}
         </a>
 
-        {/* 底部设置入口 */}
-        <a
-          href="/profile"
-          className="ws-fade flex items-center justify-center gap-2 mt-6 py-3 rounded-2xl bg-white/60 backdrop-blur-xl text-sm text-slate-500 active:scale-[0.98] transition-transform"
-          style={{ animationDelay: "240ms" }}
-        >
-          ⚙ 设置
-        </a>
+        {/* 底部设置入口（浅色文字） */}
+        <div className="ws-fade text-center mt-8" style={{ animationDelay: "240ms" }}>
+          <a href="/profile" className="text-xs text-slate-400/70 active:opacity-60">
+            ⚙ 设置
+          </a>
+        </div>
       </div>
 
       {/* 入场动画 + 挥手动画 */}
