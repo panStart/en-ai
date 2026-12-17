@@ -942,6 +942,23 @@ router.get("/diaries", authRequired, async (ctx) => {
   ctx.body = { diaries };
 });
 
+// GET /api/diaries/week-summary?week_start= → 某周的 AI 总结（缓存读取）
+// 注意：必须注册在 /diaries/:date 之前，否则被 :date="week-summary" 截胡
+router.get("/diaries/week-summary", authRequired, async (ctx) => {
+  const weekStart = ctx.query.week_start as string;
+  if (!weekStart) {
+    ctx.status = 400;
+    ctx.body = { error: "需要 week_start" };
+    return;
+  }
+  const [rows] = await pool.query(
+    "SELECT summary, prompt_version FROM weekly_summaries WHERE user_id = ? AND week_start = ?",
+    [ctx.state.userId, weekStart]
+  );
+  const r = (rows as Array<{ summary: string; prompt_version: number }>)[0];
+  ctx.body = { week_start: weekStart, summary: r?.summary ?? null, prompt_version: r?.prompt_version ?? null };
+});
+
 // GET /api/diaries/:date → 某天日记详情
 router.get("/diaries/:date", authRequired, async (ctx) => {
   const [rows] = await pool.query(
@@ -957,22 +974,6 @@ router.get("/diaries/:date", authRequired, async (ctx) => {
     return;
   }
   ctx.body = { diary: r };
-});
-
-// GET /api/diaries/week-summary?week_start= → 某周的 AI 总结（缓存读取）
-router.get("/diaries/week-summary", authRequired, async (ctx) => {
-  const weekStart = ctx.query.week_start as string;
-  if (!weekStart) {
-    ctx.status = 400;
-    ctx.body = { error: "需要 week_start" };
-    return;
-  }
-  const [rows] = await pool.query(
-    "SELECT summary, prompt_version FROM weekly_summaries WHERE user_id = ? AND week_start = ?",
-    [ctx.state.userId, weekStart]
-  );
-  const r = (rows as Array<{ summary: string; prompt_version: number }>)[0];
-  ctx.body = { week_start: weekStart, summary: r?.summary ?? null, prompt_version: r?.prompt_version ?? null };
 });
 
 // POST /api/diaries/week-summary → 生成某周 AI 总结 { week_start }
