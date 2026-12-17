@@ -67,7 +67,6 @@ export default function Status() {
           {loading ? "刷新中…" : "↻ 刷新"}
         </button>
       </div>
-      <p className="mt-1 text-sm text-slate-500">线上版本、健康检查与依赖状态（相当于迷你运维面板）。</p>
 
       {err && (
         <div className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-500">

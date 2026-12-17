@@ -192,7 +192,7 @@ export default function Diary() {
   if (view === "list") {
     const todayItem = list.find((d) => d.date === today);
     return (
-      <div className="fixed inset-0 flex flex-col bg-slate-50">
+      <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
         <NavHeader title="日记本" />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md p-4 pb-24">
@@ -223,7 +223,7 @@ export default function Diary() {
                   <button
                     key={w.weekStart}
                     onClick={() => openWeek(w)}
-                    className="w-full rounded-2xl bg-white p-4 shadow-sm text-left active:bg-slate-50"
+                    className="w-full rounded-2xl bg-white p-4 shadow-sm text-left active:bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-slate-700">
@@ -260,7 +260,7 @@ export default function Diary() {
   // ---------- 周详情视图（AI 总结 + 一周归档） ----------
   if (view === "week" && week) {
     return (
-      <div className="fixed inset-0 flex flex-col bg-slate-50">
+      <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
         <NavHeader title={`${week.weekStart.slice(5)} ~ ${week.weekEnd.slice(5)}`} />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-md p-4 pb-24">
@@ -305,7 +305,7 @@ export default function Diary() {
                 <button
                   key={d.date}
                   onClick={() => openDate(d.date)}
-                  className="w-full rounded-xl bg-white p-3 shadow-sm text-left active:bg-slate-50"
+                  className="w-full rounded-xl bg-white p-3 shadow-sm text-left active:bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-slate-700">
@@ -325,7 +325,7 @@ export default function Diary() {
 
   // ---------- 写作/详情视图（无返回按钮） ----------
   return (
-    <div className="fixed inset-0 flex flex-col bg-slate-50">
+    <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
       <NavHeader title={writeDate === today ? "今天的日记" : `${writeDate} 的日记`} />
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-md p-4 pb-24">

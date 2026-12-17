@@ -189,15 +189,11 @@ export default function Workspace() {
                   return cells;
                 })()}
               </div>
-              <p className="text-xs text-slate-400 mt-2">本月已记录 {diary.streak} 天 · 亮色格为写日记的日子</p>
+              <p className="text-xs text-slate-400 mt-2">本月已记录 {diary.streak} 天</p>
             </div>
           )}
         </a>
 
-        {/* 底部提示 */}
-        <p className="ws-fade text-center text-xs text-slate-300 mt-8" style={{ animationDelay: "240ms" }}>
-          每天一点点，坚持下去就是胜利
-        </p>
       </div>
 
       {/* 入场动画 + 挥手动画 */}

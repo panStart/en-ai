@@ -165,30 +165,22 @@ export default function Assistant() {
 
   return (
     <>
-      {/* 顶栏：返回按钮 + 标题 */}
-      <header className="shrink-0 bg-white/80 backdrop-blur border-b border-slate-200 z-10">
-        <div className="mx-auto max-w-md px-4 py-3 flex items-center gap-3">
-          <button
-            onClick={goBack}
-            aria-label="返回"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 active:scale-95"
-          >
-            <span className="text-xl leading-none">←</span>
-          </button>
-          <div className="flex-1">
-            <h1 className="text-lg font-bold text-slate-800 leading-tight">
-              AI 学习助手
-            </h1>
-            <p className="text-xs text-slate-400">只回答英语学习相关的问题</p>
+      {/* 顶栏：统一导航 + 历史按钮 */}
+      <header className="shrink-0 bg-white/70 backdrop-blur-xl border-b border-white/50 z-10">
+        <div className="mx-auto max-w-md px-4 h-12 flex items-center">
+          <div className="w-9">
+            <button onClick={goBack} aria-label="返回" className="w-9 h-9 -ml-2 flex items-center justify-center text-xl text-slate-600">←</button>
           </div>
-          {/* 历史会话按钮 */}
-          <button
-            onClick={() => setShowHistory(true)}
-            aria-label="对话历史"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 active:scale-95"
-          >
-            <span className="text-xl leading-none">🕘</span>
-          </button>
+          <h1 className="flex-1 text-center text-base font-bold text-slate-800">AI 助手</h1>
+          <div className="w-9 flex justify-end">
+            <button
+              onClick={() => setShowHistory(true)}
+              aria-label="对话历史"
+              className="w-9 h-9 -mr-2 flex items-center justify-center text-xl text-slate-600"
+            >
+              🕘
+            </button>
+          </div>
         </div>
       </header>
 
