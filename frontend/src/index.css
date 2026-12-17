@@ -149,6 +149,9 @@ body {
   content: attr(data-placeholder);
   color: #cbd5e1;
   pointer-events: none;
+  white-space: pre-line;
+  line-height: 2;
+  font-size: 13px;
 }
 .re-editor h2 {
   font-size: 17px;
