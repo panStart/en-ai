@@ -782,6 +782,60 @@ function makeToolExecutor(userId: number) {
 
 // ---------- 日记（需登录） ----------
 
+// ---------- 每日 AI 鼓励语（每天一条，缓存） ----------
+
+// GET /api/daily-quote → 今日 AI 鸡汤（缓存命中直接返回，未命中调 AI 生成）
+router.get("/daily-quote", authRequired, async (ctx) => {
+  const today = bjDateStr();
+  const [rows] = await pool.query(
+    "SELECT quote FROM daily_quotes WHERE user_id = ? AND quote_date = ?",
+    [ctx.state.userId, today]
+  );
+  const cached = (rows as Array<{ quote: string }>)[0];
+  if (cached) {
+    ctx.body = { date: today, quote: cached.quote, source: "cache" };
+    return;
+  }
+  if (!aiConfigured()) {
+    ctx.body = { date: today, quote: "今天也要加油呀 💪", source: "default" };
+    return;
+  }
+  try {
+    const [progRows] = await pool.query(
+      "SELECT current_index FROM learn_progress WHERE user_id = ? AND learn_date = ?",
+      [ctx.state.userId, today]
+    );
+    const done = (progRows as Array<{ current_index: number }>)[0]?.current_index ?? 0;
+    const [calRows] = await pool.query(
+      "SELECT COUNT(*) AS days FROM daily_stats WHERE user_id = ?",
+      [ctx.state.userId]
+    );
+    const totalDays = (calRows as Array<{ days: number }>)[0]?.days ?? 0;
+
+    const system = `你是英语学习应用的鼓励助手。给用户生成一句今天的鼓励语（鸡汤/打气）：
+- 15-40 字，中文，语气温暖有力量，不要老套
+- 可以结合用户的学习状态（今日进度/累计学习天数），但不要机械罗列数字
+- 只输出这一句话，不要引号、不要任何前缀或解释`;
+    const { reply } = await agentLoop(
+      [
+        { role: "system", content: system },
+        { role: "user", content: `今日已学 ${done} 条语法卡片，累计学习 ${totalDays} 天。生成今天的鼓励语。` },
+      ] as AgentMsg[],
+      [],
+      async () => ({})
+    );
+    const quote = (reply ?? "").trim().slice(0, 100) || "今天也要加油呀 💪";
+    await pool.query(
+      "INSERT INTO daily_quotes (user_id, quote_date, quote) VALUES (?, ?, ?)",
+      [ctx.state.userId, today, quote]
+    );
+    ctx.body = { date: today, quote, source: "ai" };
+  } catch (e) {
+    console.error("[quote] 生成失败:", (e as Error).message);
+    ctx.body = { date: today, quote: "今天也要加油呀 💪", source: "default" };
+  }
+});
+
 // GET /api/diaries → 日记列表（全量，前端按周分组归档）
 router.get("/diaries", authRequired, async (ctx) => {
   const [rows] = await pool.query(
