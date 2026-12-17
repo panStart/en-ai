@@ -211,6 +211,14 @@ export default function Diary() {
   };
 
   const analyze = async () => {
+    // 自动保存：编辑区有内容但未保存时，先保存再评价（不用手动点保存）
+    if (content.trim() && !saved) {
+      await save();
+    }
+    if (!content.trim()) {
+      setMsg("写点什么再评价吧");
+      return;
+    }
     setAnalyzing(true);
     setMsg("");
     try {
