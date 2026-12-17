@@ -38,8 +38,8 @@ router.get("/health", async (ctx) => {
 
 const todayStr = () => bjDateStr(); // 北京时间"今天"（容器是 UTC，见 time.ts）
 
-// 归一化 AI 评价输出：去掉 bullet/number 前缀，统一为段落格式
-// 让前端始终走自由文本渲染模式，避免格式不稳定（有时带-有时不带）
+// 归一化 AI 评价输出：去掉 bullet/number 前缀，每行独立成段
+// 让前端始终走自由文本渲染模式，每段可被正确识别（记录分/肯定/建议/问你）
 function normalizeAnalysis(text: string): string {
   return text
     .split("\n")
@@ -47,9 +47,10 @@ function normalizeAnalysis(text: string): string {
       line
         .replace(/^\s*[-*•]\s+/, "") // 去 bullet 前缀
         .replace(/^\s*\d+[.、)]\s+/, "") // 去编号前缀
+        .trim()
     )
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n") // 合并多余空行
+    .filter((line) => line !== "") // 去掉空行
+    .join("\n\n") // 每行独立成段（前端按段识别关键词）
     .trim();
 }
 
