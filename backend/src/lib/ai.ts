@@ -61,7 +61,11 @@ export function buildSystemPrompt(tip?: Tip | null): string {
   const tipBlock = tip
     ? `\n【当前语法卡片（用户正在学习，可围绕它讲解）】\n标题：${tip.title}\n正文：\n${tip.content.slice(0, 3000)}\n`
     : "";
+  // 当前日期（北京时间），让模型能解析"昨天/今天/上周"等相对日期
+  const now = new Date(Date.now() + 8 * 3600 * 1000);
+  const today = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}`;
   return `你是「en-ai」英语语法学习应用内置的 AI 学习助手，服务英语学习和日记记录两个场景。${tipBlock}
+【当前日期】今天是 ${today}（北京时间）。用户说"昨天/今天/上周/N天前"时，据此换算成具体日期再调用工具查询。
 【允许回答的范围（仅限以下内容）】
 1. 英语语法、词汇、句型、时态、冠词、介词、发音、拼写等语言知识
 2. 英汉互译、例句改写、写作与口语表达建议
