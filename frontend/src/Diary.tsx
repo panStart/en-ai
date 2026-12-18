@@ -252,7 +252,7 @@ export default function Diary() {
       await save();
     }
     if (!content.trim()) {
-      setMsg("写点什么再评价吧");
+      setMsg("写点什么再生成吧");
       return;
     }
     setAnalyzing(true);
@@ -272,7 +272,7 @@ export default function Diary() {
         .then((r) => setHistory(r.analyses))
         .catch(() => {});
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "AI 评价失败");
+      setMsg(e instanceof Error ? e.message : "梦境失败");
     } finally {
       setAnalyzing(false);
     }
@@ -298,7 +298,7 @@ export default function Diary() {
                 <span className="text-2xl">{todayItem?.mood || "📔"}</span>
               </div>
               <p className="text-indigo-100 text-sm mt-1 text-left">
-                {stripHtml(todayItem?.preview) ?? "记录今天，让 AI 给你一份评价"}
+                {stripHtml(todayItem?.preview) ?? "记录今天，生成梦境"}
               </p>
             </button>
 
@@ -307,7 +307,7 @@ export default function Diary() {
               <ListSkeleton rows={3} />
             ) : weeks.length === 0 ? (
               <div className="rounded-xl bg-white p-6 text-sm text-slate-400 text-center shadow-sm">
-                还没有梦游，写下第一篇吧
+                还没有梦，写下第一篇吧
               </div>
             ) : (
               <div className="space-y-3">
@@ -498,7 +498,7 @@ export default function Diary() {
               disabled={analyzing || !content.trim()}
               className="flex-1 rounded-lg py-3 text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 active:scale-[0.98] disabled:opacity-50"
             >
-              {analyzing ? "生成中…" : "✨ AI 评价"}
+              {analyzing ? "生成中…" : "✨ AI "}
             </button>
           </div>
           {msg && <p className="mt-2 text-xs text-center text-red-400">{msg}</p>}
@@ -509,13 +509,13 @@ export default function Diary() {
               {detail.ai_analysis ? (
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-sm font-bold text-slate-700">🤖 AI 评价</p>
+                    <p className="text-sm font-bold text-slate-700">梦境</p>
                     {history.length > 1 && (
                       <button
                         onClick={() => setShowHistory(!showHistory)}
                         className="text-xs text-indigo-400"
                       >
-                        🕘 历史版本 ({history.length}) {showHistory ? "▲" : "▼"}
+                        历史梦境 ({history.length}) {showHistory ? "▲" : "▼"}
                       </button>
                     )}
                   </div>
@@ -554,13 +554,12 @@ export default function Diary() {
                 </div>
               ) : (
                 <div className="rounded-2xl bg-white p-6 shadow-sm text-center">
-                  <p className="text-slate-400 text-sm mb-3">还没有 AI 评价</p>
                   <button
                     onClick={analyze}
                     disabled={analyzing}
                     className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-2.5 text-sm font-medium text-white active:scale-[0.98] disabled:opacity-50"
                   >
-                    {analyzing ? "分析中…" : "让 AI 评价这篇梦游"}
+                    {analyzing ? "遨游中…" : "生成梦境"}
                   </button>
                 </div>
               )}
@@ -568,7 +567,7 @@ export default function Diary() {
               {detail.ai_analysis && (
                 <div className="mt-3 rounded-2xl bg-indigo-50/60 p-4">
                   <p className="text-xs font-medium text-indigo-500 mb-2">
-                    💬 不满意？补充方向，重新生成评价
+                    💬 不满意？补充方向，重新生成梦境
                   </p>
                   <textarea
                     value={guidance}
