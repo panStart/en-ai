@@ -96,8 +96,16 @@ export default function RichEditor({
         ref={ref}
         contentEditable
         suppressContentEditableWarning
-        onFocus={() => document.body.classList.add("writing")}
-        onBlur={() => document.body.classList.remove("writing")}
+        onFocus={() => {
+          document.body.classList.add("writing");
+          document.documentElement.setAttribute("data-motion", "focus");
+        }}
+        onBlur={() => {
+          document.body.classList.remove("writing");
+          // 恢复动效（尊重 reduced-motion）
+          const rm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          document.documentElement.setAttribute("data-motion", rm ? "static" : "playing");
+        }}
         onInput={() => {
           const el = ref.current;
           if (!el) return;

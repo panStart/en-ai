@@ -119,7 +119,8 @@ export default function Diary() {
   const [content, setContent] = useState("");
   const [mood, setMood] = useState("");
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false); // 已保存态（按钮显示"已保存"）
+  const [saved, setSaved] = useState(false); // 已保存态
+  const [draftSaved, setDraftSaved] = useState(false); // 草稿自动保存提示
   // AI 评价态
   const [analyzing, setAnalyzing] = useState(false);
   const [guidance, setGuidance] = useState("");
@@ -131,6 +132,20 @@ export default function Diary() {
 
 
   const today = new Date().toLocaleDateString("sv-SE");
+
+  // 自动草稿保存（防抖 800ms，写 localStorage，防止意外丢失）
+  useEffect(() => {
+    if (!writeDate || !content.trim()) return;
+    setDraftSaved(false);
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(`mengxiang-draft-${writeDate}`, content);
+        setDraftSaved(true);
+        setTimeout(() => setDraftSaved(false), 2000);
+      } catch { /* localStorage 满/禁用时静默 */ }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [content, writeDate]);
 
   // 加载全部梦游 → 按周分组
   const loadList = () => {
@@ -171,13 +186,17 @@ export default function Diary() {
     try {
       const d = await fetchJSON<{ diary: DiaryDetail }>(`/api/diaries/${date}`);
       setDetail(d.diary);
-      setContent(d.diary.content);
+      // 若日记内容为空但有草稿，恢复草稿
+      const draft = localStorage.getItem(`mengxiang-draft-${date}`);
+      setContent(d.diary.content || draft || "");
       setMood(d.diary.mood);
       setWriteDate(date);
       setGuidance("");
     } catch {
       setDetail(null);
-      setContent("");
+      // 无日记时恢复草稿
+      const draft = localStorage.getItem(`mengxiang-draft-${date}`);
+      setContent(draft || "");
       setMood("");
       setWriteDate(date);
     }
@@ -238,6 +257,7 @@ export default function Diary() {
       setDetail(d.diary);
       loadList();
       setSaved(true);
+      try { localStorage.removeItem(`mengxiang-draft-${writeDate}`); } catch { /* ignore */ }
       spawnDreamParticles(); // 保存成功梦境粒子反馈
     } catch {
       // 失败静默（按钮可重点）
@@ -491,7 +511,7 @@ export default function Diary() {
                   : "bg-indigo-500 text-white hover:bg-indigo-600"
               } disabled:opacity-50`}
             >
-              {saving ? "保存中…" : saved ? "✓ 已保存" : "保存"}
+              {saving ? "收梦中…" : saved ? "✓ 已为你收好" : "保存"}
             </button>
             <button
               onClick={detail?.ai_analysis ? analyze : analyze}
@@ -501,6 +521,7 @@ export default function Diary() {
               {analyzing ? "生成中…" : "✨ AI "}
             </button>
           </div>
+          {draftSaved && <p className="mt-1 text-xs text-center" style={{ color: "var(--color-text-3)" }}>草稿已存</p>}
           {msg && <p className="mt-2 text-xs text-center text-red-400">{msg}</p>}
 
           {/* AI 评价区 */}

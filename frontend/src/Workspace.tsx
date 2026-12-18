@@ -28,13 +28,23 @@ export default function Workspace() {
     localStorage.setItem("mengxiang-theme", darkMode ? "night" : "day");
   }, [darkMode]);
 
-  // 页面切后台暂停环境动效，切回恢复
+  // 页面切后台暂停环境动效，切回恢复（动效状态机）
   useEffect(() => {
+    const rm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const onVis = () => {
-      document.body.classList.toggle("paused", document.visibilityState === "hidden");
+      document.documentElement.setAttribute(
+        "data-motion",
+        document.visibilityState === "hidden" ? "paused" : rm ? "static" : "playing"
+      );
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  // 初始化动效状态（尊重 reduced-motion）
+  useEffect(() => {
+    const rm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.documentElement.setAttribute("data-motion", rm ? "static" : "playing");
   }, []);
 
   // 滚动视差（云层 8-12px 位移）
