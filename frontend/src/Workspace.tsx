@@ -29,11 +29,12 @@ export default function Workspace() {
     Promise.all([
       fetchJSON<{ currentIndex: number }>("/api/progress"),
       fetchJSON<{ date: string; tips: unknown[] }>("/api/daily"),
-      fetchJSON<{ stats: Array<{ stat_date: string; passed_count: number; reviewed_count: number }>; streak: number }>("/api/calendar"),
+      fetchJSON<{ stats: Array<{ stat_date: string; passed_count: number; reviewed_count: number }>; streak: number; pendingDates: string[] }>("/api/calendar"),
     ])
       .then(([p, d, c]) => {
         const passed = c.stats.reduce((sum, x) => sum + x.passed_count, 0);
         const reviewed = c.stats.reduce((sum, x) => sum + x.reviewed_count, 0);
+        const pendingSet = new Set(c.pendingDates ?? []);
         setLearn({
           done: Math.min(p.currentIndex, d.tips.length),
           total: d.tips.length,
@@ -41,13 +42,13 @@ export default function Workspace() {
           passed,
           reviewed,
           learnedDates: new Set(c.stats.map((x) => x.stat_date)),
-          // 学习热力图分级：无=0，有学习但有复习=1(浅绿)，全通过=4(深绿)
+          // 学习热力图分级：无=0，推送未学=1(最浅绿)，有复习=2(浅绿)，全通过=4(深绿)
           levelOf: (d: string) => {
             const st = c.stats.find((x) => x.stat_date === d);
-            if (!st) return 0;
+            if (!st) return pendingSet.has(d) ? 1 : 0;
             const learned = st.passed_count + st.reviewed_count;
-            if (learned === 0) return 0;
-            return st.reviewed_count > 0 ? 1 : 4;
+            if (learned === 0) return pendingSet.has(d) ? 1 : 0;
+            return st.reviewed_count > 0 ? 2 : 4;
           },
         });
       })

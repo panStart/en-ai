@@ -57,6 +57,13 @@ function isoWeek(dateStr: string): number {
   return 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * 24 * 3600 * 1000));
 }
 
+// 日期偏移（±N 天），返回 YYYY-MM-DD
+function shiftDate(dateStr: string, offset: number): string {
+  const d = new Date(dateStr + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + offset);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
 // 计算某日期所在周的周一（周一为一周起点）
 function mondayOf(dateStr: string): string {
   const d = new Date(dateStr + "T00:00:00Z");
@@ -317,6 +324,9 @@ export default function Diary() {
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-bold text-slate-700">
                             {d.mood || "📔"} {d.date.slice(5)}
+                            {d.date === shiftDate(today, -1) && (
+                              <span className="ml-1 text-xs font-normal text-slate-400">昨天</span>
+                            )}
                           </span>
                           {d.rq_score !== null && (
                             <span className="text-xs text-indigo-500 font-medium">RQ {d.rq_score}</span>
@@ -418,7 +428,7 @@ export default function Diary() {
   return (
     <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
       <NavHeader
-        title={writeDate === today ? "今天的梦游" : `${writeDate} 的梦游`}
+        title={writeDate === today ? "今天的梦游" : writeDate === shiftDate(today, -1) ? `${writeDate} 的梦游 · 昨天` : `${writeDate} 的梦游`}
         onBack={() => setView(week && week.diaries.some((d) => d.date === writeDate) ? "week" : "list")}
       />
       <main className="flex-1 overflow-y-auto">

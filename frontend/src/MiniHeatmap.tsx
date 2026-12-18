@@ -27,7 +27,7 @@ export function buildHeatmapData(
 }
 
 const SCHEMES = {
-  green: ["bg-slate-100", "bg-emerald-200", "bg-emerald-400", "bg-emerald-600", "bg-emerald-700"],
+  green: ["bg-slate-100", "bg-emerald-100", "bg-emerald-200", "bg-emerald-400", "bg-emerald-700"],
   orange: ["bg-slate-100", "bg-amber-200", "bg-orange-400", "bg-orange-500", "bg-orange-600"],
   indigo: ["bg-slate-100", "bg-indigo-200", "bg-indigo-400", "bg-indigo-600", "bg-indigo-700"],
 } as const;

@@ -36,8 +36,8 @@ export default function Login() {
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-6">
-          <div className="text-4xl mb-2">📖</div>
-          <h1 className="text-xl font-bold text-slate-800">每日英语语法</h1>
+          <div className="text-4xl mb-2">🌙</div>
+          <h1 className="text-xl font-bold text-slate-800">梦乡</h1>
         </div>
 
         <div className="rounded-2xl bg-white p-6 shadow-md">
