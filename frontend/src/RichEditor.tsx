@@ -96,6 +96,8 @@ export default function RichEditor({
         ref={ref}
         contentEditable
         suppressContentEditableWarning
+        onFocus={() => document.body.classList.add("writing")}
+        onBlur={() => document.body.classList.remove("writing")}
         onInput={() => {
           const el = ref.current;
           if (!el) return;

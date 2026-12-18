@@ -121,10 +121,13 @@ body::after {
 .hero-breathe {
   animation: breathe 5s ease-in-out infinite;
 }
-/* 写作/聚焦时暂停环境动效 */
+/* 写作/聚焦/切后台时暂停环境动效 */
 body.writing .ambient-cloud,
 body.writing .ambient-star,
-body.writing .hero-breathe {
+body.writing .hero-breathe,
+body.paused .ambient-cloud,
+body.paused .ambient-star,
+body.paused .hero-breathe {
   animation-play-state: paused;
 }
 /* 尊重 reduced-motion */

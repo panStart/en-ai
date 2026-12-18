@@ -28,6 +28,28 @@ export default function Workspace() {
     localStorage.setItem("mengxiang-theme", darkMode ? "night" : "day");
   }, [darkMode]);
 
+  // 页面切后台暂停环境动效，切回恢复
+  useEffect(() => {
+    const onVis = () => {
+      document.body.classList.toggle("paused", document.visibilityState === "hidden");
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  // 滚动视差（云层 8-12px 位移）
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const onScroll = () => {
+      const y = window.scrollY;
+      document.querySelectorAll<HTMLElement>(".ambient-cloud").forEach((el, i) => {
+        el.style.marginTop = `${Math.min(y * (0.03 + i * 0.015), 12)}px`;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   useEffect(() => {
     fetchJSON<{ username: string }>("/api/me")
       .then((d) => setUsername(d.username))

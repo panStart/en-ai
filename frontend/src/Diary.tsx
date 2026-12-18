@@ -40,6 +40,34 @@ type WeekGroup = {
 
 const MOODS = ["😊", "😌", "😐", "😫", "😤"];
 
+// 保存成功梦境粒子反馈（从按钮中心散出 8 个小点，动画结束自动移除）
+function spawnDreamParticles() {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const btn = document.querySelector("[data-save-btn]") as HTMLElement | null;
+  const rect = btn?.getBoundingClientRect();
+  const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const y = rect ? rect.top + rect.height / 2 : window.innerHeight - 100;
+  const container = document.createElement("div");
+  container.style.cssText = "position:fixed;left:0;top:0;pointer-events:none;z-index:9999;";
+  document.body.appendChild(container);
+  const colors = ["#7C8CE8", "#B8A9E8", "#F5EFE6", "#8B9BE8", "#7C8CE8", "#B8A9E8", "#F5EFE6", "#8B9BE8"];
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement("span");
+    const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.5;
+    const dist = 30 + Math.random() * 30;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist - 20;
+    const size = 4 + Math.random() * 4;
+    p.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:${colors[i]};opacity:1;transition:transform 0.7s cubic-bezier(0.25,0.8,0.25,1),opacity 0.7s ease-out;`;
+    container.appendChild(p);
+    requestAnimationFrame(() => {
+      p.style.transform = `translate(${dx}px,${dy}px) scale(0.3)`;
+      p.style.opacity = "0";
+    });
+  }
+  setTimeout(() => container.remove(), 800);
+}
+
 // 列表预览去 HTML 标签
 function stripHtml(html: string | undefined): string {
   if (!html) return "";
@@ -210,6 +238,7 @@ export default function Diary() {
       setDetail(d.diary);
       loadList();
       setSaved(true);
+      spawnDreamParticles(); // 保存成功梦境粒子反馈
     } catch {
       // 失败静默（按钮可重点）
     } finally {
@@ -453,6 +482,7 @@ export default function Diary() {
 
           <div className="flex gap-2 mt-3">
             <button
+              data-save-btn
               onClick={save}
               disabled={saving}
               className={`flex-1 rounded-lg py-3 text-sm font-medium active:scale-[0.98] ${
