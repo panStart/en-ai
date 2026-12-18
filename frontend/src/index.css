@@ -2,12 +2,136 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ===== 梦乡主题 Token ===== */
+:root {
+  /* 薄暮梦乡（默认，柔和偏亮） */
+  --bg-gradient: linear-gradient(135deg, #E8EBF5 0%, #DDE3F0 50%, #C9D2E8 100%);
+  --moon-glow: radial-gradient(circle at 85% 12%, rgba(255,247,230,0.55) 0%, transparent 55%);
+  --cloud-1: rgba(184,169,232,0.12);
+  --cloud-2: rgba(155,168,201,0.10);
+  --color-primary: #7C8CE8;
+  --color-secondary: #B8A9E8;
+  --color-text-1: #2A2E4A;
+  --color-text-2: #5A6180;
+  --color-text-3: #8A90AE;
+  --glass-bg: rgba(255,255,255,0.55);
+  --glass-border: rgba(255,255,255,0.6);
+  --shadow-soft: 0 8px 24px rgba(60,70,120,0.10), 0 1px 0 rgba(255,255,255,0.6) inset;
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+}
+
+[data-theme="night"] {
+  --bg-gradient: linear-gradient(135deg, #14182E 0%, #1B2140 50%, #232A52 100%);
+  --moon-glow: radial-gradient(circle at 85% 12%, rgba(58,66,112,0.45) 0%, transparent 55%);
+  --cloud-1: rgba(120,130,180,0.08);
+  --cloud-2: rgba(90,100,160,0.06);
+  --color-primary: #8B9BE8;
+  --color-secondary: #9B8FD0;
+  --color-text-1: #E8EAF6;
+  --color-text-2: #A8AECB;
+  --color-text-3: #6B7194;
+  --glass-bg: rgba(30,35,65,0.55);
+  --glass-border: rgba(255,255,255,0.10);
+  --shadow-soft: 0 8px 24px rgba(0,0,0,0.30), 0 1px 0 rgba(255,255,255,0.06) inset;
+}
+
 html { -webkit-tap-highlight-color: transparent; }
 body {
   touch-action: manipulation;
+  background: var(--bg-gradient);
+  color: var(--color-text-1);
+  font-family: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+  min-height: 100dvh;
+  transition: background 0.5s ease;
+}
 
-  background: #f8fafc;
-  color: #1e293b;
+/* 月亮光晕层（右上角柔和亮斑） */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: var(--moon-glow);
+  pointer-events: none;
+  z-index: 0;
+  transition: background 0.5s ease;
+}
+
+/* 玻璃卡片（仅小面积，不支持 backdrop-filter 时降级） */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(120%);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  transition: background 0.5s ease, box-shadow 0.5s ease;
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-card {
+    background: rgba(245,246,252,0.85);
+  }
+}
+
+/* 星云漂移（极慢，可中断） */
+@keyframes cloudDrift1 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(30px, 15px); }
+}
+@keyframes cloudDrift2 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-25px, 20px); }
+}
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.8; }
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+}
+.ambient-cloud {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+.ambient-cloud-1 {
+  width: 300px; height: 200px;
+  background: var(--cloud-1);
+  top: 15%; left: -5%;
+  animation: cloudDrift1 45s linear infinite;
+}
+.ambient-cloud-2 {
+  width: 250px; height: 180px;
+  background: var(--cloud-2);
+  top: 50%; right: -5%;
+  animation: cloudDrift2 55s linear infinite;
+}
+.ambient-star {
+  position: fixed;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: #F5EFE6;
+  pointer-events: none;
+  z-index: 0;
+  animation: starTwinkle 4s ease-in-out infinite;
+}
+.hero-breathe {
+  animation: breathe 5s ease-in-out infinite;
+}
+/* 写作/聚焦时暂停环境动效 */
+body.writing .ambient-cloud,
+body.writing .ambient-star,
+body.writing .hero-breathe {
+  animation-play-state: paused;
+}
+/* 尊重 reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .ambient-cloud, .ambient-star, .hero-breathe {
+    animation: none !important;
+  }
 }
 
 @keyframes spin {

@@ -3,10 +3,16 @@ import { fetchJSON } from "./api";
 import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
 import { CardSkeleton } from "./Skeleton";
 
-// 工作台：登录后落地页——问候语 + 渐变背景 + 玻璃拟态卡片
+// 工作台：梦乡主题落地页——问候语 + 月光背景 + 玻璃卡片
 export default function Workspace() {
   const [username, setUsername] = useState("");
   const [diaryVisible, setDiaryVisible] = useState(false); // 梦游记卡默认隐藏，点👋切换
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const saved = localStorage.getItem("mengxiang-theme");
+    if (saved) return saved === "night";
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+  });
   const [learn, setLearn] = useState<{
     done: number; total: number; streak: number;
     passed: number; reviewed: number; learnedDates: Set<string>;
@@ -14,14 +20,19 @@ export default function Workspace() {
   } | null>(null);
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
   const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set());
-  const [quote, setQuote] = useState<string>(""); // 每日 AI 鼓励语
+  const [quote, setQuote] = useState<string>("");
+
+  // 主题切换（localStorage 持久化 + data-theme 属性）
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", darkMode ? "night" : "day");
+    localStorage.setItem("mengxiang-theme", darkMode ? "night" : "day");
+  }, [darkMode]);
 
   useEffect(() => {
     fetchJSON<{ username: string }>("/api/me")
       .then((d) => setUsername(d.username))
       .catch(() => {});
 
-    // 每日 AI 鼓励语（后端按天缓存）
     fetchJSON<{ quote: string }>("/api/daily-quote")
       .then((d) => setQuote(d.quote))
       .catch(() => {});
@@ -42,7 +53,6 @@ export default function Workspace() {
           passed,
           reviewed,
           learnedDates: new Set(c.stats.map((x) => x.stat_date)),
-          // 学习热力图分级：无=0，推送未学=1(最浅绿)，有复习=2(浅绿)，全通过=4(深绿)
           levelOf: (d: string) => {
             const st = c.stats.find((x) => x.stat_date === d);
             if (!st) return pendingSet.has(d) ? 1 : 0;
@@ -66,19 +76,35 @@ export default function Workspace() {
       .catch(() => setDiary({ writtenToday: false, streak: 0 }));
   }, []);
 
-  // 问候语（按时间）
   const hour = new Date().getHours();
   const greeting =
     hour < 6 ? "夜深了" : hour < 9 ? "早上好" : hour < 12 ? "上午好" : hour < 14 ? "中午好" : hour < 18 ? "下午好" : "晚上好";
   const todayLabel = new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" });
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
-      <div className="mx-auto max-w-md px-5 pt-8 pb-8">
+    <div className="min-h-full relative">
+      {/* 环境动效层（云 + 星） */}
+      <div className="ambient-cloud ambient-cloud-1" />
+      <div className="ambient-cloud ambient-cloud-2" />
+      {[{ top: "8%", left: "12%", delay: "0s" }, { top: "22%", left: "78%", delay: "1.5s" }, { top: "45%", left: "88%", delay: "3s" }].map((s, i) => (
+        <div key={i} className="ambient-star" style={{ top: s.top, left: s.left, animationDelay: s.delay }} />
+      ))}
+
+      <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10">
         {/* 问候区 */}
         <div className="ws-fade mb-6" style={{ animationDelay: "0ms" }}>
-          <p className="text-slate-500 text-sm">{todayLabel}</p>
-          <h1 className="text-2xl font-bold text-slate-800 mt-1">
+          <div className="flex items-center justify-between">
+            <p className="text-sm" style={{ color: "var(--color-text-2)" }}>{todayLabel}</p>
+            {/* 暗色模式切换 */}
+            <button
+              onClick={() => setDarkMode((v) => !v)}
+              className="w-9 h-9 rounded-full glass-card flex items-center justify-center text-lg active:scale-90 transition-transform"
+              title={darkMode ? "切换到薄暮模式" : "切换到夜间模式"}
+            >
+              {darkMode ? "☀️" : "🌙"}
+            </button>
+          </div>
+          <h1 className="text-2xl font-bold mt-1" style={{ color: "var(--color-text-1)" }}>
             {greeting}{username ? `，${username}` : ""}{" "}
             <span
               className="inline-block ws-wave cursor-pointer select-none active:scale-90 transition-transform"
@@ -88,7 +114,7 @@ export default function Workspace() {
               👋
             </span>
           </h1>
-          <p className="text-slate-400 text-sm mt-1 min-h-[20px]">
+          <p className="text-sm mt-1 min-h-[20px]" style={{ color: "var(--color-text-3)" }}>
             {quote || "加载中…"}
           </p>
         </div>
@@ -99,22 +125,21 @@ export default function Workspace() {
         ) : (
         <a
           href="/diary"
-          className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white mb-5 active:scale-[0.98] transition-transform"
+          className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform hero-breathe"
           style={{ animationDelay: "160ms" }}
         >
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-lg shadow-orange-200">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-lg shadow-orange-200/50">
               📔
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-bold text-slate-800">梦游记</h2>
-              <p className="text-slate-400 text-sm">
+              <h2 className="text-lg font-bold" style={{ color: "var(--color-text-1)" }}>梦游记</h2>
+              <p className="text-sm" style={{ color: "var(--color-text-3)" }}>
                 {diary ? (diary.writtenToday ? "今天已记录 ✓" : "今天还没写") : "加载中…"}
               </p>
             </div>
-            <span className="text-slate-300 text-xl">›</span>
+            <span className="text-xl" style={{ color: "var(--color-text-3)" }}>›</span>
           </div>
-          {/* 梦游热力图（GitHub 风格矩阵） */}
           {diary && (
             <div className="mt-5">
               <MiniHeatmap
@@ -122,49 +147,46 @@ export default function Workspace() {
                 cells={buildHeatmapData((d) => (diaryDates.has(d) ? 3 : 0), 12)}
                 onCellClick={(d) => (window.location.href = `/diary?date=${d}`)}
               />
-              <p className="text-xs text-slate-400 mt-2">本月已记录 {diary.streak} 天</p>
+              <p className="text-xs mt-2" style={{ color: "var(--color-text-3)" }}>本月已记录 {diary.streak} 天</p>
             </div>
           )}
         </a>
         )}
 
-        {/* 语法书卡（加载骨架） */}
+        {/* 语法书卡 */}
         {!learn && <CardSkeleton />}
         {learn && (
         <a
           href="/learn"
-          className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white mb-5 active:scale-[0.98] transition-transform"
+          className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform"
           style={{ animationDelay: "80ms" }}
         >
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl shadow-lg shadow-indigo-200">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl shadow-lg shadow-indigo-200/50">
               📖
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-bold text-slate-800">语法书</h2>
-              <p className="text-slate-400 text-sm">
+              <h2 className="text-lg font-bold" style={{ color: "var(--color-text-1)" }}>语法书</h2>
+              <p className="text-sm" style={{ color: "var(--color-text-3)" }}>
                 {learn ? (learn.done >= learn.total ? "今日已学完 🎉" : `今日 ${learn.total} 条新语法`) : "加载中…"}
               </p>
             </div>
-            <span className="text-slate-300 text-xl">›</span>
+            <span className="text-xl" style={{ color: "var(--color-text-3)" }}>›</span>
           </div>
           {learn && (
             <>
-              {/* 统计行（嵌入卡内） */}
               <div className="mt-5 flex items-center gap-3">
-                <span className="text-xs text-slate-500"><b className="text-emerald-500 text-sm">{learn.passed}</b> 通过</span>
-                <span className="text-xs text-slate-500"><b className="text-amber-500 text-sm">{learn.reviewed}</b> 需复习</span>
+                <span className="text-xs" style={{ color: "var(--color-text-2)" }}><b className="text-emerald-500 text-sm">{learn.passed}</b> 通过</span>
+                <span className="text-xs" style={{ color: "var(--color-text-2)" }}><b className="text-amber-500 text-sm">{learn.reviewed}</b> 需复习</span>
                 <span className="text-xs text-orange-400 font-medium">🔥 {learn.streak} 天</span>
-                <span className="text-xs text-slate-400 ml-auto">{learn.done}/{learn.total}</span>
+                <span className="text-xs ml-auto" style={{ color: "var(--color-text-3)" }}>{learn.done}/{learn.total}</span>
               </div>
-              {/* 进度条（嵌入卡内） */}
-              <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden mt-2">
+              <div className="h-1.5 rounded-full overflow-hidden mt-2" style={{ background: "rgba(120,130,180,0.12)" }}>
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500"
                   style={{ width: `${(learn.done / Math.max(learn.total, 1)) * 100}%` }}
                 />
               </div>
-              {/* 学习热力图（GitHub 风格矩阵，绿色分级） */}
               <div className="mt-4">
                 <MiniHeatmap
                   scheme="green"
@@ -177,15 +199,15 @@ export default function Workspace() {
         </a>
         )}
 
-        {/* 底部设置入口（浅色文字） */}
+        {/* 底部设置入口 */}
         <div className="ws-fade text-center mt-8" style={{ animationDelay: "240ms" }}>
-          <a href="/profile" className="text-xs text-slate-400/70 active:opacity-60">
+          <a href="/profile" className="text-xs active:opacity-60" style={{ color: "var(--color-text-3)" }}>
             ⚙ 设置
           </a>
         </div>
       </div>
 
-      {/* 入场动画 + 挥手动画 */}
+      {/* 入场动画 */}
       <style>{`
         @keyframes wsFadeUp {
           from { opacity: 0; transform: translateY(16px); }
