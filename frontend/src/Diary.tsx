@@ -266,7 +266,7 @@ export default function Diary() {
               </p>
             </button>
 
-            {/* 周归档卡（加载骨架） */}
+            {/* 周归档：满7天显示周卡，不满则逐日展示 */}
             {!list.length && weeks.length === 0 ? (
               <ListSkeleton rows={3} />
             ) : weeks.length === 0 ? (
@@ -275,36 +275,60 @@ export default function Diary() {
               </div>
             ) : (
               <div className="space-y-3">
-                {weeks.map((w) => (
-                  <button
-                    key={w.weekStart}
-                    onClick={() => openWeek(w)}
-                    className="w-full rounded-2xl bg-white p-4 shadow-sm text-left active:bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-slate-700">
-                        🗓 第{isoWeek(w.weekStart)}W（{w.weekStart.slice(5)}~{w.weekEnd.slice(5)}）
-                      </span>
-                      <span className="text-xs text-slate-400">{w.diaries.length} 篇 →</span>
-                    </div>
-                    <div className="flex items-center gap-2 mt-2">
-                      {w.summary ? (
-                        <span className="text-xs bg-emerald-50 text-emerald-600 rounded-full px-2 py-0.5">
-                          ✨ AI 已总结
+                {weeks.map((w) =>
+                  w.diaries.length >= 7 ? (
+                    /* 完整周 → 周归档卡 */
+                    <button
+                      key={w.weekStart}
+                      onClick={() => openWeek(w)}
+                      className="w-full rounded-2xl bg-white p-4 shadow-sm text-left active:bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold text-slate-700">
+                          🗓 第{isoWeek(w.weekStart)}W（{w.weekStart.slice(5)}~{w.weekEnd.slice(5)}）
                         </span>
-                      ) : (
-                        <span className="text-xs bg-slate-100 text-slate-400 rounded-full px-2 py-0.5">
-                          待 AI 总结
-                        </span>
-                      )}
-                      {w.summary && (
-                        <span className="text-xs text-slate-400 truncate flex-1">
-                          {w.summary.replace(/[#*`>\n]/g, " ").slice(0, 30)}…
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                ))}
+                        <span className="text-xs text-slate-400">{w.diaries.length} 篇 →</span>
+                      </div>
+                      <div className="flex items-center gap-2 mt-2">
+                        {w.summary ? (
+                          <span className="text-xs bg-emerald-50 text-emerald-600 rounded-full px-2 py-0.5">
+                            ✨ AI 已总结
+                          </span>
+                        ) : (
+                          <span className="text-xs bg-slate-100 text-slate-400 rounded-full px-2 py-0.5">
+                            待 AI 总结
+                          </span>
+                        )}
+                        {w.summary && (
+                          <span className="text-xs text-slate-400 truncate flex-1">
+                            {w.summary.replace(/[#*`>\n]/g, " ").slice(0, 30)}…
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  ) : (
+                    /* 不满一周 → 逐日卡片 */
+                    w.diaries.map((d) => (
+                      <button
+                        key={d.date}
+                        onClick={() => openDate(d.date)}
+                        className="w-full rounded-2xl bg-white p-4 shadow-sm text-left active:bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-bold text-slate-700">
+                            {d.mood || "📔"} {d.date.slice(5)}
+                          </span>
+                          {d.rq_score !== null && (
+                            <span className="text-xs text-indigo-500 font-medium">RQ {d.rq_score}</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1 truncate">
+                          {stripHtml(d.preview) || "（空）"}
+                        </p>
+                      </button>
+                    ))
+                  )
+                )}
               </div>
             )}
           </div>

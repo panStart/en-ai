@@ -6,6 +6,7 @@ import { CardSkeleton } from "./Skeleton";
 // 工作台：登录后落地页——问候语 + 渐变背景 + 玻璃拟态卡片
 export default function Workspace() {
   const [username, setUsername] = useState("");
+  const [diaryVisible, setDiaryVisible] = useState(false); // 梦游记卡默认隐藏，点👋切换
   const [learn, setLearn] = useState<{
     done: number; total: number; streak: number;
     passed: number; reviewed: number; learnedDates: Set<string>;
@@ -77,16 +78,24 @@ export default function Workspace() {
         <div className="ws-fade mb-6" style={{ animationDelay: "0ms" }}>
           <p className="text-slate-500 text-sm">{todayLabel}</p>
           <h1 className="text-2xl font-bold text-slate-800 mt-1">
-            {greeting}{username ? `，${username}` : ""} <span className="inline-block ws-wave">👋</span>
+            {greeting}{username ? `，${username}` : ""}{" "}
+            <span
+              className="inline-block ws-wave cursor-pointer select-none active:scale-90 transition-transform"
+              onClick={() => setDiaryVisible((v) => !v)}
+              title="点击展开/收起梦游记"
+            >
+              👋
+            </span>
           </h1>
           <p className="text-slate-400 text-sm mt-1 min-h-[20px]">
             {quote || "加载中…"}
           </p>
         </div>
 
-        {/* 梦游记卡（加载骨架） */}
-        {!diary && <CardSkeleton />}
-        {diary && (
+        {/* 梦游记卡（默认隐藏，点👋切换） */}
+        {!diaryVisible ? null : !diary ? (
+          <CardSkeleton />
+        ) : (
         <a
           href="/diary"
           className="ws-fade block rounded-3xl bg-white/70 backdrop-blur-xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-white mb-5 active:scale-[0.98] transition-transform"
