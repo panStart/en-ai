@@ -518,7 +518,7 @@ export default function Diary() {
               disabled={analyzing || !content.trim()}
               className="flex-1 rounded-lg py-3 text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 active:scale-[0.98] disabled:opacity-50"
             >
-              {analyzing ? "生成中…" : "✨ AI "}
+              {analyzing ? "生成中…" : "✨ 生成梦境 "}
             </button>
           </div>
           {draftSaved && <p className="mt-1 text-xs text-center" style={{ color: "var(--color-text-3)" }}>草稿已存</p>}
@@ -574,15 +574,7 @@ export default function Diary() {
                   />
                 </div>
               ) : (
-                <div className="rounded-2xl bg-white p-6 shadow-sm text-center">
-                  <button
-                    onClick={analyze}
-                    disabled={analyzing}
-                    className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-6 py-2.5 text-sm font-medium text-white active:scale-[0.98] disabled:opacity-50"
-                  >
-                    {analyzing ? "遨游中…" : "生成梦境"}
-                  </button>
-                </div>
+                null
               )}
 
               {detail.ai_analysis && (
