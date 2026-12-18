@@ -14,6 +14,7 @@
   --color-text-1: #2A2E4A;
   --color-text-2: #5A6180;
   --color-text-3: #666D8C; /* v2: 对比度修正 4.6:1（原 #8A90AE 仅 2.6:1） */
+  --color-text-body: #475569;
   --color-focus: #7C8CE8;
   --glass-bg: rgba(255,255,255,0.55);
   --glass-border: rgba(255,255,255,0.6);
@@ -21,23 +22,48 @@
   --radius-lg: 22px;
   --radius-md: 16px;
   --radius-sm: 12px;
+  /* 热力图色阶（浅色模式） */
+  --hm-green-0: #F1F5F9;
+  --hm-green-1: #D1FAE5;
+  --hm-green-2: #A7F3D0;
+  --hm-green-3: #34D399;
+  --hm-green-4: #059669;
+  --hm-orange-0: #F1F5F9;
+  --hm-orange-1: #FDE68A;
+  --hm-orange-2: #FDBA74;
+  --hm-orange-3: #F97316;
+  --hm-orange-4: #EA580C;
+  --hm-today: #6366F1;
 }
 
 [data-theme="night"] {
-  /* 柔和深夜：比纯黑亮一档，卡片与背景有明确层次 */
-  --bg-gradient: linear-gradient(135deg, #1E2340 0%, #252B4A 50%, #2C3458 100%);
-  --moon-glow: radial-gradient(circle at 85% 12%, rgba(100,110,180,0.30) 0%, transparent 55%);
-  --cloud-1: rgba(140,150,200,0.10);
-  --cloud-2: rgba(110,120,180,0.08);
-  --color-primary: #8B9BE8;
-  --color-secondary: #9B8FD0;
-  --color-text-1: #E8EAF6;
-  --color-text-2: #B0B8D8;
-  --color-text-3: #8A92B8;
-  --color-focus: #A8B4F0;
-  --glass-bg: rgba(55,63,100,0.48);
-  --glass-border: rgba(255,255,255,0.14);
-  --shadow-soft: 0 8px 24px rgba(0,0,0,0.22), 0 1px 0 rgba(255,255,255,0.08) inset;
+  /* Linear 式炭灰暗夜：沉稳、通透、不廉价 */
+  --bg-gradient: #101318;
+  --moon-glow: radial-gradient(ellipse 60% 35% at 50% -5%, rgba(125,211,192,0.06) 0%, transparent 70%);
+  --cloud-1: transparent;
+  --cloud-2: transparent;
+  --color-primary: #7DD3C0;
+  --color-secondary: #7DD3C0;
+  --color-text-1: #E6EAF0;
+  --color-text-2: #9AA4B2;
+  --color-text-3: #6B7480;
+  --color-text-body: #E6EAF0;
+  --color-focus: #7DD3C0;
+  --glass-bg: #171C24;
+  --glass-border: rgba(255,255,255,0.06);
+  --shadow-soft: 0 2px 8px rgba(0,0,0,0.35);
+  /* 热力图青绿色阶 */
+  --hm-green-0: #202632;
+  --hm-green-1: #244842;
+  --hm-green-2: #2E6B5F;
+  --hm-green-3: #48A08C;
+  --hm-green-4: #48A08C;
+  --hm-orange-0: #202632;
+  --hm-orange-1: #3D3626;
+  --hm-orange-2: #6B5530;
+  --hm-orange-3: #A8824A;
+  --hm-orange-4: #D8A657;
+  --hm-today: #7DD3C0;
 }
 
 html { -webkit-tap-highlight-color: transparent; }
@@ -179,6 +205,27 @@ textarea:focus-visible,
   }
 }
 
+/* 夜间模式：图标改柔和青蓝/琥珀，去亮紫亮橙 */
+[data-theme="night"] .icon-learn {
+  background: linear-gradient(135deg, #2E6B5F, #7DD3C0);
+  box-shadow: 0 4px 16px rgba(125,211,192,0.15);
+}
+[data-theme="night"] .icon-diary {
+  background: linear-gradient(135deg, #6B5530, #D8A657);
+  box-shadow: 0 4px 16px rgba(216,166,87,0.15);
+}
+/* 进度条轨道（浅色默认，夜间更暗） */
+.progress-track {
+  background: rgba(120,130,180,0.12);
+}
+[data-theme="night"] .progress-track {
+  background: rgba(255,255,255,0.06);
+}
+/* 夜间模式：进度条青蓝渐变（去亮紫） */
+[data-theme="night"] .progress-fill {
+  background: linear-gradient(90deg, #2E6B5F, #7DD3C0);
+}
+
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -187,11 +234,29 @@ textarea:focus-visible,
 .markdown-html { -webkit-tap-highlight-color: transparent; }
 body {
   touch-action: manipulation;
-
   font-size: 0.875rem;
   line-height: 1.7;
-  color: #475569;
+  color: var(--color-text-body);
 }
+
+/* 热力图格子（CSS 变量驱动，夜间模式自动适配） */
+.hm-cell {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  transition: background 0.2s;
+}
+.hm-green.hm-l0 { background: var(--hm-green-0); }
+.hm-green.hm-l1 { background: var(--hm-green-1); }
+.hm-green.hm-l2 { background: var(--hm-green-2); }
+.hm-green.hm-l3 { background: var(--hm-green-3); }
+.hm-green.hm-l4 { background: var(--hm-green-4); }
+.hm-orange.hm-l0 { background: var(--hm-orange-0); }
+.hm-orange.hm-l1 { background: var(--hm-orange-1); }
+.hm-orange.hm-l2 { background: var(--hm-orange-2); }
+.hm-orange.hm-l3 { background: var(--hm-orange-3); }
+.hm-orange.hm-l4 { background: var(--hm-orange-4); }
+.hm-today { background: var(--hm-today) !important; }
 .markdown-body h2 {
   font-size: 1.15rem;
   font-weight: 700;

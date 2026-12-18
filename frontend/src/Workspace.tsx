@@ -161,7 +161,7 @@ export default function Workspace() {
           style={{ animationDelay: "160ms" }}
         >
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-lg shadow-orange-200/50">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 icon-diary flex items-center justify-center text-3xl shadow-lg shadow-orange-200/50">
               📔
             </div>
             <div className="flex-1">
@@ -194,7 +194,7 @@ export default function Workspace() {
           style={{ animationDelay: "80ms" }}
         >
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl shadow-lg shadow-indigo-200/50">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 icon-learn flex items-center justify-center text-3xl shadow-lg shadow-indigo-200/50">
               📖
             </div>
             <div className="flex-1">
@@ -213,9 +213,9 @@ export default function Workspace() {
                 <span className="text-xs text-orange-400 font-medium">🔥 {learn.streak} 天</span>
                 <span className="text-xs ml-auto" style={{ color: "var(--color-text-3)" }}>{learn.done}/{learn.total}</span>
               </div>
-              <div className="h-1.5 rounded-full overflow-hidden mt-2" style={{ background: "rgba(120,130,180,0.12)" }}>
+              <div className="h-1.5 rounded-full overflow-hidden mt-2 progress-track">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500"
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 progress-fill transition-all duration-500"
                   style={{ width: `${(learn.done / Math.max(learn.total, 1)) * 100}%` }}
                 />
               </div>

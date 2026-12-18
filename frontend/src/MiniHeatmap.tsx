@@ -26,16 +26,8 @@ export function buildHeatmapData(
   return cells;
 }
 
-const SCHEMES = {
-  green: ["bg-slate-100", "bg-emerald-100", "bg-emerald-200", "bg-emerald-400", "bg-emerald-700"],
-  orange: ["bg-slate-100", "bg-amber-200", "bg-orange-400", "bg-orange-500", "bg-orange-600"],
-  indigo: ["bg-slate-100", "bg-indigo-200", "bg-indigo-400", "bg-indigo-600", "bg-indigo-700"],
-} as const;
-const TODAY_BG = {
-  green: "bg-indigo-500",
-  orange: "bg-indigo-500",
-  indigo: "bg-rose-400",
-} as const;
+// 色阶用 CSS 变量（--hm-{scheme}-{level}），夜间模式自动适配
+const LEVELS = ["l0", "l1", "l2", "l3", "l4"];
 
 export default function MiniHeatmap({
   cells,
@@ -43,10 +35,9 @@ export default function MiniHeatmap({
   onCellClick,
 }: {
   cells: HeatmapCell[];
-  scheme?: keyof typeof SCHEMES;
+  scheme?: "green" | "orange" | "indigo";
   onCellClick?: (date: string) => void;
 }) {
-  const colors = SCHEMES[scheme];
   const weeks = Math.ceil(cells.length / 7);
   const cols: HeatmapCell[][] = Array.from({ length: weeks }, (_, w) =>
     cells.slice(w * 7, w * 7 + 7)
@@ -66,14 +57,14 @@ export default function MiniHeatmap({
       <div className="flex gap-[3px] mb-1">
         <div className="w-4 shrink-0" />
         {monthLabels.map((l, i) => (
-          <div key={i} className="flex-1 text-[8px] text-slate-400 leading-none">
+          <div key={i} className="flex-1 text-[8px] leading-none" style={{ color: "var(--color-text-3)" }}>
             {l}
           </div>
         ))}
       </div>
       <div className="flex gap-1.5">
         {/* 星期标签（行高与格子同步） */}
-        <div className="flex flex-col gap-[3px] text-[8px] text-slate-300 w-4 shrink-0">
+        <div className="flex flex-col gap-[3px] text-[8px] w-4 shrink-0" style={{ color: "var(--color-text-3)", opacity: 0.6 }}>
           {["一", "", "", "", "", "", "日"].map((l, i) => (
             <div key={i} className="flex-1 flex items-center justify-center min-h-[10px]">{l}</div>
           ))}
@@ -92,8 +83,8 @@ export default function MiniHeatmap({
                     e.stopPropagation(); // 阻止冒泡到卡片链接
                     onCellClick(c.date);
                   }}
-                  className={`w-full aspect-square rounded-[2px] ${
-                    c.today ? TODAY_BG[scheme] : colors[Math.min(c.level, 4)]
+                  className={`hm-cell hm-${scheme} hm-${LEVELS[Math.min(c.level, 4)]} ${
+                    c.today ? "hm-today" : ""
                   } ${onCellClick ? "cursor-pointer" : ""}`}
                 />
               ))}
