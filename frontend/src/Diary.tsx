@@ -264,7 +264,7 @@ export default function Diary() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-lg font-bold">
-                  {todayItem ? "📖 今天的梦游" : "✏️ 写今天的梦游"}
+                  {todayItem ? "📖 梦" : "✏️ 梦"}
                 </span>
                 <span className="text-2xl">{todayItem?.mood || "📔"}</span>
               </div>
@@ -428,7 +428,7 @@ export default function Diary() {
   return (
     <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
       <NavHeader
-        title={writeDate === today ? "今天的梦游" : writeDate === shiftDate(today, -1) ? `${writeDate} 的梦游 · 昨天` : `${writeDate} 的梦游`}
+        title={writeDate === today ? "今天的梦" : writeDate === shiftDate(today, -1) ? `${writeDate} 的梦 · 昨天` : `${writeDate} 的梦`}
         onBack={() => setView(week && week.diaries.some((d) => d.date === writeDate) ? "week" : "list")}
       />
       <main className="flex-1 overflow-y-auto">
