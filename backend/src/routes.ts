@@ -1279,20 +1279,35 @@ ${diary.content}`;
   }
 
   try {
-    const { reply } = await agentLoop(messages, [], async () => ({}), 5, true);
-    // 尝试解析 JSON（结构化输出），失败则降级为自由文本
+    let reply = (await agentLoop(messages, [], async () => ({}), 5, true)).reply;
+    // 去代码围栏（模型偶尔包 ```json ... ```）
+    const stripFences = (t: string) => t.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/, "").trim();
+    let cleaned = stripFences(reply);
+    // 尝试解析 JSON，损坏时重试一次模型调用
+    const tryParse = (t: string): Record<string, unknown> | null => {
+      try {
+        const parsed = JSON.parse(t);
+        if (parsed && typeof parsed === "object" && (parsed as Record<string, unknown>).score) {
+          return parsed as Record<string, unknown>;
+        }
+      } catch { /* 解析失败 */ }
+      return null;
+    };
+    let parsed = tryParse(cleaned);
+    if (!parsed) {
+      // JSON 损坏，重试一次
+      const retry = await agentLoop(messages, [], async () => ({}), 5, true);
+      const retryCleaned = stripFences(retry.reply);
+      parsed = tryParse(retryCleaned);
+      if (parsed) cleaned = retryCleaned;
+    }
     let analysis: string;
     let structured = false;
-    try {
-      const parsed = JSON.parse(reply);
-      if (parsed && typeof parsed === "object" && parsed.score) {
-        analysis = JSON.stringify(parsed);
-        structured = true;
-      } else {
-        analysis = normalizeAnalysis(reply);
-      }
-    } catch {
-      analysis = normalizeAnalysis(reply);
+    if (parsed) {
+      analysis = JSON.stringify(parsed);
+      structured = true;
+    } else {
+      analysis = normalizeAnalysis(cleaned);
     }
     await pool.query(
       "UPDATE diaries SET ai_analysis = ? WHERE user_id = ? AND diary_date = ?",

@@ -21,9 +21,9 @@ type JsonAnalysis = {
   question?: string;
 };
 
-// 尝试解析 JSON 结构化输出，失败返回 null
+// 尝试解析 JSON 结构化输出，失败返回 null（容忍代码围栏）
 function parseJsonAnalysis(text: string): JsonAnalysis | null {
-  const trimmed = text.trim();
+  const trimmed = text.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/, "").trim();
   if (!trimmed.startsWith("{")) return null;
   try {
     const parsed = JSON.parse(trimmed);
