@@ -82,10 +82,11 @@ export default function RichEditor({
         <ToolBtn cmd="bold" title="加粗" cls="font-bold">B</ToolBtn>
         <ToolBtn cmd="strikethrough" title="删除线" cls="line-through">S</ToolBtn>
         <span className="re-sep" />
-        <ToolBtn cmd="foreColor" val="#e11d48" title="重点红"><span className="w-3.5 h-3.5 rounded-full bg-rose-500 inline-block" /></ToolBtn>
-        <ToolBtn cmd="foreColor" val="#d97706" title="高亮黄"><span className="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block" /></ToolBtn>
-        <ToolBtn cmd="foreColor" val="#2563eb" title="标记蓝"><span className="w-3.5 h-3.5 rounded-full bg-blue-500 inline-block" /></ToolBtn>
-        <ToolBtn cmd="foreColor" val="#1e293b" title="正文黑"><span className="w-3.5 h-3.5 rounded-full bg-slate-700 inline-block" /></ToolBtn>
+        {/* 色板圆点：内联 style 固定颜色（文字颜色示例，夜间不被全局覆盖改变） */}
+        <ToolBtn cmd="foreColor" val="#e11d48" title="重点红"><span className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: "#e11d48" }} /></ToolBtn>
+        <ToolBtn cmd="foreColor" val="#d97706" title="高亮黄"><span className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: "#d97706" }} /></ToolBtn>
+        <ToolBtn cmd="foreColor" val="#2563eb" title="标记蓝"><span className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: "#2563eb" }} /></ToolBtn>
+        <ToolBtn cmd="foreColor" val="#1e293b" title="正文黑"><span className="w-3.5 h-3.5 rounded-full inline-block" style={{ background: "#1e293b" }} /></ToolBtn>
         <span className="re-sep" />
         <ToolBtn cmd="insertUnorderedList" title="无序列表">•≡</ToolBtn>
         <ToolBtn cmd="insertOrderedList" title="有序列表">1≡</ToolBtn>

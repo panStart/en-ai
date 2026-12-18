@@ -203,8 +203,8 @@ export default function NoteCanvas({ tipId, drawing, setDrawing }: Props) {
               title={`线宽 ${w}px`}
             >
               <span
-                className="rounded-full bg-yellow-500 block"
-                style={{ width: w * 0.7, height: w * 0.7, opacity: lineWidth === w ? 1 : 0.45 }}
+                className="rounded-full block"
+                style={{ background: "#d97706", width: w * 0.7, height: w * 0.7, opacity: lineWidth === w ? 1 : 0.45 }}
               />
             </button>
           ))}
