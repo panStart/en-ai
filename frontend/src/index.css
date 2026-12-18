@@ -24,19 +24,20 @@
 }
 
 [data-theme="night"] {
-  --bg-gradient: linear-gradient(135deg, #14182E 0%, #1B2140 50%, #232A52 100%);
-  --moon-glow: radial-gradient(circle at 85% 12%, rgba(58,66,112,0.45) 0%, transparent 55%);
-  --cloud-1: rgba(120,130,180,0.08);
-  --cloud-2: rgba(90,100,160,0.06);
+  /* 柔和深夜：比纯黑亮一档，卡片与背景有明确层次 */
+  --bg-gradient: linear-gradient(135deg, #1E2340 0%, #252B4A 50%, #2C3458 100%);
+  --moon-glow: radial-gradient(circle at 85% 12%, rgba(100,110,180,0.30) 0%, transparent 55%);
+  --cloud-1: rgba(140,150,200,0.10);
+  --cloud-2: rgba(110,120,180,0.08);
   --color-primary: #8B9BE8;
   --color-secondary: #9B8FD0;
   --color-text-1: #E8EAF6;
-  --color-text-2: #A8AECB;
-  --color-text-3: #7C83A8; /* v2: 对比度修正 4.7:1 */
+  --color-text-2: #B0B8D8;
+  --color-text-3: #8A92B8;
   --color-focus: #A8B4F0;
-  --glass-bg: rgba(30,35,65,0.55);
-  --glass-border: rgba(255,255,255,0.10);
-  --shadow-soft: 0 8px 24px rgba(0,0,0,0.30), 0 1px 0 rgba(255,255,255,0.06) inset;
+  --glass-bg: rgba(55,63,100,0.48);
+  --glass-border: rgba(255,255,255,0.14);
+  --shadow-soft: 0 8px 24px rgba(0,0,0,0.22), 0 1px 0 rgba(255,255,255,0.08) inset;
 }
 
 html { -webkit-tap-highlight-color: transparent; }
