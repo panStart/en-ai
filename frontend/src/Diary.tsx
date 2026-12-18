@@ -428,7 +428,7 @@ export default function Diary() {
   return (
     <div className="fixed inset-0 flex flex-col bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50">
       <NavHeader
-        title={writeDate === today ? "今天的梦" : writeDate === shiftDate(today, -1) ? `${writeDate} 的梦 · 昨天` : `${writeDate} 的梦`}
+        title={writeDate === today ? "今天 · 梦" : writeDate === shiftDate(today, -1) ? `${writeDate}  · 梦 · 昨天` : `${writeDate}  · 梦`}
         onBack={() => setView(week && week.diaries.some((d) => d.date === writeDate) ? "week" : "list")}
       />
       <main className="flex-1 overflow-y-auto">
