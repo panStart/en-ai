@@ -226,6 +226,144 @@ textarea:focus-visible,
   background: linear-gradient(90deg, #2E6B5F, #7DD3C0);
 }
 
+/* ===== 夜间模式全局覆盖：浅色 Tailwind 类 → 暗色 token =====
+   让日记页/语法书页/登录页等所有页面切暗色时不再保留浅色 */
+[data-theme="night"] .bg-gradient-to-br.from-indigo-50 {
+  background-image: none !important;
+  background-color: var(--bg-gradient) !important;
+}
+[data-theme="night"] .bg-white {
+  background-color: var(--glass-bg) !important;
+}
+[data-theme="night"] .bg-white\/70 {
+  background-color: #171C24 !important;
+}
+[data-theme="night"] .bg-white\/20 {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+[data-theme="night"] .bg-slate-50 {
+  background-color: #12161D !important;
+}
+[data-theme="night"] .bg-slate-100 {
+  background-color: #202632 !important;
+}
+[data-theme="night"] .bg-slate-200 {
+  background-color: #262D38 !important;
+}
+[data-theme="night"] .text-slate-800,
+[data-theme="night"] .text-slate-700 {
+  color: var(--color-text-1) !important;
+}
+[data-theme="night"] .text-slate-600,
+[data-theme="night"] .text-slate-500 {
+  color: var(--color-text-2) !important;
+}
+[data-theme="night"] .text-slate-400,
+[data-theme="night"] .text-slate-300 {
+  color: var(--color-text-3) !important;
+}
+[data-theme="night"] .border-white {
+  border-color: var(--glass-border) !important;
+}
+
+/* 夜间模式：阴影（去死黑强投影，换柔和弥散） */
+[data-theme="night"] .shadow-\[0_8px_30px_rgb\(0\,0\,0\,0\.06\)\] {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="night"] .shadow-\[0_1px_0_rgba\(0\,0\,0\,0\.04\)\] {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+/* ===== 夜间模式：富文本编辑器 ===== */
+[data-theme="night"] .re-toolbar {
+  background: #12161D;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+[data-theme="night"] .re-btn {
+  color: var(--color-text-2);
+}
+[data-theme="night"] .re-btn:hover,
+[data-theme="night"] .re-select:hover {
+  background: rgba(125, 211, 192, 0.10);
+}
+[data-theme="night"] .re-sep {
+  background: rgba(255, 255, 255, 0.10);
+}
+[data-theme="night"] .re-select {
+  color: var(--color-text-2);
+}
+[data-theme="night"] .re-editor {
+  color: var(--color-text-body);
+}
+[data-theme="night"] .re-editor:empty::before {
+  color: var(--color-text-3);
+}
+[data-theme="night"] .re-editor h2 {
+  color: var(--color-text-1);
+}
+[data-theme="night"] .re-editor h3 {
+  color: var(--color-text-1);
+}
+[data-theme="night"] .re-editor blockquote {
+  border-left-color: rgba(125, 211, 192, 0.35);
+  color: var(--color-text-2);
+}
+
+/* ===== 夜间模式：Markdown 渲染 ===== */
+[data-theme="night"] .markdown-body h2 {
+  color: var(--color-text-1);
+  border-left-color: rgba(125, 211, 192, 0.5);
+}
+[data-theme="night"] .markdown-body h3 {
+  color: var(--color-text-1);
+}
+[data-theme="night"] .markdown-body strong {
+  color: var(--color-text-1);
+}
+[data-theme="night"] .markdown-body code {
+  background: #202632;
+  color: #7DD3C0;
+}
+[data-theme="night"] .markdown-body th {
+  background: #202632;
+  border-color: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-1);
+}
+[data-theme="night"] .markdown-body td {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+[data-theme="night"] .markdown-body tr:nth-child(even) td {
+  background: #12161D;
+}
+
+/* ===== 夜间模式：补充覆盖（边框/按钮/输入框/阴影） ===== */
+[data-theme="night"] .border-white\/50 {
+  border-color: var(--glass-border) !important;
+}
+[data-theme="night"] .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+[data-theme="night"] .bg-indigo-500,
+[data-theme="night"] .hover\:bg-indigo-600:hover {
+  background-color: #2E6B5F !important;
+}
+[data-theme="night"] .focus\:border-indigo-400:focus {
+  border-color: #7DD3C0 !important;
+}
+[data-theme="night"] .focus\:ring-2:focus {
+  box-shadow: 0 0 0 2px rgba(125, 211, 192, 0.35) !important;
+}
+[data-theme="night"] .shadow-md {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="night"] .shadow-sm {
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3) !important;
+}
+/* 主按钮渐变（保存/登录）→ 青蓝 */
+[data-theme="night"] .bg-gradient-to-r.from-indigo-500 {
+  background-image: linear-gradient(to right, #2E6B5F, #48A08C) !important;
+}
+
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
