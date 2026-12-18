@@ -1230,15 +1230,21 @@ router.post("/diaries/:date/analyze", authRequired, aiRateLimit, async (ctx) => 
   const system = prompt.content + `
 
 【输出格式（必须严格遵守）】
-请只输出一个 JSON 对象，不要输出任何其他文字、markdown 标记或代码块。字段：
+请只输出一个 JSON 对象，不要输出任何其他文字、markdown 标记或代码块。
+各字段内容必须互不重复，每个字段只放自己的内容：
+- score：只放分数和补记建议，不放分析内容
+- encouragement：只放一句肯定，不放其他
+- body：只放分析段落（今天发生了什么、情绪能量、模式或盲点），绝对不要放记录分/肯定/建议/问题的内容
+- suggestions：只放建议，不重复 body 内容
+- question：只放反思问题，不重复 body 内容
+
 {
   "score": {"fact": 数字1-5, "emotion": 数字1-5, "reflection": 数字1-5, "total": 数字总分, "grade": "A或B或C或D", "info": "足或一般或少", "suggestion": "一句补记建议"},
   "encouragement": "一句具体克制有依据的肯定",
-  "body": ["段落1", "段落2"],
-  "suggestions": ["建议1", "建议2"],
+  "body": ["分析段落1：今天发生了什么、情绪能量怎么样，带用户原话", "分析段落2：一个模式或盲点，带证据和把握"],
+  "suggestions": ["建议1：什么时候做什么、最低标准", "建议2"],
   "question": "一个反思问题"
-}
-body 是自然段落数组（朋友式说话），其他字段各自独立填写。`;
+}`;
 
   // 昨天的日记作为上下文（今天提到"昨天"时教练能接上）
   const y = new Date(date + "T00:00:00Z");
