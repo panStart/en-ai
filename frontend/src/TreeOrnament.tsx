@@ -96,15 +96,9 @@ export default function TreeOrnament({
           boxShadow: "0 6px 22px rgba(216,166,87,0.22), 0 0 18px rgba(216,166,87,0.12)",
         }}
       >
-        {/* 图标 + 标题行 */}
+        {/* 图标 + 状态行（不显示中文标题） */}
         <div className="flex items-center gap-1 w-full">
           <span className="text-sm leading-none">{icon}</span>
-          <span
-            className="text-[11px] font-semibold leading-none whitespace-nowrap"
-            style={{ color: "#E6EAF0" }}
-          >
-            {label}
-          </span>
           {hint && (
             <span
               className="text-[8px] leading-none ml-auto whitespace-nowrap"

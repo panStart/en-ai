@@ -43,24 +43,26 @@ export default function MiniHeatmap({
     cells.slice(w * 7, w * 7 + 7)
   );
 
-  // 月份标签：每列（周）取其首日的月份，与前列不同则显示
+  // 月份标签：每列（周）取其首日的月份，与前列不同则显示（只显示数字，不带"月"）
   const monthLabels: (string | null)[] = cols.map((week, wi) => {
     const m = new Date(week[0].date + "T00:00:00Z").getUTCMonth() + 1;
-    if (wi === 0) return `${m}月`;
+    if (wi === 0) return `${m}`;
     const prevM = new Date(cols[wi - 1][0].date + "T00:00:00Z").getUTCMonth() + 1;
-    return m !== prevM ? `${m}月` : null;
+    return m !== prevM ? `${m}` : null;
   });
 
   return (
     <div className="w-full">
-      {/* 月份标签行 */}
-      <div className="flex gap-[3px] mb-1">
+      {/* 月份标签行（与格子列精确对齐） */}
+      <div className="flex gap-1.5 mb-1">
         <div className="w-4 shrink-0" />
-        {monthLabels.map((l, i) => (
-          <div key={i} className="flex-1 text-[8px] leading-none" style={{ color: "var(--color-text-3)" }}>
-            {l}
-          </div>
-        ))}
+        <div className="flex-1 flex gap-[3px]">
+          {monthLabels.map((l, i) => (
+            <div key={i} className="flex-1 text-[8px] leading-none text-center" style={{ color: "var(--color-text-3)" }}>
+              {l}
+            </div>
+          ))}
+        </div>
       </div>
       <div className="flex gap-1.5">
         {/* 星期标签（行高与格子同步） */}

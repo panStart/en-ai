@@ -146,10 +146,10 @@ export default function ChristmasTree({
     };
     const emitAnchors = () => {
       if (!onAnchorPoints) return;
-      // 枝干位置：收紧到树轮廓内侧（适配窄屏），挂件落在树枝上
+      // 枝干位置：贴近树中心轴（窄屏适配），挂件落在树枝上
       onAnchorPoints({
-        left: projectPoint(-1.05, -1.25, 0.25),
-        right: projectPoint(1.15, -1.85, 0.25),
+        left: projectPoint(-0.85, -1.15, 0.25),
+        right: projectPoint(0.95, -1.75, 0.25),
         top: projectPoint(0, 0.62, 0),
       });
     };
