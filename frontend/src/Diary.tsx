@@ -147,10 +147,10 @@ export default function Diary() {
     return () => clearTimeout(timer);
   }, [content, writeDate]);
 
-  // 加载全部梦游 → 按周分组
+  // 加载全部梦游 → 按周分组 → 批量拉取每周总结状态
   const loadList = () => {
     fetchJSON<{ diaries: DiaryListItem[] }>("/api/diaries")
-      .then((d) => {
+      .then(async (d) => {
         setList(d.diaries);
         // 按周一分组
         const map = new Map<string, DiaryListItem[]>();
@@ -168,6 +168,20 @@ export default function Diary() {
             summaryVersion: null,
           }))
           .sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1)); // 新周在前
+        // 批量拉取各周的 summary 状态（让列表卡显示"已总结/待总结"）
+        await Promise.all(
+          groups.map(async (g) => {
+            try {
+              const r = await fetchJSON<{ summary: string | null; prompt_version: number | null }>(
+                `/api/diaries/week-summary?week_start=${g.weekStart}`
+              );
+              g.summary = r.summary;
+              g.summaryVersion = r.prompt_version;
+            } catch {
+              // 忽略单周失败
+            }
+          })
+        );
         setWeeks(groups);
       })
       .catch(() => {});
