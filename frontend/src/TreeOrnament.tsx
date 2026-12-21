@@ -88,7 +88,7 @@ export default function TreeOrnament({
         }`}
         style={{
           animationDelay: `${swayDelay}s`,
-          width: "96px",
+          width: "88px",
           transform: `rotate(${tilt}deg)`,
           transformOrigin: "top center",
           background: "rgba(23,28,36,0.90)",
@@ -99,11 +99,17 @@ export default function TreeOrnament({
         {/* 图标 + 标题行 */}
         <div className="flex items-center gap-1 w-full">
           <span className="text-sm leading-none">{icon}</span>
-          <span className="text-[11px] font-semibold leading-none" style={{ color: "#E6EAF0" }}>
+          <span
+            className="text-[11px] font-semibold leading-none whitespace-nowrap"
+            style={{ color: "#E6EAF0" }}
+          >
             {label}
           </span>
           {hint && (
-            <span className="text-[8px] leading-none ml-auto" style={{ color: "#D8A657" }}>
+            <span
+              className="text-[8px] leading-none ml-auto whitespace-nowrap"
+              style={{ color: "#D8A657" }}
+            >
               {hint}
             </span>
           )}

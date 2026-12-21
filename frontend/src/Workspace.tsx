@@ -147,7 +147,7 @@ export default function Workspace() {
           <TreeOrnament
             icon="📔"
             label="梦游记"
-            hint={diary ? (diary.writtenToday ? "今天已记" : "今天还没写") : "…"}
+            hint={diary ? (diary.writtenToday ? "今天已记" : "未写") : "…"}
             href="/diary"
             tilt={7}
             swayDelay={1.1}
