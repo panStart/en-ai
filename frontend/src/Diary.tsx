@@ -322,7 +322,7 @@ export default function Diary() {
               </p>
             </button>
 
-            {/* 周归档：满7天显示周卡，不满则逐日展示 */}
+            {/* 周归档：过完的周归档成周卡，本周进行中则逐日展示 */}
             {!list.length && weeks.length === 0 ? (
               <ListSkeleton rows={3} />
             ) : weeks.length === 0 ? (
@@ -332,7 +332,7 @@ export default function Diary() {
             ) : (
               <div className="space-y-3">
                 {weeks.map((w) =>
-                  w.diaries.length >= 7 ? (
+                  w.weekEnd < today ? (
                     /* 完整周 → 周归档卡 */
                     <button
                       key={w.weekStart}
@@ -363,7 +363,7 @@ export default function Diary() {
                       </div>
                     </button>
                   ) : (
-                    /* 不满一周 → 逐日卡片 */
+                    /* 本周进行中 → 逐日卡片 */
                     w.diaries.map((d) => (
                       <button
                         key={d.date}
@@ -427,7 +427,7 @@ export default function Diary() {
                   <Markdown>{week.summary}</Markdown>
                 </div>
               </div>
-            ) : week.diaries.length >= 7 ? (
+            ) : week.weekEnd < today ? (
               <div className="rounded-2xl bg-white p-6 shadow-sm text-center mb-4">
                 <p className="text-slate-400 text-sm mb-3">本周还没有 AI 总结</p>
                 <button
@@ -441,7 +441,7 @@ export default function Diary() {
             ) : (
               <div className="rounded-2xl bg-white p-5 shadow-sm text-center mb-4">
                 <p className="text-slate-400 text-sm">
-                  📝 本周已写 <span className="text-indigo-500 font-medium">{week.diaries.length}</span>/7 天，写满一周后可生成 AI 周总结
+                  📝 本周进行中（已写 <span className="text-indigo-500 font-medium">{week.diaries.length}</span> 篇），过完这周后可生成 AI 周总结
                 </p>
               </div>
             )}

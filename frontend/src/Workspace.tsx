@@ -20,6 +20,7 @@ export default function Workspace() {
   } | null>(null);
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
   const [quote, setQuote] = useState<string>("");
+  const [diaryVisible, setDiaryVisible] = useState(false); // 点👋切换梦游记卡显示
   // 树枝锚点（3D 投影到屏幕坐标），挂件精确对位
   const [anchors, setAnchors] = useState<{
     left: AnchorPct;
@@ -176,7 +177,8 @@ export default function Workspace() {
             {greeting}{username ? `，${username}` : ""}{" "}
             <span
               className="inline-block ws-wave cursor-pointer select-none active:scale-90 transition-transform"
-              title="梦乡"
+              onClick={() => setDiaryVisible((v) => !v)}
+              title="点击展开/收起梦游记"
             >
               👋
             </span>
@@ -189,7 +191,8 @@ export default function Workspace() {
         {/* 白天模式：原来的两个大卡片排版 */}
         {!darkMode && (
           <>
-            {/* 梦游记卡 */}
+            {/* 梦游记卡（点👋切换显示） */}
+            {diaryVisible && (
             <a
               href="/diary"
               className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform hero-breathe"
@@ -215,6 +218,7 @@ export default function Workspace() {
                 <p className="text-xs mt-2" style={{ color: "var(--color-text-3)" }}>本月已记录 {diary?.streak ?? 0} 天</p>
               </div>
             </a>
+            )}
 
             {/* 语法书卡 */}
             <a
