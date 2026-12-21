@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-/**
- * 圣诞树粒子背景（three.js）
- * - 粒子云构成分层圣诞树（金绿渐变）
- * - 树顶星 + 飘雪
- * - 缓慢旋转，reduced-motion 时静态
- * - 透明背景，覆盖在暗色底之上
- */
-export default function ChristmasTree() {
+/** 把 3D 树上的点投影为屏幕坐标（百分比），供 DOM 挂件精确对位 */
+export type AnchorPct = { topPct: number; leftPct: number };
+
+export default function ChristmasTree({
+  onAnchorPoints,
+}: {
+  onAnchorPoints?: (points: { left: AnchorPct; right: AnchorPct; top: AnchorPct }) => void;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -139,6 +139,25 @@ export default function ChristmasTree() {
       animate();
     }
 
+    // ===== 把树枝上的点投影到屏幕坐标，供 DOM 挂件精确对位 =====
+    const projectPoint = (x: number, y: number, z: number): AnchorPct => {
+      const v = new THREE.Vector3(x, y, z);
+      v.project(camera);
+      return {
+        topPct: ((1 - v.y) / 2) * 100,
+        leftPct: ((1 + v.x) / 2) * 100,
+      };
+    };
+    const emitAnchors = () => {
+      if (!onAnchorPoints) return;
+      // 左枝干（中层左侧伸出）、右枝干（中下层右侧）、树顶
+      onAnchorPoints({
+        left: projectPoint(-1.35, -1.15, 0.2),
+        right: projectPoint(1.35, -1.75, 0.2),
+        top: projectPoint(0, 0.55, 0),
+      });
+    };
+
     // ===== 响应式 =====
     const onResize = () => {
       const w = container.clientWidth;
@@ -146,8 +165,11 @@ export default function ChristmasTree() {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      emitAnchors(); // resize 后重新投影
     };
     window.addEventListener("resize", onResize);
+    // 初次投影
+    emitAnchors();
 
     // 页面切后台暂停
     const onVis = () => {

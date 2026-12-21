@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
-import ChristmasTree from "./ChristmasTree";
+import ChristmasTree, { type AnchorPct } from "./ChristmasTree";
 import TreeOrnament from "./TreeOrnament";
 
 // 工作台：梦乡主题落地页——问候语 + 圣诞树粒子背景 + 树上挂件
@@ -19,6 +19,12 @@ export default function Workspace() {
   } | null>(null);
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
   const [quote, setQuote] = useState<string>("");
+  // 树枝锚点（3D 投影到屏幕坐标），挂件精确对位
+  const [anchors, setAnchors] = useState<{
+    left: AnchorPct;
+    right: AnchorPct;
+    top: AnchorPct;
+  } | null>(null);
 
   // 主题切换（localStorage 持久化 + data-theme 属性）
   useEffect(() => {
@@ -112,27 +118,74 @@ export default function Workspace() {
 
   return (
     <div className="min-h-full relative">
-      {/* three.js 圣诞树粒子背景（金色为主） */}
-      <ChristmasTree />
-      {/* 挂件：缩小版卡片真挂在树枝上（不对称错落，微倾斜） */}
-      <TreeOrnament
-        icon="📖"
-        label="语法书"
-        hint={learn ? `${learn.done}/${learn.total}` : "…"}
-        href="/learn"
-        tilt={-8}
-        swayDelay={0}
-        style={{ top: "43%", left: "17%" }}
-      />
-      <TreeOrnament
-        icon="📔"
-        label="梦游记"
-        hint={diary ? (diary.writtenToday ? "今天已记" : "今天还没写") : "…"}
-        href="/diary"
-        tilt={7}
-        swayDelay={1.1}
-        style={{ top: "52%", right: "15%" }}
-      />
+      {/* three.js 圣诞树粒子背景（金色为主），并输出树枝锚点 */}
+      <ChristmasTree onAnchorPoints={setAnchors} />
+      {/* 挂件：用 3D 投影锚点精确定位到树枝上 */}
+      {anchors && (
+        <>
+          <TreeOrnament
+            icon="📖"
+            label="语法书"
+            hint={learn ? `${learn.done}/${learn.total}` : "…"}
+            href="/learn"
+            tilt={-8}
+            swayDelay={0}
+            style={{ top: `${anchors.left.topPct}%`, left: `${anchors.left.leftPct}%`, transform: "translate(-50%, -100%)" }}
+          />
+          <TreeOrnament
+            icon="📔"
+            label="梦游记"
+            hint={diary ? (diary.writtenToday ? "今天已记" : "今天还没写") : "…"}
+            href="/diary"
+            tilt={7}
+            swayDelay={1.1}
+            style={{ top: `${anchors.right.topPct}%`, left: `${anchors.right.leftPct}%`, transform: "translate(-50%, -100%)" }}
+          />
+          {/* 设置：树顶小星星 ⚙ */}
+          <a
+            href="/profile"
+            aria-label="设置"
+            title="设置"
+            className="ornament-sway fixed flex flex-col items-center pointer-events-auto active:scale-90 transition-transform"
+            style={{
+              zIndex: 5,
+              top: `${anchors.top.topPct}%`,
+              left: `${anchors.top.leftPct}%`,
+              transform: "translate(-50%, -100%)",
+            }}
+          >
+            {/* 短吊绳（连向树顶） */}
+            <div
+              className="w-px"
+              style={{
+                height: "18px",
+                background: "linear-gradient(to bottom, rgba(216,166,87,0.05), rgba(216,166,87,0.5))",
+              }}
+            />
+            {/* 星形挂件（设置） */}
+            <div
+              className="w-11 h-11 rounded-full flex items-center justify-center text-lg"
+              style={{
+                background: "radial-gradient(circle at 35% 30%, rgba(240,208,144,0.95), rgba(216,166,87,0.55) 70%)",
+                border: "1px solid rgba(255,255,255,0.25)",
+                boxShadow: "0 4px 20px rgba(240,208,144,0.45), 0 0 26px rgba(240,208,144,0.30)",
+              }}
+            >
+              ⚙
+            </div>
+            <span
+              className="mt-1 text-[9px] font-medium px-2 py-0.5 rounded-full"
+              style={{
+                color: "#F0D090",
+                background: "rgba(23,28,36,0.75)",
+                border: "1px solid rgba(216,166,87,0.25)",
+              }}
+            >
+              设置
+            </span>
+          </a>
+        </>
+      )}
 
       <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10">
         {/* 问候区 */}
@@ -160,13 +213,6 @@ export default function Workspace() {
           <p className="text-sm mt-1 min-h-[20px]" style={{ color: "var(--color-text-3)" }}>
             {quote || "加载中…"}
           </p>
-        </div>
-
-        {/* 底部设置入口 */}
-        <div className="ws-fade text-center mt-8" style={{ animationDelay: "240ms" }}>
-          <a href="/profile" className="text-xs active:opacity-60" style={{ color: "var(--color-text-3)" }}>
-            ⚙ 设置
-          </a>
         </div>
       </div>
 
