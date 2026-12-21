@@ -1083,27 +1083,73 @@ ${d.content.slice(0, 800)}`)
     .join("\n\n");
   // 周总结提示词可维护（prompts 表，weekly_coach），周期+日记作为用户输入喂给模板
   const prompt = await getPrompt(ctx.state.userId, "weekly_coach", DEFAULT_WEEKLY_PROMPT);
+  // 追加 JSON 输出指令（结构化渲染：score/encouragement/body/plan/remember）
+  const system = prompt.content + `
+
+【输出格式（必须严格遵守）】
+请只输出一个 JSON 对象，不要输出任何其他文字、markdown 标记或代码块。
+各字段内容必须互不重复：
+- score：只放分数和补记建议
+- encouragement：只放一句鼓励
+- body：只放分析段落数组（本周主题/情绪能量/重复循环/优势待发展/目标关系，每项一段）
+- plan：只放下周计划数组（最多两条）
+- remember：只放"下周多记什么"
+
+{
+  "score": {"cover": 数字1-5, "fact": 数字1-5, "reflection": 数字1-5, "total": 数字总分, "grade": "A或B或C或D", "confidence": "高或中或低", "suggestion": "一句补记建议"},
+  "encouragement": "一句具体克制有依据的鼓励",
+  "body": ["本周主题：一句话带证据", "情绪和能量：关键词、峰谷、触发源", "重复循环：触发—想法—情绪—行为—结果", "优势或待发展：各最多一条", "目标和关系：推进或卡点"],
+  "plan": ["计划1：动作、什么时候、最低标准", "计划2"],
+  "remember": "下周多记什么"
+}`;
   const userMessage = `周期：${weekStart} ~ ${fmt(end)}
 
 本周日记：
 ${diaryText}`;
 
   try {
-    const { reply } = await agentLoop(
+    let reply = (await agentLoop(
       [
-        { role: "system", content: prompt.content },
+        { role: "system", content: system },
         { role: "user", content: userMessage },
       ] as AgentMsg[],
       [],
-      async () => ({})
-    );
-    const normalized = normalizeAnalysis(reply);
+      async () => ({}),
+      5,
+      true
+    )).reply;
+    const stripFences = (t: string) => t.replace(/^```(?:json)?\s*\n?/i, "").replace(/\n?```\s*$/, "").trim();
+    let cleaned = stripFences(reply);
+    const tryParse = (t: string): Record<string, unknown> | null => {
+      try {
+        const parsed = JSON.parse(t);
+        if (parsed && typeof parsed === "object" && (parsed as Record<string, unknown>).score) {
+          return parsed as Record<string, unknown>;
+        }
+      } catch { /* 解析失败 */ }
+      return null;
+    };
+    let parsed = tryParse(cleaned);
+    if (!parsed) {
+      // JSON 损坏，重试一次
+      const retry = await agentLoop(
+        [{ role: "system", content: system }, { role: "user", content: userMessage }] as AgentMsg[],
+        [],
+        async () => ({}),
+        5,
+        true
+      );
+      const retryCleaned = stripFences(retry.reply);
+      parsed = tryParse(retryCleaned);
+      if (parsed) cleaned = retryCleaned;
+    }
+    const summary = parsed ? JSON.stringify(parsed) : normalizeAnalysis(cleaned);
     await pool.query(
       `INSERT INTO weekly_summaries (user_id, week_start, summary, prompt_version) VALUES (?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE summary = VALUES(summary), prompt_version = VALUES(prompt_version)`,
-      [ctx.state.userId, weekStart, normalized.slice(0, 4000), prompt.version]
+      [ctx.state.userId, weekStart, summary.slice(0, 4000), prompt.version]
     );
-    ctx.body = { week_start: weekStart, summary: normalized, prompt_version: prompt.version };
+    ctx.body = { week_start: weekStart, summary, prompt_version: prompt.version, structured: !!parsed };
   } catch (e) {
     console.error("[diary] 周总结失败:", (e as Error).message);
     ctx.status = 502;

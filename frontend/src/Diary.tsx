@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Markdown } from "./Markdown";
 import RichEditor from "./RichEditor";
 import AnalysisView from "./AnalysisView";
+import WeeklyAnalysisView from "./WeeklyAnalysisView";
 import { ListSkeleton } from "./Skeleton";
 import { fetchJSON } from "./api";
 import NavHeader from "./NavHeader";
@@ -424,7 +424,7 @@ export default function Diary() {
                   </button>
                 </div>
                 <div className="text-base text-slate-600 leading-relaxed">
-                  <Markdown>{week.summary}</Markdown>
+                  <WeeklyAnalysisView text={week.summary} />
                 </div>
               </div>
             ) : week.weekEnd < today ? (
