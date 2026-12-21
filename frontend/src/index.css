@@ -540,6 +540,22 @@ textarea:focus-visible,
   to { transform: rotate(360deg); }
 }
 
+/* 圣诞树挂件摆动（轻慢柔） */
+@keyframes ornamentSway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+.ornament-sway {
+  animation: ornamentSway 5.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+/* reduced-motion 时挂件静止 */
+@media (prefers-reduced-motion: reduce) {
+  .ornament-sway {
+    animation: none !important;
+  }
+}
+
 /* Markdown 渲染样式 */
 .markdown-html { -webkit-tap-highlight-color: transparent; }
 body {

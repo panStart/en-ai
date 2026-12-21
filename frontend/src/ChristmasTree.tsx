@@ -1,0 +1,178 @@
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+
+/**
+ * 圣诞树粒子背景（three.js）
+ * - 粒子云构成分层圣诞树（金绿渐变）
+ * - 树顶星 + 飘雪
+ * - 缓慢旋转，reduced-motion 时静态
+ * - 透明背景，覆盖在暗色底之上
+ */
+export default function ChristmasTree() {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+    // 场景
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(55, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.set(0, 0.2, 7.2);
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
+
+    // ===== 圣诞树粒子（分层圆锥壳） =====
+    const TREE_LAYERS = [
+      { y0: -2.2, y1: -0.8, r0: 2.0, r1: 1.1, n: 1100 }, // 底层
+      { y0: -1.2, y1: 0.2, r0: 1.5, r1: 0.7, n: 900 },  // 中层
+      { y0: -0.4, y1: 1.1, r0: 1.0, r1: 0.35, n: 700 }, // 顶层
+    ];
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const green = new THREE.Color("#2E6B5F");
+    const teal = new THREE.Color("#7DD3C0");
+    const gold = new THREE.Color("#D8A657");
+
+    for (const layer of TREE_LAYERS) {
+      for (let i = 0; i < layer.n; i++) {
+        const t = Math.random();
+        const y = layer.y0 + (layer.y1 - layer.y0) * t;
+        const radius = layer.r0 + (layer.r1 - layer.r0) * t;
+        // 圆锥壳面 + 轻微随机厚度
+        const angle = Math.random() * Math.PI * 2;
+        const jitter = 0.82 + Math.random() * 0.22;
+        const r = radius * jitter;
+        positions.push(Math.cos(angle) * r, y, Math.sin(angle) * r);
+        // 颜色：底部绿 → 顶部金绿
+        const c = green.clone().lerp(teal, t * 0.85);
+        if (Math.random() < 0.06) c.lerp(gold, 0.7); // 少量金色装饰点
+        colors.push(c.r, c.g, c.b);
+      }
+    }
+
+    // 树顶星（金色星形簇）
+    for (let i = 0; i < 60; i++) {
+      const r = Math.random() * 0.28;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI;
+      positions.push(
+        r * Math.sin(phi) * Math.cos(theta),
+        1.35 + r * Math.cos(phi),
+        r * Math.sin(phi) * Math.sin(theta)
+      );
+      colors.push(gold.r, gold.g, gold.b);
+    }
+
+    const treeGeo = new THREE.BufferGeometry();
+    treeGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    treeGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    const treeMat = new THREE.PointsMaterial({
+      size: 0.042,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      sizeAttenuation: true,
+      depthWrite: false,
+    });
+    const tree = new THREE.Points(treeGeo, treeMat);
+    scene.add(tree);
+
+    // ===== 飘雪粒子 =====
+    const SNOW_N = 260;
+    const snowPos = new Float32Array(SNOW_N * 3);
+    const snowSpeed = new Float32Array(SNOW_N);
+    for (let i = 0; i < SNOW_N; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 11;
+      snowPos[i * 3 + 1] = Math.random() * 9 - 3;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 6;
+      snowSpeed[i] = 0.003 + Math.random() * 0.007;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
+    const snowMat = new THREE.PointsMaterial({
+      size: 0.055,
+      color: new THREE.Color("#E8EAF6"),
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    });
+    const snow = new THREE.Points(snowGeo, snowMat);
+    scene.add(snow);
+
+    // ===== 动画 =====
+    let frameId = 0;
+    let t = 0;
+    const animate = () => {
+      t += 0.006;
+      // 树缓慢旋转
+      tree.rotation.y = t * 0.35;
+      // 雪花下落
+      const p = snow.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < SNOW_N; i++) {
+        let y = p.getY(i) - snowSpeed[i];
+        if (y < -3.2) y = 6;
+        p.setY(i, y);
+      }
+      p.needsUpdate = true;
+      renderer.render(scene, camera);
+      frameId = requestAnimationFrame(animate);
+    };
+
+    if (prefersReduced) {
+      // reduced-motion：静态渲染一帧
+      renderer.render(scene, camera);
+    } else {
+      animate();
+    }
+
+    // ===== 响应式 =====
+    const onResize = () => {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener("resize", onResize);
+
+    // 页面切后台暂停
+    const onVis = () => {
+      if (prefersReduced) return;
+      if (document.visibilityState === "hidden") {
+        cancelAnimationFrame(frameId);
+      } else {
+        frameId = requestAnimationFrame(animate);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVis);
+      treeGeo.dispose();
+      treeMat.dispose();
+      snowGeo.dispose();
+      snowMat.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentElement === container) {
+        container.removeChild(renderer.domElement);
+      }
+    };
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      className="fixed inset-0 pointer-events-none"
+      style={{ zIndex: 0 }}
+      aria-hidden="true"
+    />
+  );
+}

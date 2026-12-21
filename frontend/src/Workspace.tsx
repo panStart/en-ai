@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
 import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
 import { CardSkeleton } from "./Skeleton";
+import ChristmasTree from "./ChristmasTree";
+import TreeOrnament from "./TreeOrnament";
 
 // 工作台：梦乡主题落地页——问候语 + 月光背景 + 玻璃卡片
 export default function Workspace() {
@@ -115,12 +117,23 @@ export default function Workspace() {
 
   return (
     <div className="min-h-full relative">
-      {/* 环境动效层（云 + 星） */}
-      <div className="ambient-cloud ambient-cloud-1" />
-      <div className="ambient-cloud ambient-cloud-2" />
-      {[{ top: "8%", left: "12%", delay: "0s" }, { top: "22%", left: "78%", delay: "1.5s" }, { top: "45%", left: "88%", delay: "3s" }].map((s, i) => (
-        <div key={i} className="ambient-star" style={{ top: s.top, left: s.left, animationDelay: s.delay }} />
-      ))}
+      {/* three.js 圣诞树粒子背景 */}
+      <ChristmasTree />
+      {/* 挂件：语法书 📖 + 梦游记 📔，挂在树上可点击 */}
+      <TreeOrnament
+        icon="📖"
+        label="语法书"
+        href="/learn"
+        swayDelay={0}
+        style={{ top: "34%", left: "16%" }}
+      />
+      <TreeOrnament
+        icon="📔"
+        label="梦游记"
+        href="/diary"
+        swayDelay={1.1}
+        style={{ top: "34%", right: "16%" }}
+      />
 
       <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10">
         {/* 问候区 */}
