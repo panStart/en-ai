@@ -122,41 +122,29 @@ export default function Workspace() {
 
   return (
     <div className="min-h-full relative">
-      {/* 夜间模式：three.js 圣诞树 + 树上挂件 */}
+      {/* 夜间模式：three.js 圣诞树（自动旋转）+ icon 挂件（CSS 变量实时跟随旋转） */}
       {darkMode && <ChristmasTree onAnchorPoints={setAnchors} />}
       {darkMode && anchors && (
         <>
+          {/* 语法书 icon：当天有学习 → 亮+粒子，未学 → 淡 */}
           <TreeOrnament
+            mode="icon"
             icon="📖"
             label="语法书"
-            hint={learn ? `${learn.done}/${learn.total}` : "…"}
             href="/learn"
             tilt={-8}
-            swayDelay={0}
-            style={{ top: `${anchors.left.topPct}%`, left: `${anchors.left.leftPct}%`, transform: "translate(-50%, -100%)" }}
-            heatmap={
-              learn && (
-                <MiniHeatmap
-                  scheme="green"
-                  cells={buildHeatmapData(learn.levelOf, 4)}
-                />
-              )
-            }
+            active={!!learn && learn.done > 0}
+            style={{ top: "var(--orn-left-top)", left: "var(--orn-left-left)" }}
           />
+          {/* 梦游记 icon：当天已记录 → 亮+粒子，未写 → 淡 */}
           <TreeOrnament
+            mode="icon"
             icon="📔"
             label="梦游记"
-            hint={diary ? (diary.writtenToday ? "今天已记" : "未写") : "…"}
             href="/diary"
             tilt={7}
-            swayDelay={1.1}
-            style={{ top: `${anchors.right.topPct}%`, left: `${anchors.right.leftPct}%`, transform: "translate(-50%, -100%)" }}
-            heatmap={
-              <MiniHeatmap
-                scheme="orange"
-                cells={buildHeatmapData((d) => (diaryDates.has(d) ? 3 : 0), 4)}
-              />
-            }
+            active={!!diary?.writtenToday}
+            style={{ top: "var(--orn-right-top)", left: "var(--orn-right-left)" }}
           />
           {/* 设置：树顶纯发光星星（无文字） */}
           <TreeOrnament
@@ -165,7 +153,7 @@ export default function Workspace() {
             label="设置"
             href="/profile"
             swayDelay={0.5}
-            style={{ top: `${anchors.top.topPct}%`, left: `${anchors.top.leftPct}%` }}
+            style={{ top: "var(--orn-top-top)", left: "var(--orn-top-left)" }}
           />
         </>
       )}

@@ -115,8 +115,12 @@ export default function ChristmasTree({
 
     // ===== 动画 =====
     let frameId = 0;
+    let t = 0;
     const animate = () => {
-      // 雪花下落（树不旋转，保证挂件投影稳定）
+      t += 0.006;
+      // 圣诞树自动旋转
+      tree.rotation.y = t * 0.3;
+      // 雪花下落
       const p = snow.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < SNOW_N; i++) {
         let y = p.getY(i) - snowSpeed[i];
@@ -125,6 +129,8 @@ export default function ChristmasTree({
       }
       p.needsUpdate = true;
       renderer.render(scene, camera);
+      // 每帧更新挂件投影（CSS 变量，React 无重渲染开销）
+      emitAnchors();
       frameId = requestAnimationFrame(animate);
     };
 
@@ -144,14 +150,28 @@ export default function ChristmasTree({
         leftPct: ((1 + v.x) / 2) * 100,
       };
     };
+    // 挂件锚点在树的旋转坐标系里（随树转），投影到屏幕后写 CSS 变量
     const emitAnchors = () => {
-      if (!onAnchorPoints) return;
-      // 枝干位置：贴近树中心轴（窄屏适配），挂件落在树枝上
-      onAnchorPoints({
-        left: projectPoint(-0.85, -1.15, 0.25),
-        right: projectPoint(0.95, -1.75, 0.25),
-        top: projectPoint(0, 0.62, 0),
-      });
+      const ry = tree.rotation.y;
+      const cos = Math.cos(ry);
+      const sin = Math.sin(ry);
+      // 枝干局部坐标 (x,y,z) → 旋转后的世界坐标
+      const rot = (x: number, z: number) => ({ x: x * cos + z * sin, z: -x * sin + z * cos });
+      const L = rot(-0.85, 0.25);
+      const R = rot(0.95, 0.25);
+      const T = rot(0, 0);
+      const lp = projectPoint(L.x, -1.15, L.z);
+      const rp = projectPoint(R.x, -1.75, R.z);
+      const tp = projectPoint(T.x, 0.62, T.z);
+      // 写 CSS 变量（挂件样式直接引用，无 React 重渲染）
+      const root = document.documentElement.style;
+      root.setProperty("--orn-left-top", `${lp.topPct}%`);
+      root.setProperty("--orn-left-left", `${lp.leftPct}%`);
+      root.setProperty("--orn-right-top", `${rp.topPct}%`);
+      root.setProperty("--orn-right-left", `${rp.leftPct}%`);
+      root.setProperty("--orn-top-top", `${tp.topPct}%`);
+      root.setProperty("--orn-top-left", `${tp.leftPct}%`);
+      onAnchorPoints?.({ left: lp, right: rp, top: tp });
     };
 
     // ===== 响应式 =====

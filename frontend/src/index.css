@@ -549,9 +549,26 @@ textarea:focus-visible,
   animation: ornamentSway 5.5s ease-in-out infinite;
   transform-origin: top center;
 }
+/* 挂件粒子特效（active 时环绕闪烁） */
+@keyframes ornParticle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+.orn-particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #F0D090;
+  box-shadow: 0 0 6px rgba(240, 208, 144, 0.9);
+  animation: ornParticle 1.8s ease-in-out infinite;
+}
 /* reduced-motion 时挂件静止 */
 @media (prefers-reduced-motion: reduce) {
   .ornament-sway {
+    animation: none !important;
+  }
+  .orn-particle {
     animation: none !important;
   }
 }
