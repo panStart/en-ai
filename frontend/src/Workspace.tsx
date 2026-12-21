@@ -137,16 +137,18 @@ export default function Workspace() {
             active={!!learn && learn.done > 0}
             style={{ top: "var(--orn-left-top)", left: "var(--orn-left-left)" }}
           />
-          {/* 梦游记 icon：当天已记录 → 亮+粒子，未写 → 淡 */}
-          <TreeOrnament
-            mode="icon"
-            icon="📔"
-            label="梦游记"
-            href="/diary"
-            tilt={7}
-            active={!!diary?.writtenToday}
-            style={{ top: "var(--orn-right-top)", left: "var(--orn-right-left)" }}
-          />
+          {/* 梦游记 icon：当天已记录 → 亮+粒子，未写 → 淡（点👋切换显示） */}
+          {diaryVisible && (
+            <TreeOrnament
+              mode="icon"
+              icon="📔"
+              label="梦游记"
+              href="/diary"
+              tilt={7}
+              active={!!diary?.writtenToday}
+              style={{ top: "var(--orn-right-top)", left: "var(--orn-right-left)" }}
+            />
+          )}
           {/* 设置：树顶纯发光星星（无文字） */}
           <TreeOrnament
             mode="star"
