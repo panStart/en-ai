@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
-import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
-import { CardSkeleton } from "./Skeleton";
 import ChristmasTree from "./ChristmasTree";
 import TreeOrnament from "./TreeOrnament";
 
-// 工作台：梦乡主题落地页——问候语 + 月光背景 + 玻璃卡片
+// 工作台：梦乡主题落地页——问候语 + 圣诞树粒子背景 + 树上挂件
 export default function Workspace() {
   const [username, setUsername] = useState("");
-  const [diaryVisible, setDiaryVisible] = useState(false); // 梦游记卡默认隐藏，点👋切换
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window === "undefined") return false;
     const saved = localStorage.getItem("mengxiang-theme");
@@ -21,7 +18,6 @@ export default function Workspace() {
     levelOf: (d: string) => number;
   } | null>(null);
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
-  const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set());
   const [quote, setQuote] = useState<string>("");
 
   // 主题切换（localStorage 持久化 + data-theme 属性）
@@ -101,7 +97,6 @@ export default function Workspace() {
     const today = new Date().toLocaleDateString("sv-SE");
     fetchJSON<{ diaries: Array<{ date: string }> }>(`/api/diaries`)
       .then((d) => {
-        setDiaryDates(new Set(d.diaries.map((x) => x.date)));
         setDiary({
           writtenToday: d.diaries.some((x) => x.date === today),
           streak: d.diaries.length,
@@ -117,22 +112,26 @@ export default function Workspace() {
 
   return (
     <div className="min-h-full relative">
-      {/* three.js 圣诞树粒子背景 */}
+      {/* three.js 圣诞树粒子背景（金色为主） */}
       <ChristmasTree />
-      {/* 挂件：语法书 📖 + 梦游记 📔，挂在树上可点击 */}
+      {/* 挂件：缩小版卡片真挂在树枝上（不对称错落，微倾斜） */}
       <TreeOrnament
         icon="📖"
         label="语法书"
+        hint={learn ? `${learn.done}/${learn.total}` : "…"}
         href="/learn"
+        tilt={-8}
         swayDelay={0}
-        style={{ top: "56%", left: "13%" }}
+        style={{ top: "43%", left: "17%" }}
       />
       <TreeOrnament
         icon="📔"
         label="梦游记"
+        hint={diary ? (diary.writtenToday ? "今天已记" : "今天还没写") : "…"}
         href="/diary"
+        tilt={7}
         swayDelay={1.1}
-        style={{ top: "56%", right: "13%" }}
+        style={{ top: "52%", right: "15%" }}
       />
 
       <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10">
@@ -153,8 +152,7 @@ export default function Workspace() {
             {greeting}{username ? `，${username}` : ""}{" "}
             <span
               className="inline-block ws-wave cursor-pointer select-none active:scale-90 transition-transform"
-              onClick={() => setDiaryVisible((v) => !v)}
-              title="点击展开/收起梦游记"
+              title="梦乡"
             >
               👋
             </span>
@@ -163,86 +161,6 @@ export default function Workspace() {
             {quote || "加载中…"}
           </p>
         </div>
-
-        {/* 梦游记卡（默认隐藏，点👋切换） */}
-        {!diaryVisible ? null : !diary ? (
-          <CardSkeleton />
-        ) : (
-        <a
-          href="/diary"
-          className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform hero-breathe"
-          style={{ animationDelay: "160ms" }}
-        >
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 icon-diary flex items-center justify-center text-3xl shadow-lg shadow-orange-200/50">
-              📔
-            </div>
-            <div className="flex-1">
-              <h2 className="text-lg font-bold" style={{ color: "var(--color-text-1)" }}>梦游记</h2>
-              <p className="text-sm" style={{ color: "var(--color-text-3)" }}>
-                {diary ? (diary.writtenToday ? "今天已记录 ✓" : "今天还没写") : "加载中…"}
-              </p>
-            </div>
-            <span className="text-xl" style={{ color: "var(--color-text-3)" }}>›</span>
-          </div>
-          {diary && (
-            <div className="mt-5">
-              <MiniHeatmap
-                scheme="orange"
-                cells={buildHeatmapData((d) => (diaryDates.has(d) ? 3 : 0), 12)}
-                onCellClick={(d) => (window.location.href = `/diary?date=${d}`)}
-              />
-              <p className="text-xs mt-2" style={{ color: "var(--color-text-3)" }}>本月已记录 {diary.streak} 天</p>
-            </div>
-          )}
-        </a>
-        )}
-
-        {/* 语法书卡 */}
-        {!learn && <CardSkeleton />}
-        {learn && (
-        <a
-          href="/learn"
-          className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform"
-          style={{ animationDelay: "80ms" }}
-        >
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 icon-learn flex items-center justify-center text-3xl shadow-lg shadow-indigo-200/50">
-              📖
-            </div>
-            <div className="flex-1">
-              <h2 className="text-lg font-bold" style={{ color: "var(--color-text-1)" }}>语法书</h2>
-              <p className="text-sm" style={{ color: "var(--color-text-3)" }}>
-                {learn ? (learn.done >= learn.total ? "今日已学完 🎉" : `今日 ${learn.total} 条新语法`) : "加载中…"}
-              </p>
-            </div>
-            <span className="text-xl" style={{ color: "var(--color-text-3)" }}>›</span>
-          </div>
-          {learn && (
-            <>
-              <div className="mt-5 flex items-center gap-3">
-                <span className="text-xs" style={{ color: "var(--color-text-2)" }}><b className="text-emerald-500 text-sm">{learn.passed}</b> 通过</span>
-                <span className="text-xs" style={{ color: "var(--color-text-2)" }}><b className="text-amber-500 text-sm">{learn.reviewed}</b> 需复习</span>
-                <span className="text-xs text-orange-400 font-medium">🔥 {learn.streak} 天</span>
-                <span className="text-xs ml-auto" style={{ color: "var(--color-text-3)" }}>{learn.done}/{learn.total}</span>
-              </div>
-              <div className="h-1.5 rounded-full overflow-hidden mt-2 progress-track">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 progress-fill transition-all duration-500"
-                  style={{ width: `${(learn.done / Math.max(learn.total, 1)) * 100}%` }}
-                />
-              </div>
-              <div className="mt-4">
-                <MiniHeatmap
-                  scheme="green"
-                  cells={buildHeatmapData(learn.levelOf, 12)}
-                  onCellClick={(d) => (window.location.href = `/review?date=${d}`)}
-                />
-              </div>
-            </>
-          )}
-        </a>
-        )}
 
         {/* 底部设置入口 */}
         <div className="ws-fade text-center mt-8" style={{ animationDelay: "240ms" }}>

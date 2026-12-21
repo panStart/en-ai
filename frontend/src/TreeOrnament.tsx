@@ -1,21 +1,26 @@
 import { useState } from "react";
 
 /**
- * 圣诞树挂件（发光球）：挂在树上，点击跳转对应模块
- * - 柔光球 + emoji，带轻微摆动动画
- * - 吊绳细线连向树的方向
+ * 圣诞树挂件（缩小版模块卡片）：真挂在树枝上
+ * - mini 卡片（图标 + 标题 + 一行小字）
+ * - 吊绳连向树干方向，卡片微倾斜 + 轻摆
+ * - 点击进入对应模块
  */
 export default function TreeOrnament({
   icon,
   label,
+  hint,
   href,
   style,
+  tilt = -6,
   swayDelay = 0,
 }: {
   icon: string;
   label: string;
+  hint: string;
   href: string;
   style?: React.CSSProperties;
+  tilt?: number; // 挂饰自然倾斜角（度）
   swayDelay?: number;
 }) {
   const [pressed, setPressed] = useState(false);
@@ -28,41 +33,48 @@ export default function TreeOrnament({
       }}
       aria-label={label}
       title={label}
-      className="fixed pointer-events-auto flex flex-col items-center group"
+      className="fixed pointer-events-auto flex flex-col items-center"
       style={{ zIndex: 5, ...style }}
     >
-      {/* 吊绳（从球顶向上，连向树） */}
+      {/* 吊绳：从卡片顶部向树干方向倾斜延伸 */}
       <div
-        className="w-px h-8"
+        className="w-px"
         style={{
-          background: "linear-gradient(to bottom, rgba(216,166,87,0.05), rgba(216,166,87,0.45))",
+          height: "34px",
+          transform: `rotate(${tilt > 0 ? -tilt : tilt}deg)`,
+          transformOrigin: "bottom center",
+          background: "linear-gradient(to bottom, rgba(216,166,87,0.06), rgba(216,166,87,0.5))",
         }}
       />
-      {/* 挂件球 */}
+      {/* 缩小版卡片挂件 */}
       <div
-        className={`ornament-sway w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg transition-transform active:scale-90 ${
-          pressed ? "scale-90" : ""
+        className={`ornament-sway rounded-2xl px-3 py-2.5 flex flex-col items-center gap-1 transition-transform active:scale-95 ${
+          pressed ? "scale-95" : ""
         }`}
         style={{
           animationDelay: `${swayDelay}s`,
-          background: "radial-gradient(circle at 35% 30%, rgba(216,166,87,0.85), rgba(125,211,192,0.45) 70%)",
-          border: "1px solid rgba(255,255,255,0.18)",
-          boxShadow: "0 4px 18px rgba(216,166,87,0.30), 0 0 22px rgba(125,211,192,0.18)",
+          width: "88px",
+          transform: `rotate(${tilt}deg)`,
+          transformOrigin: "top center",
+          background: "rgba(23,28,36,0.88)",
+          border: "1px solid rgba(216,166,87,0.35)",
+          boxShadow: "0 6px 22px rgba(216,166,87,0.22), 0 0 18px rgba(216,166,87,0.12)",
         }}
       >
-        {icon}
+        <span className="text-xl leading-none">{icon}</span>
+        <span
+          className="text-xs font-semibold leading-none"
+          style={{ color: "#E6EAF0" }}
+        >
+          {label}
+        </span>
+        <span
+          className="text-[9px] leading-none"
+          style={{ color: "#D8A657" }}
+        >
+          {hint}
+        </span>
       </div>
-      {/* 标签 */}
-      <span
-        className="mt-1.5 text-[10px] font-medium px-2 py-0.5 rounded-full"
-        style={{
-          color: "#E6EAF0",
-          background: "rgba(23,28,36,0.72)",
-          border: "1px solid rgba(255,255,255,0.08)",
-        }}
-      >
-        {label}
-      </span>
     </button>
   );
 }

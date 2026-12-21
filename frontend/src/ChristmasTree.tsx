@@ -37,9 +37,12 @@ export default function ChristmasTree() {
     ];
     const positions: number[] = [];
     const colors: number[] = [];
-    const green = new THREE.Color("#2E6B5F");
-    const teal = new THREE.Color("#7DD3C0");
+    // 金色为主：暗金 → 亮金 → 少量暖白点缀
+    const goldDark = new THREE.Color("#B8862E");
     const gold = new THREE.Color("#D8A657");
+    const goldLight = new THREE.Color("#F0D090");
+    const warmWhite = new THREE.Color("#F5EFE6");
+    const tealAccent = new THREE.Color("#7DD3C0");
 
     for (const layer of TREE_LAYERS) {
       for (let i = 0; i < layer.n; i++) {
@@ -51,14 +54,16 @@ export default function ChristmasTree() {
         const jitter = 0.82 + Math.random() * 0.22;
         const r = radius * jitter;
         positions.push(Math.cos(angle) * r, y, Math.sin(angle) * r);
-        // 颜色：底部绿 → 顶部金绿
-        const c = green.clone().lerp(teal, t * 0.85);
-        if (Math.random() < 0.06) c.lerp(gold, 0.7); // 少量金色装饰点
+        // 金色为主：底部暗金 → 顶部亮金，少量暖白/青绿点缀
+        let c = goldDark.clone().lerp(gold, t * 0.7);
+        if (Math.random() < 0.35) c = c.lerp(goldLight, 0.5);
+        if (Math.random() < 0.05) c = warmWhite.clone();
+        else if (Math.random() < 0.03) c = tealAccent.clone().lerp(gold, 0.5);
         colors.push(c.r, c.g, c.b);
       }
     }
 
-    // 树顶星（金色星形簇）
+    // 树顶星（亮金星形簇）
     for (let i = 0; i < 60; i++) {
       const r = Math.random() * 0.28;
       const theta = Math.random() * Math.PI * 2;
@@ -68,7 +73,7 @@ export default function ChristmasTree() {
         1.35 + r * Math.cos(phi),
         r * Math.sin(phi) * Math.sin(theta)
       );
-      colors.push(gold.r, gold.g, gold.b);
+      colors.push(goldLight.r, goldLight.g, goldLight.b);
     }
 
     const treeGeo = new THREE.BufferGeometry();
