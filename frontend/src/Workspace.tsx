@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
 import ChristmasTree, { type AnchorPct } from "./ChristmasTree";
 import TreeOrnament from "./TreeOrnament";
+import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
 
 // 工作台：梦乡主题落地页——问候语 + 圣诞树粒子背景 + 树上挂件
 export default function Workspace() {
@@ -25,6 +26,8 @@ export default function Workspace() {
     right: AnchorPct;
     top: AnchorPct;
   } | null>(null);
+  // 热力图数据（挂件 mini 热力图用）
+  const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set());
 
   // 主题切换（localStorage 持久化 + data-theme 属性）
   useEffect(() => {
@@ -103,6 +106,7 @@ export default function Workspace() {
     const today = new Date().toLocaleDateString("sv-SE");
     fetchJSON<{ diaries: Array<{ date: string }> }>(`/api/diaries`)
       .then((d) => {
+        setDiaryDates(new Set(d.diaries.map((x) => x.date)));
         setDiary({
           writtenToday: d.diaries.some((x) => x.date === today),
           streak: d.diaries.length,
@@ -131,6 +135,14 @@ export default function Workspace() {
             tilt={-8}
             swayDelay={0}
             style={{ top: `${anchors.left.topPct}%`, left: `${anchors.left.leftPct}%`, transform: "translate(-50%, -100%)" }}
+            heatmap={
+              learn && (
+                <MiniHeatmap
+                  scheme="green"
+                  cells={buildHeatmapData(learn.levelOf, 4)}
+                />
+              )
+            }
           />
           <TreeOrnament
             icon="📔"
@@ -140,50 +152,22 @@ export default function Workspace() {
             tilt={7}
             swayDelay={1.1}
             style={{ top: `${anchors.right.topPct}%`, left: `${anchors.right.leftPct}%`, transform: "translate(-50%, -100%)" }}
+            heatmap={
+              <MiniHeatmap
+                scheme="orange"
+                cells={buildHeatmapData((d) => (diaryDates.has(d) ? 3 : 0), 4)}
+              />
+            }
           />
-          {/* 设置：树顶小星星 ⚙ */}
-          <a
+          {/* 设置：树顶纯发光星星（无文字） */}
+          <TreeOrnament
+            mode="star"
+            icon="⭐"
+            label="设置"
             href="/profile"
-            aria-label="设置"
-            title="设置"
-            className="ornament-sway fixed flex flex-col items-center pointer-events-auto active:scale-90 transition-transform"
-            style={{
-              zIndex: 5,
-              top: `${anchors.top.topPct}%`,
-              left: `${anchors.top.leftPct}%`,
-              transform: "translate(-50%, -100%)",
-            }}
-          >
-            {/* 短吊绳（连向树顶） */}
-            <div
-              className="w-px"
-              style={{
-                height: "18px",
-                background: "linear-gradient(to bottom, rgba(216,166,87,0.05), rgba(216,166,87,0.5))",
-              }}
-            />
-            {/* 星形挂件（设置） */}
-            <div
-              className="w-11 h-11 rounded-full flex items-center justify-center text-lg"
-              style={{
-                background: "radial-gradient(circle at 35% 30%, rgba(240,208,144,0.95), rgba(216,166,87,0.55) 70%)",
-                border: "1px solid rgba(255,255,255,0.25)",
-                boxShadow: "0 4px 20px rgba(240,208,144,0.45), 0 0 26px rgba(240,208,144,0.30)",
-              }}
-            >
-              ⚙
-            </div>
-            <span
-              className="mt-1 text-[9px] font-medium px-2 py-0.5 rounded-full"
-              style={{
-                color: "#F0D090",
-                background: "rgba(23,28,36,0.75)",
-                border: "1px solid rgba(216,166,87,0.25)",
-              }}
-            >
-              设置
-            </span>
-          </a>
+            swayDelay={0.5}
+            style={{ top: `${anchors.top.topPct}%`, left: `${anchors.top.leftPct}%` }}
+          />
         </>
       )}
 

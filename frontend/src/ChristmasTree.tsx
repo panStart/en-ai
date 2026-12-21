@@ -115,12 +115,8 @@ export default function ChristmasTree({
 
     // ===== 动画 =====
     let frameId = 0;
-    let t = 0;
     const animate = () => {
-      t += 0.006;
-      // 树缓慢旋转
-      tree.rotation.y = t * 0.35;
-      // 雪花下落
+      // 雪花下落（树不旋转，保证挂件投影稳定）
       const p = snow.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < SNOW_N; i++) {
         let y = p.getY(i) - snowSpeed[i];
@@ -150,11 +146,11 @@ export default function ChristmasTree({
     };
     const emitAnchors = () => {
       if (!onAnchorPoints) return;
-      // 左枝干（中层左侧伸出）、右枝干（中下层右侧）、树顶
+      // 枝干尖端（树轮廓边缘），挂件挂在此处
       onAnchorPoints({
-        left: projectPoint(-1.35, -1.15, 0.2),
-        right: projectPoint(1.35, -1.75, 0.2),
-        top: projectPoint(0, 0.55, 0),
+        left: projectPoint(-1.75, -1.35, 0.3),
+        right: projectPoint(1.8, -1.95, 0.3),
+        top: projectPoint(0, 0.62, 0),
       });
     };
 
