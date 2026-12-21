@@ -125,14 +125,14 @@ export default function Workspace() {
         label="语法书"
         href="/learn"
         swayDelay={0}
-        style={{ top: "34%", left: "16%" }}
+        style={{ top: "56%", left: "13%" }}
       />
       <TreeOrnament
         icon="📔"
         label="梦游记"
         href="/diary"
         swayDelay={1.1}
-        style={{ top: "34%", right: "16%" }}
+        style={{ top: "56%", right: "13%" }}
       />
 
       <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10">

@@ -20,7 +20,9 @@ export default function ChristmasTree() {
     // 场景
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(55, container.clientWidth / container.clientHeight, 0.1, 100);
-    camera.position.set(0, 0.2, 7.2);
+    // 镜头略俯视，树置于画面中下部（避开上方卡片）
+    camera.position.set(0, 1.6, 7.6);
+    camera.lookAt(0, -0.9, 0);
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -81,6 +83,7 @@ export default function ChristmasTree() {
       depthWrite: false,
     });
     const tree = new THREE.Points(treeGeo, treeMat);
+    tree.position.y = -0.9; // 整体下移，完整显示在卡片下方
     scene.add(tree);
 
     // ===== 飘雪粒子 =====
