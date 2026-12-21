@@ -122,10 +122,9 @@ export default function Workspace() {
 
   return (
     <div className="min-h-full relative">
-      {/* three.js 圣诞树粒子背景（金色为主），并输出树枝锚点 */}
-      <ChristmasTree onAnchorPoints={setAnchors} />
-      {/* 挂件：用 3D 投影锚点精确定位到树枝上 */}
-      {anchors && (
+      {/* 夜间模式：three.js 圣诞树 + 树上挂件 */}
+      {darkMode && <ChristmasTree onAnchorPoints={setAnchors} />}
+      {darkMode && anchors && (
         <>
           <TreeOrnament
             icon="📖"
@@ -198,6 +197,88 @@ export default function Workspace() {
             {quote || "加载中…"}
           </p>
         </div>
+
+        {/* 白天模式：原来的两个大卡片排版 */}
+        {!darkMode && (
+          <>
+            {/* 梦游记卡 */}
+            <a
+              href="/diary"
+              className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform hero-breathe"
+              style={{ animationDelay: "160ms" }}
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 icon-diary flex items-center justify-center text-3xl shadow-lg shadow-orange-200/50">
+                  📔
+                </div>
+                <div className="flex-1">
+                  <h2 className="text-lg font-bold" style={{ color: "var(--color-text-1)" }}>梦游记</h2>
+                  <p className="text-sm" style={{ color: "var(--color-text-3)" }}>
+                    {diary ? (diary.writtenToday ? "今天已记录 ✓" : "今天还没写") : "加载中…"}
+                  </p>
+                </div>
+                <span className="text-xl" style={{ color: "var(--color-text-3)" }}>›</span>
+              </div>
+              <div className="mt-5">
+                <MiniHeatmap
+                  scheme="orange"
+                  cells={buildHeatmapData((d) => (diaryDates.has(d) ? 3 : 0), 12)}
+                />
+                <p className="text-xs mt-2" style={{ color: "var(--color-text-3)" }}>本月已记录 {diary?.streak ?? 0} 天</p>
+              </div>
+            </a>
+
+            {/* 语法书卡 */}
+            <a
+              href="/learn"
+              className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform"
+              style={{ animationDelay: "80ms" }}
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 icon-learn flex items-center justify-center text-3xl shadow-lg shadow-indigo-200/50">
+                  📖
+                </div>
+                <div className="flex-1">
+                  <h2 className="text-lg font-bold" style={{ color: "var(--color-text-1)" }}>语法书</h2>
+                  <p className="text-sm" style={{ color: "var(--color-text-3)" }}>
+                    {learn ? (learn.done >= learn.total ? "今日已学完 🎉" : `今日 ${learn.total} 条新语法`) : "加载中…"}
+                  </p>
+                </div>
+                <span className="text-xl" style={{ color: "var(--color-text-3)" }}>›</span>
+              </div>
+              {learn && (
+                <>
+                  <div className="mt-5 flex items-center gap-3">
+                    <span className="text-xs" style={{ color: "var(--color-text-2)" }}><b className="text-emerald-500 text-sm">{learn.passed}</b> 通过</span>
+                    <span className="text-xs" style={{ color: "var(--color-text-2)" }}><b className="text-amber-500 text-sm">{learn.reviewed}</b> 需复习</span>
+                    <span className="text-xs text-orange-400 font-medium">🔥 {learn.streak} 天</span>
+                    <span className="text-xs ml-auto" style={{ color: "var(--color-text-3)" }}>{learn.done}/{learn.total}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden mt-2 progress-track">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 progress-fill transition-all duration-500"
+                      style={{ width: `${(learn.done / Math.max(learn.total, 1)) * 100}%` }}
+                    />
+                  </div>
+                  <div className="mt-4">
+                    <MiniHeatmap
+                      scheme="green"
+                      cells={buildHeatmapData(learn.levelOf, 12)}
+                      onCellClick={(d) => (window.location.href = `/review?date=${d}`)}
+                    />
+                  </div>
+                </>
+              )}
+            </a>
+
+            {/* 设置入口（白天模式） */}
+            <div className="ws-fade text-center mt-8" style={{ animationDelay: "240ms" }}>
+              <a href="/profile" className="text-xs active:opacity-60" style={{ color: "var(--color-text-3)" }}>
+                ⚙ 设置
+              </a>
+            </div>
+          </>
+        )}
       </div>
 
       {/* 入场动画 */}
