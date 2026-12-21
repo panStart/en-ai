@@ -113,6 +113,37 @@ export default function ChristmasTree({
     const snow = new THREE.Points(snowGeo, snowMat);
     scene.add(snow);
 
+    // ===== 投影（必须在 animate 之前定义，避免 TDZ） =====
+    const projectPoint = (x: number, y: number, z: number): AnchorPct => {
+      const v = new THREE.Vector3(x, y, z);
+      v.project(camera);
+      return {
+        topPct: ((1 - v.y) / 2) * 100,
+        leftPct: ((1 + v.x) / 2) * 100,
+      };
+    };
+    // 挂件锚点在树的旋转坐标系里（随树转），投影到屏幕后写 CSS 变量
+    const emitAnchors = () => {
+      const ry = tree.rotation.y;
+      const cos = Math.cos(ry);
+      const sin = Math.sin(ry);
+      const rot = (x: number, z: number) => ({ x: x * cos + z * sin, z: -x * sin + z * cos });
+      const L = rot(-0.85, 0.25);
+      const R = rot(0.95, 0.25);
+      const T = rot(0, 0);
+      const lp = projectPoint(L.x, -1.15, L.z);
+      const rp = projectPoint(R.x, -1.75, R.z);
+      const tp = projectPoint(T.x, 0.62, T.z);
+      const root = document.documentElement.style;
+      root.setProperty("--orn-left-top", `${lp.topPct}%`);
+      root.setProperty("--orn-left-left", `${lp.leftPct}%`);
+      root.setProperty("--orn-right-top", `${rp.topPct}%`);
+      root.setProperty("--orn-right-left", `${rp.leftPct}%`);
+      root.setProperty("--orn-top-top", `${tp.topPct}%`);
+      root.setProperty("--orn-top-left", `${tp.leftPct}%`);
+      onAnchorPoints?.({ left: lp, right: rp, top: tp });
+    };
+
     // ===== 动画 =====
     let frameId = 0;
     let t = 0;
@@ -137,42 +168,10 @@ export default function ChristmasTree({
     if (prefersReduced) {
       // reduced-motion：静态渲染一帧
       renderer.render(scene, camera);
+      emitAnchors();
     } else {
       animate();
     }
-
-    // ===== 把树枝上的点投影到屏幕坐标，供 DOM 挂件精确对位 =====
-    const projectPoint = (x: number, y: number, z: number): AnchorPct => {
-      const v = new THREE.Vector3(x, y, z);
-      v.project(camera);
-      return {
-        topPct: ((1 - v.y) / 2) * 100,
-        leftPct: ((1 + v.x) / 2) * 100,
-      };
-    };
-    // 挂件锚点在树的旋转坐标系里（随树转），投影到屏幕后写 CSS 变量
-    const emitAnchors = () => {
-      const ry = tree.rotation.y;
-      const cos = Math.cos(ry);
-      const sin = Math.sin(ry);
-      // 枝干局部坐标 (x,y,z) → 旋转后的世界坐标
-      const rot = (x: number, z: number) => ({ x: x * cos + z * sin, z: -x * sin + z * cos });
-      const L = rot(-0.85, 0.25);
-      const R = rot(0.95, 0.25);
-      const T = rot(0, 0);
-      const lp = projectPoint(L.x, -1.15, L.z);
-      const rp = projectPoint(R.x, -1.75, R.z);
-      const tp = projectPoint(T.x, 0.62, T.z);
-      // 写 CSS 变量（挂件样式直接引用，无 React 重渲染）
-      const root = document.documentElement.style;
-      root.setProperty("--orn-left-top", `${lp.topPct}%`);
-      root.setProperty("--orn-left-left", `${lp.leftPct}%`);
-      root.setProperty("--orn-right-top", `${rp.topPct}%`);
-      root.setProperty("--orn-right-left", `${rp.leftPct}%`);
-      root.setProperty("--orn-top-top", `${tp.topPct}%`);
-      root.setProperty("--orn-top-left", `${tp.leftPct}%`);
-      onAnchorPoints?.({ left: lp, right: rp, top: tp });
-    };
 
     // ===== 响应式 =====
     const onResize = () => {
