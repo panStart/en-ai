@@ -123,6 +123,7 @@ export default function ChristmasTree({
       };
     };
     // 挂件锚点在树的旋转坐标系里（随树转），投影到屏幕后写 CSS 变量
+    // 注意：投影用世界坐标 = 局部坐标 + tree.position（y 偏移）
     const emitAnchors = () => {
       const ry = tree.rotation.y;
       const cos = Math.cos(ry);
@@ -131,9 +132,11 @@ export default function ChristmasTree({
       const L = rot(-0.85, 0.25);
       const R = rot(0.95, 0.25);
       const T = rot(0, 0);
-      const lp = projectPoint(L.x, -1.15, L.z);
-      const rp = projectPoint(R.x, -1.75, R.z);
-      const tp = projectPoint(T.x, 0.62, T.z);
+      const oy = tree.position.y; // 树整体 y 偏移（-0.9）
+      // 树顶星簇局部 y=1.35，枝干局部 y=-1.15/-1.75 → 世界坐标
+      const lp = projectPoint(L.x, -1.15 + oy, L.z);
+      const rp = projectPoint(R.x, -1.75 + oy, R.z);
+      const tp = projectPoint(T.x, 1.35 + oy, T.z);
       const root = document.documentElement.style;
       root.setProperty("--orn-left-top", `${lp.topPct}%`);
       root.setProperty("--orn-left-left", `${lp.leftPct}%`);
