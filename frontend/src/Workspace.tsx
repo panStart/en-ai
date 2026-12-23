@@ -216,6 +216,7 @@ export default function Workspace() {
                 <MiniHeatmap
                   scheme="orange"
                   cells={buildHeatmapData((d) => (diaryDates.has(d) ? 3 : 0), 12)}
+                  onCellClick={(d) => (window.location.href = `/diary?date=${d}`)}
                 />
                 <p className="text-xs mt-2" style={{ color: "var(--color-text-3)" }}>本月已记录 {diary?.streak ?? 0} 天</p>
               </div>
