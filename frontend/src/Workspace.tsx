@@ -30,6 +30,15 @@ export default function Workspace() {
     localStorage.setItem("mengxiang-theme", darkMode ? "night" : "day");
   }, [darkMode]);
 
+  // 监听 galaxy iframe 的明暗切换消息
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === "toggle-theme") setDarkMode((v) => !v);
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
   // 页面切后台暂停环境动效，切回恢复（动效状态机）
   useEffect(() => {
     const rm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;

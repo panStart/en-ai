@@ -2,8 +2,10 @@ import { useRef } from "react";
 
 /**
  * galaxy-christmas-tree 原版全能力（iframe 嵌入 + 同源自定义 UI）
- * - 原版能力 100% 保留：手势/音乐/照片/烟花秀/二维码分享/主题切换
- * - 同源 iframe：隐藏原版 greeting（避免与问候语重叠），保留工具栏
+ * - 原版能力保留：音乐/照片/烟花秀/二维码分享/主题切换/画质
+ * - 去掉：手势(已删mediapipe)、横屏按钮
+ * - 默认静音（源码级 enabled:false）
+ * - 明暗模式按钮插在音乐按钮下方（同款大小）
  */
 export default function GalaxyFrame() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -11,17 +13,45 @@ export default function GalaxyFrame() {
   const onLoad = () => {
     try {
       const doc = iframeRef.current?.contentDocument;
+      const win = iframeRef.current?.contentWindow as any;
       if (!doc) return;
-      // 同源自定义：隐藏原版大标题（greeting），让我们的问候语主导
+
+      // 1. 隐藏原版大标题（greeting），我们的问候语主导
       const greeting = doc.getElementById("greeting");
       if (greeting) (greeting as HTMLElement).style.display = "none";
-      // 去掉手势能力（HTTP 下摄像头被禁，隐藏入口避免无效点击）
+
+      // 2. 去掉手势按钮（能力已删）
       const camBtn = doc.getElementById("btn-cam");
       if (camBtn) (camBtn as HTMLElement).style.display = "none";
-      const camDivider = doc.querySelector(".cam-divider, .divider + .cam-btn");
-      if (camDivider) (camDivider as HTMLElement).style.display = "none";
+
+      // 3. 去掉横屏按钮（toolbar 内 + 屏幕上的）
+      const landscapeBtns = [doc.getElementById("btn-toolbar-landscape"), doc.getElementById("btn-landscape")];
+      landscapeBtns.forEach((b) => b && ((b as HTMLElement).style.display = "none"));
+
+      // 4. 明暗模式按钮：插在音乐按钮(btn-sound)下方，同款样式
+      const soundBtn = doc.getElementById("btn-sound");
+      if (soundBtn && !doc.getElementById("btn-theme-toggle")) {
+        const themeBtn = doc.createElement("button");
+        themeBtn.id = "btn-theme-toggle";
+        themeBtn.type = "button";
+        themeBtn.className = soundBtn.className; // 复用音乐按钮样式（同大小）
+        themeBtn.title = "切换暗黑/明亮模式";
+        themeBtn.setAttribute("aria-label", "切换暗黑/明亮模式");
+        // 月亮/太阳图标
+        const isNight = document.documentElement.getAttribute("data-theme") === "night";
+        themeBtn.innerHTML = `<span style="font-size:15px;line-height:1">${isNight ? "☀️" : "🌙"}</span>`;
+        themeBtn.onclick = () => {
+          // 通过 postMessage 通知父窗口切换主题（iframe 内不能直接改父状态）
+          win?.parent?.postMessage({ type: "toggle-theme" }, "*");
+          // 即时更新图标
+          const nowNight = document.documentElement.getAttribute("data-theme") !== "night";
+          themeBtn.innerHTML = `<span style="font-size:15px;line-height:1">${nowNight ? "☀️" : "🌙"}</span>`;
+        };
+        // 放在 btn-sound 之后（同竖列）
+        soundBtn.insertAdjacentElement("afterend", themeBtn);
+      }
     } catch {
-      // 跨源或未就绪时静默（不破坏功能）
+      // 跨源或未就绪时静默
     }
   };
 
