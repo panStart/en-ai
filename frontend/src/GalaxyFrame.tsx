@@ -6,6 +6,7 @@ import { useRef } from "react";
  * - 去掉：手势(已删mediapipe)、横屏按钮
  * - 默认静音（源码级 enabled:false）
  * - 明暗模式按钮插在音乐按钮下方（同款大小）
+ * - 右侧菜单"收起"一行前加"语法书"入口（夜间无日记入口）
  */
 export default function GalaxyFrame() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -59,6 +60,33 @@ export default function GalaxyFrame() {
         };
         // 放在 btn-sound 之后（同竖列）
         soundBtn.insertAdjacentElement("afterend", themeBtn);
+      }
+
+      // 5. 右侧菜单：在"收起"一行添加语法书入口
+      const hideBtn = doc.getElementById("btn-toolbar-hide");
+      if (hideBtn && !doc.getElementById("btn-grammar-entry")) {
+        const parentWin2 = win?.parent;
+        if (parentWin2) {
+          parentWin2.__openGrammar = () => {
+            parentWin2.location.href = "/learn";
+          };
+        }
+        const grammarBtn = doc.createElement("button");
+        grammarBtn.id = "btn-grammar-entry";
+        grammarBtn.type = "button";
+        grammarBtn.className = "tool-btn";
+        grammarBtn.textContent = "语法书";
+        grammarBtn.title = "打开语法书";
+        grammarBtn.setAttribute("aria-label", "打开语法书");
+        grammarBtn.onclick = () => {
+          try {
+            parentWin2?.__openGrammar?.();
+          } catch {
+            /* 静默 */
+          }
+        };
+        // 插在"收起"之前（同一行）
+        hideBtn.insertAdjacentElement("beforebegin", grammarBtn);
       }
     } catch {
       // 跨源或未就绪时静默

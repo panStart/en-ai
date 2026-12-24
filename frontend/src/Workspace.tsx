@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
-import TreeOrnament from "./TreeOrnament";
 import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
 import GalaxyFrame from "./GalaxyFrame";
 
-// 工作台：梦乡主题落地页——问候语 + 圣诞树粒子背景 + 树上挂件
+// 工作台：梦乡主题落地页——问候语 + 圣诞树粒子背景
 export default function Workspace() {
   const [username, setUsername] = useState("");
   const [darkMode, setDarkMode] = useState(() => {
@@ -126,41 +125,6 @@ export default function Workspace() {
     <div className="min-h-full relative">
       {/* 夜间模式：galaxy-christmas-tree 原版全能力（iframe，同源自定义 UI） */}
       {darkMode && <GalaxyFrame />}
-      {darkMode && (
-        <>
-          {/* 语法书 icon：当天有学习 → 亮+粒子，未学 → 淡 */}
-          <TreeOrnament
-            mode="icon"
-            icon="📖"
-            label="语法书"
-            href="/learn"
-            tilt={-8}
-            active={!!learn && learn.done > 0}
-            style={{ top: "var(--orn-left-top, 46%)", left: "var(--orn-left-left, 18%)" }}
-          />
-          {/* 梦游记 icon：当天已记录 → 亮+粒子，未写 → 淡（点👋切换显示） */}
-          {diaryVisible && (
-            <TreeOrnament
-              mode="icon"
-              icon="📔"
-              label="梦游记"
-              href="/diary"
-              tilt={7}
-              active={!!diary?.writtenToday}
-              style={{ top: "var(--orn-right-top, 52%)", left: "var(--orn-right-left, 78%)" }}
-            />
-          )}
-          {/* 设置：树顶纯发光星星（无文字） */}
-          <TreeOrnament
-            mode="star"
-            icon="⭐"
-            label="设置"
-            href="/profile"
-            swayDelay={0.5}
-            style={{ top: "var(--orn-top-top, 22%)", left: "var(--orn-top-left, 50%)" }}
-          />
-        </>
-      )}
 
       {/* pointer-events-none：空白区点击穿透到 iframe（层级修复） */}
       <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10 pointer-events-none">
