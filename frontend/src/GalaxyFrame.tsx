@@ -15,6 +15,11 @@ export default function GalaxyFrame() {
       // 同源自定义：隐藏原版大标题（greeting），让我们的问候语主导
       const greeting = doc.getElementById("greeting");
       if (greeting) (greeting as HTMLElement).style.display = "none";
+      // 去掉手势能力（HTTP 下摄像头被禁，隐藏入口避免无效点击）
+      const camBtn = doc.getElementById("btn-cam");
+      if (camBtn) (camBtn as HTMLElement).style.display = "none";
+      const camDivider = doc.querySelector(".cam-divider, .divider + .cam-btn");
+      if (camDivider) (camDivider as HTMLElement).style.display = "none";
     } catch {
       // 跨源或未就绪时静默（不破坏功能）
     }
