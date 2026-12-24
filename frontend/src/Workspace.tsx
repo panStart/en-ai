@@ -164,9 +164,10 @@ export default function Workspace() {
         </>
       )}
 
-      <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10">
+      {/* pointer-events-none：空白区点击穿透到 iframe（层级修复） */}
+      <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10 pointer-events-none">
         {/* 问候区（明暗切换只在白天显示；夜间用 iframe 内音乐下方按钮） */}
-        <div className="ws-fade mb-6" style={{ animationDelay: "0ms" }}>
+        <div className="ws-fade mb-6 pointer-events-auto" style={{ animationDelay: "0ms" }}>
           <div className="flex items-center justify-between">
             <p className="text-sm" style={{ color: "var(--color-text-2)" }}>{todayLabel}</p>
             {!darkMode && (
@@ -201,7 +202,7 @@ export default function Workspace() {
             {diaryVisible && (
             <a
               href="/diary"
-              className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform hero-breathe"
+              className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform hero-breathe pointer-events-auto"
               style={{ animationDelay: "160ms" }}
             >
               <div className="flex items-center gap-4">
@@ -230,7 +231,7 @@ export default function Workspace() {
             {/* 语法书卡 */}
             <a
               href="/learn"
-              className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform"
+              className="ws-fade glass-card block p-6 mb-5 active:scale-[0.98] transition-transform pointer-events-auto"
               style={{ animationDelay: "80ms" }}
             >
               <div className="flex items-center gap-4">
@@ -272,7 +273,7 @@ export default function Workspace() {
 
             {/* 设置入口（白天模式） */}
             <div className="ws-fade text-center mt-8" style={{ animationDelay: "240ms" }}>
-              <a href="/profile" className="text-xs active:opacity-60" style={{ color: "var(--color-text-3)" }}>
+              <a href="/profile" className="text-xs active:opacity-60 pointer-events-auto" style={{ color: "var(--color-text-3)" }}>
                 ⚙ 设置
               </a>
             </div>
