@@ -39,6 +39,23 @@ export default function GalaxyFrame() {
             parentWin.document.dispatchEvent(new CustomEvent("mengxiang-toggle-theme"));
           };
         }
+        // 关键：sound-toggle 是 position:fixed 同坐标，必须把明暗按钮偏移到音乐按钮正下方，
+        // 否则会完全重叠盖住音乐按钮（按钮复用同 class 的固有问题）
+        if (!doc.getElementById("mengxiang-theme-offset")) {
+          const offsetStyle = doc.createElement("style");
+          offsetStyle.id = "mengxiang-theme-offset";
+          offsetStyle.textContent = `
+            #btn-theme-toggle {
+              top: calc(max(14px, var(--view-safe-top)) + 40px) !important;
+            }
+            @media (max-width: 820px) {
+              #btn-theme-toggle {
+                top: calc(var(--view-safe-top) + 116px) !important;
+              }
+            }
+          `;
+          doc.head.appendChild(offsetStyle);
+        }
         const themeBtn = doc.createElement("button");
         themeBtn.id = "btn-theme-toggle";
         themeBtn.type = "button";
