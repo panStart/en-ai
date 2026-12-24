@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
-import GalaxyTree, { type AnchorPct } from "./GalaxyTree";
 import TreeOrnament from "./TreeOrnament";
 import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
 
@@ -21,12 +20,6 @@ export default function Workspace() {
   const [diary, setDiary] = useState<{ writtenToday: boolean; streak: number } | null>(null);
   const [quote, setQuote] = useState<string>("");
   const [diaryVisible, setDiaryVisible] = useState(false); // 点👋切换梦游记卡显示
-  // 树枝锚点（3D 投影到屏幕坐标），挂件精确对位
-  const [anchors, setAnchors] = useState<{
-    left: AnchorPct;
-    right: AnchorPct;
-    top: AnchorPct;
-  } | null>(null);
   // 热力图数据（挂件 mini 热力图用）
   const [diaryDates, setDiaryDates] = useState<Set<string>>(new Set());
 
@@ -123,9 +116,17 @@ export default function Workspace() {
 
   return (
     <div className="min-h-full relative">
-      {/* 夜间模式：three.js 圣诞树（自动旋转）+ icon 挂件（CSS 变量实时跟随旋转） */}
-      {darkMode && <GalaxyTree onAnchorPoints={setAnchors} />}
-      {darkMode && anchors && (
+      {/* 夜间模式：galaxy-christmas-tree 原版效果（iframe 嵌入，不改造） */}
+      {darkMode && (
+        <iframe
+          src="/galaxy/"
+          title="星河圣诞树"
+          className="fixed inset-0 w-full h-full border-0"
+          style={{ zIndex: 0 }}
+          allow="autoplay; camera; microphone"
+        />
+      )}
+      {darkMode && (
         <>
           {/* 语法书 icon：当天有学习 → 亮+粒子，未学 → 淡 */}
           <TreeOrnament
@@ -135,7 +136,7 @@ export default function Workspace() {
             href="/learn"
             tilt={-8}
             active={!!learn && learn.done > 0}
-            style={{ top: "var(--orn-left-top)", left: "var(--orn-left-left)" }}
+            style={{ top: "var(--orn-left-top, 46%)", left: "var(--orn-left-left, 18%)" }}
           />
           {/* 梦游记 icon：当天已记录 → 亮+粒子，未写 → 淡（点👋切换显示） */}
           {diaryVisible && (
@@ -146,7 +147,7 @@ export default function Workspace() {
               href="/diary"
               tilt={7}
               active={!!diary?.writtenToday}
-              style={{ top: "var(--orn-right-top)", left: "var(--orn-right-left)" }}
+              style={{ top: "var(--orn-right-top, 52%)", left: "var(--orn-right-left, 78%)" }}
             />
           )}
           {/* 设置：树顶纯发光星星（无文字） */}
@@ -156,7 +157,7 @@ export default function Workspace() {
             label="设置"
             href="/profile"
             swayDelay={0.5}
-            style={{ top: "var(--orn-top-top)", left: "var(--orn-top-left)" }}
+            style={{ top: "var(--orn-top-top, 22%)", left: "var(--orn-top-left, 50%)" }}
           />
         </>
       )}
