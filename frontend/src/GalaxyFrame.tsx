@@ -31,21 +31,31 @@ export default function GalaxyFrame() {
       // 4. 明暗模式按钮：插在音乐按钮(btn-sound)下方，同款样式
       const soundBtn = doc.getElementById("btn-sound");
       if (soundBtn && !doc.getElementById("btn-theme-toggle")) {
+        // 暴露父窗口切换函数（直接调用，比 postMessage 可靠）
+        const parentWin = win?.parent;
+        if (parentWin) {
+          parentWin.__toggleTheme = () => {
+            parentWin.document.dispatchEvent(new CustomEvent("mengxiang-toggle-theme"));
+          };
+        }
         const themeBtn = doc.createElement("button");
         themeBtn.id = "btn-theme-toggle";
         themeBtn.type = "button";
         themeBtn.className = soundBtn.className; // 复用音乐按钮样式（同大小）
         themeBtn.title = "切换暗黑/明亮模式";
         themeBtn.setAttribute("aria-label", "切换暗黑/明亮模式");
-        // 月亮/太阳图标
-        const isNight = document.documentElement.getAttribute("data-theme") === "night";
+        const isNight = parentWin?.document?.documentElement?.getAttribute("data-theme") === "night";
         themeBtn.innerHTML = `<span style="font-size:15px;line-height:1">${isNight ? "☀️" : "🌙"}</span>`;
         themeBtn.onclick = () => {
-          // 通过 postMessage 通知父窗口切换主题（iframe 内不能直接改父状态）
-          win?.parent?.postMessage({ type: "toggle-theme" }, "*");
+          // 直接调用父窗口切换函数
+          try {
+            parentWin?.__toggleTheme?.();
+          } catch { /* 静默 */ }
           // 即时更新图标
-          const nowNight = document.documentElement.getAttribute("data-theme") !== "night";
-          themeBtn.innerHTML = `<span style="font-size:15px;line-height:1">${nowNight ? "☀️" : "🌙"}</span>`;
+          setTimeout(() => {
+            const nowNight = parentWin?.document?.documentElement?.getAttribute("data-theme") === "night";
+            themeBtn.innerHTML = `<span style="font-size:15px;line-height:1">${nowNight ? "☀️" : "🌙"}</span>`;
+          }, 50);
         };
         // 放在 btn-sound 之后（同竖列）
         soundBtn.insertAdjacentElement("afterend", themeBtn);

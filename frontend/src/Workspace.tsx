@@ -30,13 +30,11 @@ export default function Workspace() {
     localStorage.setItem("mengxiang-theme", darkMode ? "night" : "day");
   }, [darkMode]);
 
-  // 监听 galaxy iframe 的明暗切换消息
+  // 监听 galaxy iframe 的明暗切换（CustomEvent，直接函数调用）
   useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
-      if (e.data?.type === "toggle-theme") setDarkMode((v) => !v);
-    };
-    window.addEventListener("message", onMsg);
-    return () => window.removeEventListener("message", onMsg);
+    const onToggle = () => setDarkMode((v) => !v);
+    document.addEventListener("mengxiang-toggle-theme", onToggle);
+    return () => document.removeEventListener("mengxiang-toggle-theme", onToggle);
   }, []);
 
   // 页面切后台暂停环境动效，切回恢复（动效状态机）
@@ -166,14 +164,14 @@ export default function Workspace() {
 
       {/* pointer-events-none：空白区点击穿透到 iframe（层级修复） */}
       <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10 pointer-events-none">
-        {/* 问候区（明暗切换只在白天显示；夜间用 iframe 内音乐下方按钮） */}
-        <div className="ws-fade mb-6 pointer-events-auto" style={{ animationDelay: "0ms" }}>
+        {/* 问候区（文字不拦截点击，只按钮可点，避免遮挡 iframe 右上角按钮） */}
+        <div className="ws-fade mb-6" style={{ animationDelay: "0ms" }}>
           <div className="flex items-center justify-between">
             <p className="text-sm" style={{ color: "var(--color-text-2)" }}>{todayLabel}</p>
             {!darkMode && (
               <button
                 onClick={() => setDarkMode((v) => !v)}
-                className="w-9 h-9 rounded-full glass-card flex items-center justify-center text-lg active:scale-90 transition-transform"
+                className="w-9 h-9 rounded-full glass-card flex items-center justify-center text-lg active:scale-90 transition-transform pointer-events-auto"
                 title="切换到夜间模式"
               >
                 🌙
@@ -183,7 +181,7 @@ export default function Workspace() {
           <h1 className="text-2xl font-bold mt-1" style={{ color: "var(--color-text-1)" }}>
             {greeting}{username ? `，${username}` : ""}{" "}
             <span
-              className="inline-block ws-wave cursor-pointer select-none active:scale-90 transition-transform"
+              className="inline-block ws-wave cursor-pointer select-none active:scale-90 transition-transform pointer-events-auto"
               onClick={() => setDiaryVisible((v) => !v)}
               title="点击展开/收起梦游记"
             >
