@@ -193,7 +193,11 @@ export async function handleTreeShare(body: any): Promise<unknown> {
       "SELECT file_id, data_url FROM tree_share_photos WHERE share_id = ? ORDER BY id",
       [shareId]
     );
-    const photos = (rows as Array<{ data_url: string }>).map((r) => ({ url: r.data_url }));
+    // photo.id 必须唯一：前端 PhotoWall.addPhoto 按 id 去重，缺 id 会导致只显示一张
+    const photos = (rows as Array<{ file_id: string; data_url: string }>).map((r) => ({
+      id: r.file_id,
+      url: r.data_url,
+    }));
     // blessing 存的是 JSON（结构化祝福），读回对象；旧数据是纯字符串则原样返回
     let blessing: unknown = share.blessing ?? "";
     if (typeof blessing === "string" && blessing.startsWith("{")) {
