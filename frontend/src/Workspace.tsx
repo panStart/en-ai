@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
-import ChristmasTree, { type AnchorPct } from "./ChristmasTree";
+import GalaxyTree, { type AnchorPct } from "./GalaxyTree";
 import TreeOrnament from "./TreeOrnament";
 import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
 
@@ -124,7 +124,7 @@ export default function Workspace() {
   return (
     <div className="min-h-full relative">
       {/* 夜间模式：three.js 圣诞树（自动旋转）+ icon 挂件（CSS 变量实时跟随旋转） */}
-      {darkMode && <ChristmasTree onAnchorPoints={setAnchors} />}
+      {darkMode && <GalaxyTree onAnchorPoints={setAnchors} />}
       {darkMode && anchors && (
         <>
           {/* 语法书 icon：当天有学习 → 亮+粒子，未学 → 淡 */}
