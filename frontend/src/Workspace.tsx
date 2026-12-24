@@ -165,18 +165,19 @@ export default function Workspace() {
       )}
 
       <div className="mx-auto max-w-md px-5 pt-8 pb-8 relative z-10">
-        {/* 问候区 */}
+        {/* 问候区（明暗切换只在白天显示；夜间用 iframe 内音乐下方按钮） */}
         <div className="ws-fade mb-6" style={{ animationDelay: "0ms" }}>
           <div className="flex items-center justify-between">
             <p className="text-sm" style={{ color: "var(--color-text-2)" }}>{todayLabel}</p>
-            {/* 暗色模式切换 */}
-            <button
-              onClick={() => setDarkMode((v) => !v)}
-              className="w-9 h-9 rounded-full glass-card flex items-center justify-center text-lg active:scale-90 transition-transform"
-              title={darkMode ? "切换到薄暮模式" : "切换到夜间模式"}
-            >
-              {darkMode ? "☀️" : "🌙"}
-            </button>
+            {!darkMode && (
+              <button
+                onClick={() => setDarkMode((v) => !v)}
+                className="w-9 h-9 rounded-full glass-card flex items-center justify-center text-lg active:scale-90 transition-transform"
+                title="切换到夜间模式"
+              >
+                🌙
+              </button>
+            )}
           </div>
           <h1 className="text-2xl font-bold mt-1" style={{ color: "var(--color-text-1)" }}>
             {greeting}{username ? `，${username}` : ""}{" "}
