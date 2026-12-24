@@ -9,6 +9,7 @@ import { agentLoop, type ToolDef, type AgentMsg } from "./lib/ai.js";
 import { healthCheck } from "./lib/health.js";
 import { VERSION, uptimeSeconds } from "./lib/version.js";
 import { bjDateStr, shiftDateStr } from "./lib/time.js";
+import { handleTreeShare, TreeShareError } from "./lib/treeShare.js";
 import {
   aiConfigured,
   buildSystemPrompt,
@@ -34,6 +35,28 @@ router.get("/health", async (ctx) => {
   const h = await healthCheck();
   ctx.status = h.status === "healthy" ? 200 : 503;
   ctx.body = h;
+});
+
+// ---------- 圣诞树分享（自建后端，替代 Supabase；匿名可用） ----------
+const treeShareRateLimit = rateLimit({
+  prefix: "rl:tree-share",
+  windowSeconds: 60,
+  max: 60,
+});
+
+// POST /api/tree-share → { action: begin/upload/finish/read/list/revoke/... }
+router.post("/tree-share", treeShareRateLimit, async (ctx) => {
+  try {
+    ctx.body = await handleTreeShare((ctx.request.body ?? {}) as Record<string, unknown>);
+  } catch (err) {
+    if (err instanceof TreeShareError) {
+      ctx.status = err.status;
+      ctx.body = { error: err.message };
+      return;
+    }
+    ctx.status = 500;
+    ctx.body = { error: "分享服务暂时不可用，请稍后重试" };
+  }
 });
 
 const todayStr = () => bjDateStr(); // 北京时间"今天"（容器是 UTC，见 time.ts）

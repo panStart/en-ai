@@ -32,7 +32,7 @@ const corsOrigin = process.env.CORS_ORIGIN || "*";
 app.use(cors({ origin: corsOrigin }));
 
 // 中间件 ③：请求体解析（PUT/POST 的 JSON body）
-app.use(bodyParser());
+app.use(bodyParser({ jsonLimit: "8mb" })); // 8mb：圣诞树分享照片 base64 上传
 
 // 中间件 ④：API 限流（全局，防恶意刷接口）
 // 每个 IP 每 60 秒最多 120 次请求；超限返回 429
