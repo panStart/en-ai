@@ -131,6 +131,10 @@ export async function handleTreeShare(body: any): Promise<unknown> {
       }
       if (existing.status === "revoked") throw new TreeShareError("此分享链接已失效，请重新分享", 410);
     } else {
+      // blessing 是结构化对象（{to, lines[], from, fireworks}），序列化为 JSON 存储
+      const blessing = typeof manifest.blessing === "object" && manifest.blessing !== null
+        ? JSON.stringify(manifest.blessing).slice(0, 4000)
+        : String(manifest.blessing ?? "").slice(0, 2000);
       await pool.query(
         "INSERT INTO tree_shares (share_id, browser_id, management_key, greeting, blessing, theme_id, status) VALUES (?, ?, ?, ?, ?, ?, 'draft')",
         [
@@ -138,7 +142,7 @@ export async function handleTreeShare(body: any): Promise<unknown> {
           browserId,
           managementKey,
           String(manifest.greeting ?? "").slice(0, 500),
-          String(manifest.blessing ?? "").slice(0, 2000),
+          blessing,
           String(manifest.themeId ?? "").slice(0, 64),
         ]
       );
@@ -190,10 +194,19 @@ export async function handleTreeShare(body: any): Promise<unknown> {
       [shareId]
     );
     const photos = (rows as Array<{ data_url: string }>).map((r) => ({ url: r.data_url }));
+    // blessing 存的是 JSON（结构化祝福），读回对象；旧数据是纯字符串则原样返回
+    let blessing: unknown = share.blessing ?? "";
+    if (typeof blessing === "string" && blessing.startsWith("{")) {
+      try {
+        blessing = JSON.parse(blessing);
+      } catch {
+        /* 保持字符串 */
+      }
+    }
     return {
       snapshot: {
         greeting: share.greeting ?? "",
-        blessing: share.blessing ?? "",
+        blessing,
         themeId: share.theme_id ?? "",
         photos,
       },
