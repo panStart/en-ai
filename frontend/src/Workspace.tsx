@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchJSON } from "./api";
 import TreeOrnament from "./TreeOrnament";
 import MiniHeatmap, { buildHeatmapData } from "./MiniHeatmap";
-import GalaxyScene from "./GalaxyScene";
+import GalaxyFrame from "./GalaxyFrame";
 
 // 工作台：梦乡主题落地页——问候语 + 圣诞树粒子背景 + 树上挂件
 export default function Workspace() {
@@ -117,8 +117,8 @@ export default function Workspace() {
 
   return (
     <div className="min-h-full relative">
-      {/* 夜间模式：星河圣诞树（React 集成原版 Experience，可自定义） */}
-      {darkMode && <GalaxyScene />}
+      {/* 夜间模式：galaxy-christmas-tree 原版全能力（iframe，同源自定义 UI） */}
+      {darkMode && <GalaxyFrame />}
       {darkMode && (
         <>
           {/* 语法书 icon：当天有学习 → 亮+粒子，未学 → 淡 */}
