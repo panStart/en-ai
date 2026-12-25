@@ -1012,10 +1012,25 @@ router.get("/daily-quote", authRequired, async (ctx) => {
 });
 
 // GET /api/diaries → 日记列表（全量，前端按周分组归档）
+// 列表预览：富文本 HTML 去标签 → 纯文本 → 截断（必须在去标签之后再截，否则截断在标签中间会显示代码）
+function diaryPreview(content: string): string {
+  return content
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
 router.get("/diaries", authRequired, async (ctx) => {
   const [rows] = await pool.query(
     `SELECT DATE_FORMAT(diary_date, '%Y-%m-%d') AS date, mood,
-            LEFT(content, 80) AS preview,
+            content,
             ai_analysis IS NOT NULL AND ai_analysis <> '' AS has_analysis,
             ai_analysis
      FROM diaries
@@ -1024,11 +1039,11 @@ router.get("/diaries", authRequired, async (ctx) => {
     [ctx.state.userId]
   );
   // 从 AI 评价里提取记录分总分（兼容 JSON"total":53 / 自由文本"总分 67"），供列表显示
-  const diaries = (rows as Array<{ ai_analysis: string | null } & Record<string, unknown>>).map((r) => {
+  const diaries = (rows as Array<{ ai_analysis: string | null; content: string } & Record<string, unknown>>).map((r) => {
     const text = r.ai_analysis ?? "";
     const m = text.match(/(?:总分[：:]?\s*|"total"\s*:\s*)(\d+)/);
-    const { ai_analysis, ...rest } = r;
-    return { ...rest, rq_score: m ? Number(m[1]) : null };
+    const { ai_analysis, content, ...rest } = r;
+    return { ...rest, preview: diaryPreview(content ?? ""), rq_score: m ? Number(m[1]) : null };
   });
   ctx.body = { diaries };
 });

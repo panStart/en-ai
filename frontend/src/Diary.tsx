@@ -23,6 +23,7 @@ type DiaryListItem = {
   preview: string;
   has_analysis: number;
   rq_score: number | null;
+  is_draft?: boolean;
 };
 type DiaryDetail = {
   date: string;
@@ -68,10 +69,19 @@ function spawnDreamParticles() {
   setTimeout(() => container.remove(), 800);
 }
 
-// 列表预览去 HTML 标签
+// 列表预览去 HTML 标签（含被截断的未闭合标签，如 "<div><span style=..." 残片）
 function stripHtml(html: string | undefined): string {
   if (!html) return "";
-  return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  return html
+    .replace(/<[^>]*>/g, " ") // 完整标签
+    .replace(/<[^>]*$/g, " ") // 截断在标签中间的残片
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 // ISO 周数（第 N 周）
@@ -151,10 +161,26 @@ export default function Diary() {
   const loadList = () => {
     fetchJSON<{ diaries: DiaryListItem[] }>("/api/diaries")
       .then(async (d) => {
-        setList(d.diaries);
+        // 扫描本地草稿（自动暂存在 localStorage、尚未保存到服务器的日期）→ 列表也展示，避免"写了但看不到"
+        const draftItems: DiaryListItem[] = [];
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !k.startsWith("mengxiang-draft-")) continue;
+            const date = k.slice("mengxiang-draft-".length);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+            if (d.diaries.some((x) => x.date === date)) continue; // 服务器已有正本
+            const draft = localStorage.getItem(k) ?? "";
+            const text = stripHtml(draft);
+            if (!text) continue;
+            draftItems.push({ date, mood: "", preview: text.slice(0, 80), has_analysis: 0, rq_score: null, is_draft: true });
+          }
+        } catch { /* localStorage 不可用 */ }
+        const all = [...d.diaries, ...draftItems].sort((a, b) => (a.date < b.date ? 1 : -1));
+        setList(all);
         // 按周一分组
         const map = new Map<string, DiaryListItem[]>();
-        d.diaries.forEach((item) => {
+        all.forEach((item) => {
           const ws = mondayOf(item.date);
           if (!map.has(ws)) map.set(ws, []);
           map.get(ws)!.push(item);
@@ -274,7 +300,7 @@ export default function Diary() {
       try { localStorage.removeItem(`mengxiang-draft-${writeDate}`); } catch { /* ignore */ }
       spawnDreamParticles(); // 保存成功梦境粒子反馈
     } catch {
-      // 失败静默（按钮可重点）
+      setMsg("保存失败，请检查网络后重试（内容仍在输入框里，草稿已暂存本地）");
     } finally {
       setSaving(false);
     }
@@ -389,6 +415,9 @@ export default function Diary() {
                             {d.mood || "📔"} {d.date.slice(5)}
                             {d.date === shiftDate(today, -1) && (
                               <span className="ml-1 text-xs font-normal text-slate-400">昨天</span>
+                            )}
+                            {d.is_draft && (
+                              <span className="ml-1 text-xs font-normal text-amber-500">本地草稿·未保存</span>
                             )}
                           </span>
                           {d.rq_score !== null && (
@@ -535,7 +564,7 @@ export default function Diary() {
               {analyzing ? "生成中…" : "✨ 生成梦境 "}
             </button>
           </div>
-          {draftSaved && <p className="mt-1 text-xs text-center" style={{ color: "var(--color-text-3)" }}>草稿已存</p>}
+          {draftSaved && <p className="mt-1 text-xs text-center" style={{ color: "var(--color-text-3)" }}>草稿已存本地（记得点保存）</p>}
           {msg && <p className="mt-2 text-xs text-center text-red-400">{msg}</p>}
 
           {/* AI 评价区 */}
